@@ -1,0 +1,74 @@
+{
+  "id": "PLAN-110",
+  "story": "STORY-122",
+  "author_model": "Opus 5.6 (Enki)",
+  "date": "2026-12-22",
+  "approach": "17 keksintöä Freecivin civ1-säännöin (commit 731ae24), oikeat laivat, demokratia ja kommunismi, ilman saastumista. Uusi aika: Demokratia (Filosofia ja Lukutaito), Merenkulku (Kartanteko ja Tähtitiede), Fysiikka (Matematiikka ja Merenkulku), Magnetismi (Merenkulku ja Fysiikka), Painovoimateoria (Tähtitiede ja Yliopistolaitos), Kemia (Yliopistolaitos ja Lääketiede) ja Metallurgia (Ruuti ja Yliopistolaitos, aikakauden avain). Teollinen aika: Höyryvoima (Fysiikka ja Keksiminen), Rautatie (Höyryvoima ja Siltojenrakennus), Teollistuminen (Rautatie ja Pankkitoiminta), Sähkö (Metallurgia ja Magnetismi), Osakeyhtiö (Pankkitoiminta ja Teollistuminen), Räjähteet (Ruuti ja Kemia), Asevelvollisuus (Tasavalta ja Räjähteet), Jalostus (Kemia ja Osakeyhtiö), Kommunismi (Filosofia ja Teollistuminen) ja Teräs (Metallurgia ja Teollistuminen, aikakauden avain). Laivat: purjelaiva (Merenkulku, 40 tuotantoa, 1/1, 3 ruutua päivässä, kantaa 3), fregatti (Magnetismi, 40, 2/2, 3 ruutua, kantaa 4), panssarilaiva (Höyryvoima, 60, 4/4, 4 ruutua), kuljetuslaiva (Teollistuminen, 50, 0/3, 4 ruutua, kantaa 8) ja taistelulaiva (Teräs, 160, 18/12, 4 ruutua). Maayksiköt: tykki (Metallurgia, 40, hyökkäys 8, korvaa katapultin) ja kiväärimies (Asevelvollisuus, 30, puolustus 5, korvaa muskettisoturin). Rakennukset: tehdas (Teollistuminen, 200, ylläpito 4, tuotanto +50 %) ja voimala (Jalostus, 160, ylläpito 4, vaatii tehtaan, +50 % lisää). Ihmeet, jotka eivät vanhene: Magalhãesin matka (Merenkulku, 400, laivat +1 ruutu), Newtonin koulu (Painovoimateoria, 400, kaupungin kirjasto +50 % ja yliopistot +50 %), Darwinin matka (Rautatie, 300, kaksi keksintöä), Äänioikeus (Teollistuminen, 600, joka kaupungissa yksi sodan tekemä tyytymätön vähemmän) ja Kansojen liitto (Kommunismi, 600, mikä tahansa hallitus ilman anarkiaa). Demokratia: +1 kauppa kuten Tasavallassa, valtakunnan raja 14, uudisasukas syö 2, kaksi tyytymätöntä jokaisesta poissa olevasta sotilaasta, ja kaupungin levottomuus yli kaksi päivää kaataa hallituksen anarkiaan. Kommunismi: ei tuotannon vähennystä, valtakunnan raja 12, jokainen sotilas rauhoittaa. Fysiikka, Kemia, Sähkö, Osakeyhtiö ja Räjähteet johtavat vain eteenpäin (Samin linja PLAN-106:ssa).",
+  "own_rules": [
+    "Laiva rakennetaan rannikkokaupungissa. Kuljetus on yksi käsky: valitse yksiköt ja määränpää, ja laiva noutaa, purjehtii ja purkaa rannalle.",
+    "Neuvonantajat käyttävät samaa käskyä: uudisasukas meren yli, kun kotimantereella ei ole hyvää paikkaa, ja Kenraalin joukko, kun kohde on meren takana.",
+    "Laiva kulkee useamman ruudun päivässä (muut yksiköt yhden), ja upotessaan se vie lastinsa mukanaan.",
+    "Kartanteko antaa yhä yksiköille kulun rannikkovesillä (STORY-059), joten soutulaivaa ei ole."
+  ],
+  "alternatives_considered": [
+    {
+      "name": "Kaksi storya, uusi aika ensin",
+      "pros": "Pelattavaa aiemmin ja pienempi katselmointi",
+      "cons": "Kaksi julkaisua",
+      "rejected_because": "Sami valitsi kaikki kerralla"
+    },
+    {
+      "name": "Yksiköt ylittävät meren ilman laivoja",
+      "pros": "Pieni muutos",
+      "cons": "Ei laivoja",
+      "rejected_because": "Sami valitsi oikeat laivat"
+    }
+  ],
+  "files_to_change": [
+    "src/game/science.ts, eras.ts, cities.ts, war.ts, raids.ts, culture.ts, government.ts, advisors.ts, rivals.ts, improvements.ts",
+    "src/game/ships.ts (uusi: liike, lasti ja meritaistelu)",
+    "src/game/commands.ts, save.ts ja units.ts (laiva, lasti ja kuljetuskäsky)",
+    "src/sim/game.ts",
+    "src/game/codex.ts, advanceLore.ts ja src/ui/advanceArt.ts",
+    "src/globe/unitLayer.ts ja main.ts (laivojen hahmot, reitit, kortit)",
+    "testit ja kultaiset tilat"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "action": "17 keksintöä, kaksi aikakautta, tykki, kiväärimies, tehdas, voimala ja viisi ihmettä; tekstit, kuvat ja lähteistä tarkistetut lausahdukset",
+      "verify": "Taulukkotestit civ1:tä vasten; Tietokirjan jokaisella uudella sivu ja kuva"
+    },
+    {
+      "step": 2,
+      "action": "Demokratia ja kommunismi",
+      "verify": "Vitest: tyytymättömyys, kaatuminen anarkiaan, vanha tallennus latautuu"
+    },
+    {
+      "step": 3,
+      "action": "Laivat: rakentaminen, liike, lasti, purku ja meritaistelu; tallennus",
+      "verify": "Node: uudisasukas perustaa kaupungin toiselle mantereelle, joukko valtaa kaupungin mereltä, tallennus kesken matkan jatkuu samana"
+    },
+    {
+      "step": 4,
+      "action": "Neuvonantajat ja kilpailijat kysymyksen 1 mukaan",
+      "verify": "Autopilotti: laivoja syntyy, eikä yksikään jää jumiin"
+    },
+    {
+      "step": 5,
+      "action": "Rautatie kysymyksen 2 mukaan",
+      "verify": "Vitest: tuotto; selain: kiskot näkyvät"
+    },
+    {
+      "step": 6,
+      "action": "Kultaiset tilat, pitkä peli Teräkseen, selaintestit, kuvakaappaukset ja CI",
+      "verify": "Valtiotaso enintään noin 20 % myöhemmin; siemen 1 saavuttaa teollisen ajan"
+    }
+  ],
+  "status": "draft",
+  "open_questions": [
+    "Kysymys 1, kilpailijoiden laivat: (a, suositus) kilpailijat eivät purjehdi vielä, vaan niille tulee oma story, kun pelaajan laivat toimivat. (b) Kilpailijatkin purjehtivat ja hyökkäävät mereltä heti.",
+    "Kysymys 2, rautatie: (a, suositus) civ1: työläinen parantaa tien rautatieksi, ruudun tuotto +50 % alaspäin pyöristäen. (b) Kaikki tiet muuttuvat itsestään, ja tuotto nousee heti."
+  ],
+  "next": "Sami vastaa kysymyksiin 1 ja 2 ja hyväksyy suunnitelman (L-koko), sitten Enki toteuttaa."
+}
