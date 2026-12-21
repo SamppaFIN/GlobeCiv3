@@ -10,7 +10,7 @@ import { PAUSE } from './gameHud';
 import { plain, renderRich, type Rich } from './richText';
 
 /** What a choice on the card is: building a city at a suggested site, a soldier against bandits, or later. */
-export type ChoiceKind = 'site' | 'defend' | 'later' | 'treaty';
+export type ChoiceKind = 'site' | 'defend' | 'later' | 'treaty' | 'grow' | 'produce' | 'expand';
 
 // Icons on a 24 px grid in ink (own)
 const ICONS: Record<ChoiceKind, string> = {
@@ -19,6 +19,10 @@ const ICONS: Record<ChoiceKind, string> = {
   later: '<circle cx="12" cy="12" r="8"/><path d="M12 7 V12 L15.5 14" stroke-linecap="round"/>',
   // Two hands meeting (STORY-076, own)
   treaty: '<path d="M3 11 L7 7 L11 9 L14 7 L21 12 M7 7 V13 L11 17 L15 13 M11 13 L13 15 M9 11 L11 13" stroke-linejoin="round" stroke-linecap="round"/>',
+  // A city's directions (STORY-128, own): an ear of grain, a hammer, and roads out from a town
+  grow: '<path d="M12 21 V5 M12 10 C9 10 8 8 8 5 C11 5 12 7 12 10 M12 10 C15 10 16 8 16 5 C13 5 12 7 12 10 M12 16 C9 16 8 14 8 11 C11 11 12 13 12 16 M12 16 C15 16 16 14 16 11 C13 11 12 13 12 16" stroke-linecap="round" stroke-linejoin="round"/>',
+  produce: '<path d="M4 20 L13 11 M10 5 H16 L19 8 L15 12 L10 7 Z" stroke-linecap="round" stroke-linejoin="round"/>',
+  expand: '<circle cx="12" cy="12" r="3"/><path d="M12 9 V3 M9.5 5.5 L12 3 L14.5 5.5 M15 13.5 L20 17 M20 13.5 V17 H16.5 M9 13.5 L4 17 M4 13.5 V17 H7.5" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 
 export interface DiscoveryView {
@@ -28,7 +32,9 @@ export interface DiscoveryView {
   /** The city area's name. */
   title: string;
   body: string;
-  options: { kind: ChoiceKind; title: string; effect: string }[];
+  options: { kind: ChoiceKind; title: string; effect: string; recommended?: boolean }[];
+  /** The advisor who speaks, as a drawn portrait (portraits.ts, STORY-128). */
+  portrait?: string;
   /** Under the choices; a discovery's by default. */
   note?: string;
 }
@@ -59,6 +65,7 @@ export function createDiscoveryCard(root: HTMLElement, onChoose: (index: number)
     <div class="discovery-ring"></div>
     <div class="discovery-pause">${PAUSE}<span class="discovery-day"></span></div>
     <section class="discovery-card" role="dialog" aria-labelledby="discovery-title" aria-describedby="discovery-body">
+      <div class="discovery-portrait" hidden></div>
       <div class="discovery-head">
         <span class="discovery-kicker"></span>
         <h2 id="discovery-title" class="discovery-title"></h2>
@@ -80,6 +87,9 @@ export function createDiscoveryCard(root: HTMLElement, onChoose: (index: number)
   return {
     show(view) {
       q<HTMLElement>('.discovery-day').textContent = `Peli pysähtyi · Päivä ${view.day}`;
+      const portrait = q<HTMLElement>('.discovery-portrait');
+      portrait.hidden = !view.portrait;
+      portrait.innerHTML = view.portrait ?? '';
       q<HTMLElement>('.discovery-kicker').textContent = view.kicker;
       q<HTMLElement>('.discovery-title').textContent = view.title;
       q<HTMLElement>('.discovery-body').textContent = view.body;
@@ -88,10 +98,16 @@ export function createDiscoveryCard(root: HTMLElement, onChoose: (index: number)
       options.replaceChildren(...view.options.map((o, i) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'btn btn-secondary discovery-option';
+        b.className = `btn btn-secondary discovery-option${o.recommended ? ' discovery-recommended' : ''}`;
         b.innerHTML = `<span class="discovery-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${ICONS[o.kind]}</svg></span>
           <span class="discovery-option-text"><span class="discovery-option-title"></span><span class="discovery-option-effect"></span></span>`;
         b.querySelector('.discovery-option-title')!.textContent = o.title;
+        if (o.recommended) {
+          const tag = document.createElement('span');
+          tag.className = 'discovery-tag';
+          tag.textContent = 'Suositus';
+          b.querySelector('.discovery-option-title')!.append(' ', tag);
+        }
         b.querySelector('.discovery-option-effect')!.textContent = o.effect;
         b.addEventListener('click', () => onChoose(i));
         return b;

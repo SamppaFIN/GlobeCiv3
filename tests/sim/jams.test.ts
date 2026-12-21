@@ -24,7 +24,8 @@ describe('jams found by the autopilot', () => {
       for (let day = 1; day <= 300; day++) {
         expect(run.until(day)).toBe(true);
         const settlers = s.units.units.filter(u => u.kind === 'settler').length;
-        most = Math.max(most, settlers);
+        // Those the cities built: a farmstead's reward is a settler of no city (STORY-128: Tuota builds the farmsteads)
+        most = Math.max(most, s.units.units.filter(u => u.kind === 'settler' && u.home !== null).length);
         if (s.pendingSite === null) continue;
         // No second city builds one for the site
         expect(s.cities.filter(c => c.build === 'settler').length, `day ${day}`).toBeLessThanOrEqual(1);

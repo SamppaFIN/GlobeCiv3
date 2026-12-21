@@ -297,7 +297,8 @@
 }
 .city-food, .city-area { font-size: 12px; color: var(--c-muted); }
 .city-hint, .city-advisor { font-size: 12px; color: var(--c-accent-text); }
-.city-hint[hidden], .city-advisor[hidden] { display: none; }
+.city-hint[hidden], .city-advisor[hidden], .city-direction[hidden] { display: none; }
+.city-direction { min-height: 44px; }
 /* Citizens' mood and civil disorder (STORY-044) */
 .city-mood { font-size: 12px; color: var(--c-muted); }
 .city-disorder { font-size: 12px; color: oklch(0.78 0.14 35); }
@@ -320,6 +321,11 @@
 .discovery-kicker { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-accent-text); }
 .discovery-title { margin: 0; font-size: 22px; font-weight: 500; line-height: 1.2; }
 .discovery-body { font-size: 14px; color: var(--c-muted); text-wrap: pretty; }
+/* The advisor who suggests a city's direction, and the choice recommended (STORY-128) */
+.discovery-portrait { width: 56px; height: 56px; }
+.discovery-portrait[hidden] { display: none; }
+.discovery-recommended { box-shadow: 0 0 0 1.5px var(--c-accent-text); }
+.discovery-tag { margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; color: var(--c-accent-text); box-shadow: inset 0 0 0 1px var(--c-accent-text); }
 .discovery-options { display: flex; flex-direction: column; gap: 8px; }
 .discovery-option { justify-content: flex-start; gap: 12px; min-height: 64px; padding: 10px 12px; text-align: left; }
 .discovery-icon {

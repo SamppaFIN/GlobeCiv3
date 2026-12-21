@@ -120,8 +120,8 @@ describe('the player\'s own acts (STORY-112)', () => {
     // Ten days of war, not too hostile: peace is accepted (Utu's review: the outcome locked)
     expect(run.give({ kind: 'pact', rival: 0, act: 'peace' })).toBe(true);
     expect(run.until(100)).toBe(true);
-    // The advisors of the province level, asked for as it opens, come between
-    expect(playerKinds(run, 60).filter(k => k !== 'advise')).toEqual(['trade', 'revolution', 'aim', 'pact', 'pact']);
+    // The advisors of the province level, asked for as it opens, come between, and a city's direction (STORY-128)
+    expect(playerKinds(run, 60).filter(k => k !== 'advise' && k !== 'strategy')).toEqual(['trade', 'revolution', 'aim', 'pact', 'pact']);
     expect(run.state.ties[0].state).toBe('peace');
 
     const { played, replayed: again } = replayed(run, 100, { 60: setup });

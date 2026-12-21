@@ -61,6 +61,7 @@ function world(): TestWorld {
     },
     // As the game's: a province of the home state, here 7 … 13 (STORY-111)
     target: (province: number) => province >= 7 && province < 14,
+    setStrategy: (city: number, strategy) => answer('strategy', `${city} ${strategy}`),
     answerSite: (accept: boolean) => answer('site', String(accept)),
     answerRaid: choice => answer('raid', choice),
     answerTreaty: (accept: boolean) => answer('treaty', String(accept)),

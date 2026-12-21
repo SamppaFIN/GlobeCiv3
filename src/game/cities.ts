@@ -20,6 +20,7 @@
  * 2 × food + shields + trade, and a starving city shrinks with an empty food box.
  */
 import type { HistoryEvent } from './history';
+import type { Strategy } from './strategy';
 import { mealsReady, MEAL_FOOD, type ChainState } from './chains';
 import { GOVERNMENTS, governed, type Government } from './government';
 import { isAttacker, type Attacker } from './war';
@@ -267,6 +268,9 @@ export interface City {
   first?: Building;
   /** What the citizens work for (STORY-039). */
   focus: Focus;
+  /** The direction chosen from the advisor's card (STORY-128, strategy.ts), and the day it last came about the city. */
+  strategy?: Strategy;
+  asked?: number;
   /**
    * Citizens off the tiles as entertainers, 2 luxury each (STORY-061; Freeciv civ1
    * cities.ruleset specialist elvis, effects.ruleset Specialist_Output 2). Chosen each day.

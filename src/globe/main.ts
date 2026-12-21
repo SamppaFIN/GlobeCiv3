@@ -74,7 +74,7 @@ import { validateSave, type SaveData } from '../game/save';
 import { pending, type GameState } from '../sim/state';
 import type { SimEvents } from '../sim/events';
 import { DETAIL, RADIUS } from '../sim/world';
-import { advisorsAnswer, awayOf, caravanFree, revolutionTargets, dayBegun, wonderCities, daysFinishedAtOnce, firstChoices, firstScopes, suggestedStudy, dayRunning, opponentsNow, saveState, startDay, stepDay, CITY_LEVEL_RINGS, bind, startGame, game, levelState, prepareDay, raidPlan, rise, riseCheck, roadBuilt, setGame, setSwitches, simulateDay, NO_YIELD, TILE_ANGLE, type TribeNow, UNIT_BUILDS, weighTrade, areaShare, army, bordersNow, canSail, chosenAdvisor, cityDetail, cityYields, coastal, conquestNow, dispatch, eraNow, foundAt, foundKinds, ground, hasWonder, homeState, idleSettler, joinedShields, joiningOf, joinsNow, kindAt, kindMask, knownKind, knownRivalCities, moodOf, nameOf, nativeAt, nativeMs, nativeSyncMs, natives, nearCitiesOf, nearForeign, peopleStudy, provinceHasLand, provinceOfTile, provinceShare, provinceStage, rates, resourceNear, reveal, rivalCityAt, rivalStartStates, scanNatives, sendTribe, setTargetState, shieldless, soldiersIn, startRaid, stateNameOf, stateShare, stateStage, supportOf, terrainNear, terrainOf, tilesOfArea, tilesOfState, tribeAt, tribesNow, unitsOpen, unreachable, visibleNatives, visibleRivalCities, visibleTribes, warNeed, workedByCity, workerBuilders, world, yieldOf } from '../sim/game';
+import { strategyOutlook, advisorsAnswer, awayOf, caravanFree, revolutionTargets, dayBegun, wonderCities, daysFinishedAtOnce, firstChoices, firstScopes, suggestedStudy, dayRunning, opponentsNow, saveState, startDay, stepDay, CITY_LEVEL_RINGS, bind, startGame, game, levelState, prepareDay, raidPlan, rise, riseCheck, roadBuilt, setGame, setSwitches, simulateDay, NO_YIELD, TILE_ANGLE, type TribeNow, UNIT_BUILDS, weighTrade, areaShare, army, bordersNow, canSail, chosenAdvisor, cityDetail, cityYields, coastal, conquestNow, dispatch, eraNow, foundAt, foundKinds, ground, hasWonder, homeState, idleSettler, joinedShields, joiningOf, joinsNow, kindAt, kindMask, knownKind, knownRivalCities, moodOf, nameOf, nativeAt, nativeMs, nativeSyncMs, natives, nearCitiesOf, nearForeign, peopleStudy, provinceHasLand, provinceOfTile, provinceShare, provinceStage, rates, resourceNear, reveal, rivalCityAt, rivalStartStates, scanNatives, sendTribe, setTargetState, shieldless, soldiersIn, startRaid, stateNameOf, stateShare, stateStage, supportOf, terrainNear, terrainOf, tilesOfArea, tilesOfState, tribeAt, tribesNow, unitsOpen, unreachable, visibleNatives, visibleRivalCities, visibleTribes, warNeed, workedByCity, workerBuilders, world, yieldOf } from '../sim/game';
 import { clearSave, loadSave, storeSave } from '../game/saveStore';
 import { createGameHud, type AdvisorButton, type GameHudState } from '../ui/gameHud';
 import { advance } from '../game/progress';
@@ -82,6 +82,8 @@ import { AREA_PLAN_NAMES, type AreaPlan, type StateLine } from '../game/units';
 import { createChips, createLevelPanels, createUnlockCard, type Chip, type ScreenRect } from '../ui/levelUi';
 import { isRuin, ruinAt, type Yield } from '../game/discoveries';
 import { createAdvanceCard, type AdvanceView } from '../ui/advanceCard';
+import { PLENTY_SHIELD, STRATEGIES, STRATEGY_NAMES, type Strategy } from '../game/strategy';
+import { portraitSvg } from '../ui/portraits';
 import { createDiscoveryCard, type ChoiceKind } from '../ui/discoveryCard';
 import { CHAIN_BUILDINGS, CHAIN_RULES, GOODS, has as stockOf, readySettlements, settlementDone, settlementSteps, SETTLEMENT_SIZE, siteMissing, waitsForBase, BUILD_DAYS, type Good } from '../game/chains';
 import { buildLock, BUILDING_NEEDS, cityLuxury, sizeLimit, SIZE_LIMIT, tileOutput, BUILDS, buyCost, cityGold, cityRings, cityScience, cityYield, daysToBuild, daysToGrow, granary, isBuilding, CITY_RINGS, UPKEEP, isTerrainBuilding, TERRAIN_BUILDINGS, type TerrainBuilding, isResourceBuilding, RESOURCE_BUILDINGS, type ResourceBuilding, type Build, type Building, type City, type CityYield, type Focus } from '../game/cities';
@@ -1615,6 +1617,7 @@ const cityCard = createCityCard(hud_root, {
     dispatch({ kind: 'build', city: play.cities[play.openCity].tile, build }, 'player');
   },
   openResearch: () => { if (play) play.researchOpen = true; },
+  openDirection: () => { if (play && play.openCity !== null) directing = play.cities[play.openCity].tile; },
   buy: () => {
     if (play && play.openCity !== null) buyCity(play.cities[play.openCity]);
   },
@@ -1681,6 +1684,7 @@ function cityView(c: City, y: CityYield): CityView {
     hint: c.size >= sizeLimit(c) ? `Koko ${SIZE_LIMIT} on raja: kaupunki kasvaa vasta vesijohdon kanssa${play!.research.known.has('construction') ? '' : ' (Rakentaminen-tutkimus)'}.`
       : y.surplus <= 1 ? `Kasvaa hitaasti: ${ways.join(', ')}.` : null,
     advisor: (a => a.id === 'none' ? null : [`Neuvonantaja ${a.name}`, ...(a.person ? [' (', personRef(a.person), ')'] : []), ` hoitaa ${a.level === 'town' ? 'työmaat ja rakentamisen' : 'painotuksen ja rakentamisen'}.`])(levelAdvisor(c.chain && play!.progress.openLevel === 4 ? 'town' : 'city')),
+    direction: play!.cityAdvisor === 'none' || !unitsOpen() ? null : `Suunta: ${c.strategy ? STRATEGY_NAMES[c.strategy] : 'neuvonantajan oma'} · vaihda`,
     own: ownHand(),
     gold: play?.gold ?? 0,
     income: cityGold(c, y, rates().tax, rates().lux) - c.buildings.reduce((sum, b) => sum + UPKEEP[b], 0),
@@ -2151,6 +2155,7 @@ const discoveryCard = createDiscoveryCard(hud_root, index => {
   if (shownCard === 'site') chooseSite(index);
   else if (shownCard === 'raid') chooseRaid(index);
   else if (shownCard === 'treaty') chooseTreaty(index);
+  else if (shownCard === 'strategy') chooseStrategy(index);
   else if (shownCard === 'over') void clearSave().then(() => location.reload());
 });
 
@@ -2238,6 +2243,62 @@ function chooseRaid(index: number, by: Actor = 'player') {
   const choice = by === 'player' ? raidChoices[index] : index === 0 ? 'build' : 'later';
   raidChoices = ['build', 'later'];
   dispatch({ kind: 'raid', choice }, by);
+}
+
+// ─── A city's direction (STORY-128) ───────────────
+// The city area's advisor comes to say that a grown city, its builds done, could turn another
+// way, and offers the three with its recommendation first; the city card opens the same card.
+
+/** The city whose card the player opened from its own card: the game waits while it is open. */
+let directing: number | null = null;
+/** The card's choices in their order; null goes on as before. */
+let strategyChoices: (Strategy | null)[] = [];
+let strategyTile = -1;
+
+function updateStrategyCard() {
+  const p = play;
+  const tile = p?.proposal ?? directing;
+  if (!p || tile === null || discoveryCard.visible || unlockCard.visible || onboarding.visible || p.learned.length) return;
+  const c = p.cities.find(x => x.tile === tile);
+  const look = strategyOutlook(tile);
+  if (!c || !look) { directing = null; return; }
+  shownCard = 'strategy';
+  strategyTile = tile;
+  const who = levelAdvisor('city');
+  const effects: Record<Strategy, string> = {
+    grow: `Painotus ruokaan, ja kasvun tieltä temppelit ja vesijohto · ${look.surplus > 0 ? `ruokaa jää yli ${look.surplus} päivässä` : 'ruokaa ei nyt jää yli'}`,
+    produce: `Painotus tuotantoon: loput rakennukset, sitten ihme tai kultaa · tuotantoa ${look.shield} päivässä`,
+    expand: look.canExpand ? 'Tasapaino, ja uudisasukkaat perustavat uusia kaupunkeja hyville paikoille' : 'Tasapaino · hyvää kaupunkipaikkaa ei ole nyt tiedossa',
+  };
+  strategyChoices = [...STRATEGIES].sort((a, b) => Number(b === look.recommended) - Number(a === look.recommended));
+  strategyChoices.push(null);
+  const plenty = look.recommended === 'expand' ? (look.shield >= PLENTY_SHIELD ? 'Ruokaa ja tuotantoa on paljon, joten kansaa riittäisi uuteen kaupunkiin.' : 'Ruokaa on paljon, mutta kaupunki ei voi enää kasvaa: kansaa riittäisi uuteen kaupunkiin.')
+    : look.recommended === 'grow' ? 'Ruokaa on paljon, joten kaupunki voisi kasvaa.'
+    : look.recommended === 'produce' ? 'Tuotantoa on paljon, joten kaupunki voisi keskittyä rakentamaan.'
+    : 'Mitään ei ole nyt niin paljon, että suosittelisin yhtä suuntaa.';
+  const done = look.allBuilt ? 'ja kaikki rakennukset on rakennettu' : 'ja sen rakennustyöt ovat valmiit';
+  discoveryCard.show({
+    day: clock.day,
+    kicker: `Neuvonantaja · ${who.name}${who.person ? ` ${who.person.name} ${who.person.title}` : ''}`,
+    title: `${c.name}: uusi suunta?`,
+    body: `${p.proposal !== null ? `${c.name} on kasvanut kokoon ${c.size}, ${done}. ` : c.strategy ? `Suunta on nyt ${STRATEGY_NAMES[c.strategy]}. ` : ''}${plenty}`,
+    ...(who.person ? { portrait: portraitSvg(who.person, 56) } : {}),
+    options: strategyChoices.map(s => s === null
+      ? { kind: 'later' as const, title: 'Jatka ennallaan', effect: c.strategy ? `Suunta ${STRATEGY_NAMES[c.strategy]} pysyy` : 'Neuvonantaja hoitaa kaupunkia kuten ennen' }
+      : { kind: s, title: STRATEGY_NAMES[s], effect: effects[s], recommended: s === look.recommended }),
+    note: 'Suunnan voi vaihtaa myöhemmin kaupunkikortista.',
+  });
+  const seen = toScreen(tileCenter(tile));
+  if (!seen || seen[1] > window.innerHeight * 0.55 || seen[0] < 40 || seen[0] > window.innerWidth - 40) rig.flyTo(tileCenter(tile), rig.dist, reduceMotion() ? 0 : 0.6);
+}
+
+function chooseStrategy(index: number) {
+  if (!play) return;
+  discoveryCard.hide();
+  directing = null;
+  const c = play.cities.find(x => x.tile === strategyTile);
+  const strategy = strategyChoices[index] ?? null;
+  if (dispatch({ kind: 'strategy', city: strategyTile, strategy }, 'player') && c && strategy) discoveryCard.notice([cityRef(c.tile, c.name), `: suunta ${STRATEGY_NAMES[strategy]}`]);
 }
 
 // ─── Province and state levels (STORY-026) ────────
@@ -2674,7 +2735,7 @@ let tileActions: (() => void)[] = [];
 const STATE_NAMES: Record<Relation, string> = { peace: 'rauha', war: 'sota', alliance: 'liitto' };
 
 /** Which card is shown: a site offer's or a raid's. */
-let shownCard: 'site' | 'raid' | 'treaty' | 'over' | null = null;
+let shownCard: 'site' | 'raid' | 'treaty' | 'strategy' | 'over' | null = null;
 
 /** The card of a proposal waiting, also one saved waiting (STORY-095). */
 function updateTreatyCard() {
@@ -3027,7 +3088,7 @@ const dayWork: DayWork = {
   running: () => dayRunning(),
   start: () => startDay(++clock.day),
   step: ms => stepDay(ms),
-  held: () => !!play && (pending(play).length > 0 || unlockCard.visible),
+  held: () => !!play && (pending(play).length > 0 || directing !== null || unlockCard.visible),
   now: () => performance.now(),
 };
 /** The play update's JS time in the last frames, for the 8 ms measure (STORY-117). */
@@ -3046,7 +3107,7 @@ function updatePlay(dt: number) {
     prepareDay();
     scanNatives(NATIVE_BUDGET_MS);
   }
-  const blocked = pending(play).length || unlockCard.visible || onboarding.visible;
+  const blocked = pending(play).length || directing !== null || unlockCard.visible || onboarding.visible;
   if (stepMode) {
     // Golden runs: a whole day a frame; the frame budget's measure works it out in slices
     if (!blocked && sliceBudget) {
@@ -3080,6 +3141,7 @@ function updatePlay(dt: number) {
     updateTreatyCard();
     updateSiteOffer();
     updateAdvanceCard();
+    updateStrategyCard();
   }
   updateListCard();
   updateCityCard();
@@ -3351,7 +3413,14 @@ frameStartPlanet();
   worked: () => workedByCity(),
   /** Discoveries, site offers and raids all stop the game: off together, site offers or raids back on alone. */
   // Tests of other things turn an advance's card off with the rest (STORY-118)
-  setDiscoveries: (on: boolean) => setSwitches({ discoveries: on, siteOffers: on, raids: on, advanceCards: on }),
+  setDiscoveries: (on: boolean) => setSwitches({ discoveries: on, siteOffers: on, raids: on, advanceCards: on, strategies: on }),
+  /** Open a city's card, and show an advance's card as if it was just learned (STORY-128, STORY-124). */
+  openCity: (city: number) => { if (play) play.openCity = city; },
+  gain: (a: Advance) => { if (play) { play.research.known.add(a); play.learned.push(a); } },
+  setStrategies: (on: boolean) => setSwitches({ strategies: on }),
+  /** An advisor's suggestion about a city now (STORY-128). */
+  suggest: (city: number) => { if (play) play.proposal = play.cities[city].tile; },
+  strategyOutlook: (city: number) => (play ? strategyOutlook(play.cities[city].tile) : null),
   setAdvanceCards: (on: boolean) => setSwitches({ advanceCards: on }),
   /** Study this, as the research card's choice (STORY-118). */
   study: (target: Study) => dispatch({ kind: 'study', target }, 'player'),
@@ -3568,7 +3637,7 @@ frameStartPlanet();
       improvements: play?.improvements.entries() ?? [],
       raid: play?.raids.band ? { city: play.raids.band.city, bandits: play.raids.band.bandits.map(b => ({ tile: b.tile, path: b.path.length })) } : null,
       raidAlert: play?.raidAlert ?? false,
-      learned: play ? [...play.learned] : [],
+      learned: play ? [...play.learned] : [], proposal: play?.proposal ?? null,
       gold: play?.gold ?? null,
       commands: play?.commands.entries.map(e => ({ day: e.day, by: e.by, kind: e.cmd.kind })) ?? [],
       research: play ? { ...play.research.save(), cost: play.research.cost } : null, tax: play?.tax ?? null, lux: play?.lux ?? null, gov: play?.gov ?? null, revolutionTo: play?.revolutionTo ?? null, townAdvisor: play?.townAdvisor ?? null, cityAdvisor: play?.cityAdvisor ?? null, provinceAdvisor: play?.provinceAdvisor ?? null, tileOpen: play?.tileOpen ?? null, stateAdvisor: play?.stateAdvisor ?? null, planetAdvisor: play?.planetAdvisor ?? null, targetState: play?.targetState ?? null, targetProvince: play?.targetProvince ?? null, goal: (play && levelGoal(play.progress.openLevel)?.text) ?? null,

@@ -39,6 +39,8 @@ export interface CityView {
   hint: string | null;
   /** The advisor running the city, if one does (STORY-049); its person coloured (STORY-103). */
   advisor: Rich | null;
+  /** The city's direction and the way to change it (STORY-128): "Suunta: Kasva · vaihda"; null when no advisor runs it. */
+  direction: string | null;
   /** The player's own hand (STORY-096): the focus, the builds, buying and research show only then. */
   own: boolean;
   /** Food left over (may be negative), shields and trade a day. */
@@ -72,7 +74,7 @@ export interface CityCard {
   readonly visible: boolean;
 }
 
-export function createCityCard(root: HTMLElement, on: { close(): void; setBuild(build: Build): void; buy(): void; setFocus(focus: Focus): void; openResearch(): void; links: RichLinks }): CityCard {
+export function createCityCard(root: HTMLElement, on: { close(): void; setBuild(build: Build): void; buy(): void; setFocus(focus: Focus): void; openResearch(): void; openDirection(): void; links: RichLinks }): CityCard {
   const el = document.createElement('section');
   el.className = 'city-card';
   el.setAttribute('role', 'dialog');
@@ -92,6 +94,7 @@ export function createCityCard(root: HTMLElement, on: { close(): void; setBuild(
     <span class="city-mood"></span>
     <span class="city-disorder"></span>
     <span class="city-advisor"></span>
+    <button class="btn btn-secondary city-direction" type="button"></button>
     <div class="city-focus-row">
       <span id="city-focus-label" class="city-build-label">Kansalaiset työstävät</span>
       <div class="seg city-focus" role="radiogroup" aria-labelledby="city-focus-label">
@@ -121,6 +124,7 @@ export function createCityCard(root: HTMLElement, on: { close(): void; setBuild(
   const sites = q('.city-sites');
   const buyButton = q<HTMLButtonElement>('.city-buy');
   buyButton.addEventListener('click', on.buy);
+  q('.city-direction').addEventListener('click', on.openDirection);
   q('.city-research').addEventListener('click', on.openResearch);
   el.querySelectorAll<HTMLInputElement>('input[name="city-focus"]').forEach(i => i.addEventListener('change', () => on.setFocus(i.value as Focus)));
   let last = '';
@@ -153,6 +157,8 @@ export function createCityCard(root: HTMLElement, on: { close(): void; setBuild(
     q('.city-area').textContent = v.areaText;
     q('.city-advisor').hidden = !v.advisor;
     renderRich(q('.city-advisor'), v.advisor ?? '');
+    q('.city-direction').hidden = v.direction === null;
+    q('.city-direction').textContent = v.direction ?? '';
     const hint = q('.city-hint');
     // How to grow faster is the player's to act on, so under an advisor it stays out (STORY-096)
     hint.hidden = !v.hint || !v.own;

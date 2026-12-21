@@ -17,6 +17,7 @@ import { HISTORY_KINDS, HISTORY_MAX, type HistoryEvent } from './history';
 import type { Discovery, Yield } from './discoveries';
 import type { ImprovementKind } from './improvements';
 import type { Bandit } from './raids';
+import { STRATEGIES } from './strategy';
 import type { AreaPlan, Mode, SettlerTask, StateLine, Unit, UnitKind } from './units';
 import type { Progress } from './progress';
 import { ADVANCE_LIST, LUX_RATES, RESOURCE_KINDS, TAX_RATES, type Advance, type Study } from './science';
@@ -117,6 +118,8 @@ export interface SaveData {
   treaty?: { rival: number; kind: 'alliance' | 'peace' };
   /** Advances whose cards wait (STORY-118); saves from before have none. */
   learned?: Advance[];
+  /** The city whose advisor's card waits, by its tile (STORY-128); saves from before have none. */
+  proposal?: number;
   /** The days without disorder, by which the state's advisor lowers the luxury (STORY-051); saves from before have none, and count from 0. */
   calmDays?: number;
 }
@@ -197,6 +200,7 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
         case 'skip': return { kind };
         case 'revolution': return c.to === undefined ? { kind } : { kind, to: oneOf(c.to, REVOLUTION_TARGETS, 'to') };
         case 'focus': return { kind, city: tile(c.city), focus: oneOf(c.focus, FOCUSES, 'focus') };
+        case 'strategy': return { kind, city: tile(c.city), strategy: orNull(c.strategy, v => oneOf(v, STRATEGIES, 'strategy')) };
         case 'tax': return { kind, tax: oneOf(c.tax, TAX_RATES, 'tax') };
         case 'lux': return { kind, lux: oneOf(c.lux, LUX_RATES, 'lux') };
         case 'plan': return { kind, area: int(c.area, 'area', 0, limits.cityAreas - 1), plan: oneOf(c.plan, PLANS, 'plan') };
@@ -299,6 +303,9 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
         ...(c.culture === undefined ? {} : { culture: int(c.culture, 'culture', 0, MAX_INT) }),
         // A building put first from an advance's card (STORY-118)
         ...(c.first === undefined ? {} : { first: oneOf(c.first, BUILDINGS, 'first') }),
+        // The direction and the day it was last asked about (STORY-128); a save from before has neither
+        ...(c.strategy === undefined ? {} : { strategy: oneOf(c.strategy, STRATEGIES, 'strategy') }),
+        ...(c.asked === undefined ? {} : { asked: int(c.asked, 'asked') }),
       };
     };
 
@@ -443,6 +450,7 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
         treaty: { rival: int(t.rival, 'treaty rival', 0, Array.isArray(s.rivals) ? s.rivals.length - 1 : -1), kind: oneOf(t.kind, ['alliance', 'peace'] as const, 'treaty kind') },
       }))(obj(s.treaty, 'treaty'))),
       ...(s.calmDays === undefined ? {} : { calmDays: int(s.calmDays, 'calm days', 0) }),
+      ...(s.proposal === undefined ? {} : { proposal: tile(s.proposal) }),
       ...(s.learned === undefined ? {} : { learned: list(s.learned, 'learned', v => oneOf(v, ADVANCE_LIST, 'learned'), ADVANCE_LIST.length) }),
       ...(s.commands === undefined ? {} : {
         commands: list(s.commands, 'commands', v => {
