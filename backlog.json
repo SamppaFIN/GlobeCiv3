@@ -1,9 +1,9 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-21T23:08:57Z",
+    "generated_at": "2026-12-21T23:39:30Z",
     "generated_by": "init-project v1.0 (uusintahaastattelu 2026-11-19)",
-    "git_commit": "11349a6",
+    "git_commit": "86dfd79",
     "git_branch": "main",
     "language": "fi"
   },
@@ -307,6 +307,7 @@
         "STORY-125",
         "STORY-124",
         "STORY-129",
+        "STORY-130",
         "STORY-122",
         "STORY-123"
       ],
@@ -3313,6 +3314,28 @@
         "plan": "PLAN-108",
         "implementation": "TICKET-IMPL-108",
         "testing": "TICKET-TEST-108"
+      }
+    },
+    {
+      "id": "STORY-130",
+      "epic": "EPIC-014",
+      "title": "Kenraalin valtakunta tutkii",
+      "type": "story",
+      "narrative": "Pelaajana haluan, että Kenraalin valtakunta oppii uutta, jotta sotaisa peli ei jää kivikaudelle.",
+      "effort": "S",
+      "depends_on": [
+        "STORY-125"
+      ],
+      "acceptance_criteria": [
+        "Kun kassassa on 500 kultaa, Kenraali ottaa veroa 30 % (muuten 70 %), ja ylimenevä kulta palkkaa oppineita: 4 kultaa ja 1 tiede päivässä, enintään yksi kaupunkia kohden.",
+        "Siemenellä 42 Kenraali on Monarkiassa päivänä 300, ja tutkimus etenee sen jälkeen."
+      ],
+      "status": "review",
+      "progress": 100,
+      "linked": {
+        "plan": "PLAN-109",
+        "implementation": "TICKET-IMPL-109",
+        "testing": "TICKET-TEST-109"
       }
     }
   ]

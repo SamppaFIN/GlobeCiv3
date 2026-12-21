@@ -1,0 +1,32 @@
+{
+  "id": "PLAN-109",
+  "story": "STORY-130",
+  "author_model": "Opus 5.6 (Enki)",
+  "date": "2026-12-22",
+  "approach": "Kaksi syytä mitattiin siemenillä 42, 1 ja 7: vero 70 % ja ylellisyys 30 % jättävät tieteelle nollan, ja metsäinen maa ei tee kauppaa. Omat säännöt: kun kassassa on 500 kultaa, Kenraali ottaa veroa 30 %, ja ylimenevä kulta palkkaa enintään yhden oppineen kaupunkia kohden, 4 kultaa ja 1 tiede päivässä.",
+  "alternatives_considered": [
+    {
+      "name": "Pelkkä veron lasku",
+      "pros": "Yksi sääntö",
+      "cons": "Ei auta siemenellä 42, jossa kauppaa ei ole",
+      "rejected_because": "Jumi jäisi metsäiseen maahan"
+    }
+  ],
+  "files_to_change": [
+    "src/game/advisors.ts",
+    "src/sim/game.ts",
+    "src/globe/main.ts"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "action": "Vero, oppineet ja tiedekortin luvut",
+      "verify": "Viisi siementä 700 päivää"
+    }
+  ],
+  "status": "approved",
+  "approved": {
+    "by": "Sami",
+    "date": "2026-12-22"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "id": "TICKET-TEST-109",
+  "story": "STORY-130",
+  "implementation_ticket": "TICKET-IMPL-109",
+  "status": "in_progress",
+  "ai_testing": {
+    "environment": "Paikallinen Linux (2 vCPU), Chromium headless; Vitest Nodessa",
+    "tooling": "Vitest, Playwright",
+    "cases": [
+      {
+        "steps": "Vitest koko sarja",
+        "expected": "Vihreä",
+        "result": "459 testiä läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Siemenet 42, 1, 7, 100 ja 2024 Kenraalilla, 700 päivää",
+        "expected": "Tutkimus etenee",
+        "result": "Kaikki 31 keksintöä opitaan viimeistään päivänä 700 (siemen 42) ja muilla viimeistään päivänä 500; ennen 2–12",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Autopilotti, siemen 42, Kenraali",
+        "expected": "Valtiotaso enintään noin 20 % myöhemmin kuin päivänä 184",
+        "result": "Päivä 213 (+16 %)",
+        "outcome": "pass"
+      },
+      {
+        "steps": "E2E golden, state-advisors, science, conquest, war, rival-war ja rich-links",
+        "expected": "Vihreä",
+        "result": "13 läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "CI: koko sarja",
+        "expected": "Vihreä",
+        "result": "Ei ajettu: ei vielä mainissa",
+        "outcome": "not_run"
+      }
+    ]
+  },
+  "human_acceptance": {
+    "checked_items": [
+      {
+        "item": "Kenraalin valtakunta tutkii, ja tiedekortti kertoo oppineista",
+        "checked": false
+      },
+      {
+        "item": "Rajat kelpaavat: 500 kultaa, 30 % ja 4 kultaa oppineelle",
+        "checked": false
+      }
+    ],
+    "decision": null,
+    "signed_by": null,
+    "date": null
+  }
+}

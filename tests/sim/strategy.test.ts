@@ -99,3 +99,15 @@ describe('a long game reaches the middle ages (STORY-124)', () => {
     expect(run.state.research.known.has('gunpowder')).toBe(true);
   }, 300_000);
 });
+
+describe('the Kenraali\'s realm learns too (STORY-130)', () => {
+  it('seed 42, a home of forest without trade: Monarchy by day 300 and ten advances more by day 500', () => {
+    const run = Run.play(42, { town: 'build', city: 'defend', province: 'defend', state: 'war', planet: 'fortify' });
+    expect(run.until(300), String(run.error)).toBe(true);
+    expect(run.state.gov).toBe('monarchy');
+    const known = run.state.research.known.size;
+    expect(run.until(500), String(run.error)).toBe(true);
+    expect(run.state.research.known.size).toBeGreaterThanOrEqual(known + 10);
+    expect(broken(run.state, 4)).toBeNull();
+  }, 300_000);
+});
