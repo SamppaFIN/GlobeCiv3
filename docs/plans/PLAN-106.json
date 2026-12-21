@@ -97,7 +97,7 @@
       "verify": "TICKET-TEST-106: kaikki tapaukset pass tai kirjattu; CI vihreä"
     }
   ],
-  "status": "draft",
+  "status": "approved",
   "own_rules": [
     "Bachin katedraali koskee kaikkia pelaajan kaupunkeja (Freecivissä mantereen kaupunkeja; peli ei tunne mantereita).",
     "Kaikki yksiköt liikkuvat ruudun päivässä kuten ennen (STORY-064), myös ritari, jonka civ1:n liike on 2.",
@@ -113,7 +113,7 @@
     "Kysymys 5, vanhenemisen laukaisija: (a, suositus) oma sääntö: ihme vanhenee, kun pelaaja itse tuntee keksinnön. (b) Freecivin tapaan: kun kuka tahansa, myös kilpailija, on tuntenut sen.",
     "Kysymys 6, Michelangelon kappeli: (a) civ1: +4 vain omassa kaupungissaan, jos siinä on katedraali (300 tuotantoa yhteen kaupunkiin on heikko). (b) civ2civ3: +3 jokaisessa kaupungissa, jossa on katedraali (lähde on jo käytössä kulttuurissa)."
   ],
-  "next": "Sami vastaa kysymyksiin 1–6 ja hyväksyy suunnitelman (L-koko), sitten Enki toteuttaa.",
+  "next": "Toteutettu 2026-12-22 (TICKET-IMPL-106).",
   "review": {
     "by": "Utu ☀️ (Sonnet 5.5, Anun sijasta)",
     "date": "2026-11-27",
@@ -132,5 +132,18 @@
       "Pienet: hylättyjen vaihtoehtojen perustelut, Lääketiede, nimien törmäys, vanhenemistaulukko, pitkä peli Ruutiin ja Tähtitornin lisä."
     ]
   },
-  "review_resolution": "V1: kysymys 5 ja sanamuodon korjaus. V2: canBuild, edellytysrakennukset, vanhenemistaulukko ja vaikutusten katkaisu vaiheessa 2. V3: vaihe 8. K1: kysymys 6. K2–K8: lähestymistapaan ja vaiheisiin 2–7. Pienet: vaihtoehtojen perustelut korjattu, keksintö Yliopistolaitos, pitkä Node-peli vaiheessa 9."
+  "review_resolution": "V1: kysymys 5 ja sanamuodon korjaus. V2: canBuild, edellytysrakennukset, vanhenemistaulukko ja vaikutusten katkaisu vaiheessa 2. V3: vaihe 8. K1: kysymys 6. K2–K8: lähestymistapaan ja vaiheisiin 2–7. Pienet: vaihtoehtojen perustelut korjattu, keksintö Yliopistolaitos, pitkä Node-peli vaiheessa 9.",
+  "approved": {
+    "by": "Sami",
+    "date": "2026-12-21",
+    "answers": [
+      "1a: uudempi yksikkö korvaa vanhan",
+      "2a: ei omia vaikutuksia",
+      "3a: kasarmi ja oikeustalo pois",
+      "4a: Bachin katedraali kaikissa kaupungeissa",
+      "5: ihme ei vanhene (Samin oma, kumpikaan vaihtoehto ei)",
+      "6b: Michelangelon kappeli +3 jokaisessa kaupungissa, jossa on katedraali"
+    ]
+  },
+  "amended": "Vanheneminen jäi kokonaan pois Samin päätöksellä: ei vanhenemistaulukkoa, vaikutusten katkaisua eikä menetysrivejä (vaiheet 2 ja 6). Lähestymistapa-kentän vanhenemiskohdat eivät enää päde."
 }

@@ -1,0 +1,62 @@
+{
+  "id": "PLAN-107",
+  "story": "STORY-128",
+  "author_model": "Opus 5.6 (Enki)",
+  "date": "2026-12-21",
+  "approach": "Kaupungin suunta (Kasva, Tuota tai Laajene) on kaupungin kenttä, jonka neuvonantaja ehdottaa kortilla ja pelaaja valitsee komennolla strategy. Kortti tulee, kun kaupunki on kasvanut (koko 4), rakennustyöt ovat valmiit (se tekee kultaa eikä neuvonantajalla ole sille muuta) ja maa antaa jotain runsaasti. Maan tuotto mitataan tasapainoisella painotuksella. Suositus: ruokaa yli 3 → Kasva, tuotantoa 5 → Tuota, molempia → Laajene. Jokaisessa kortissa on kolme suuntaa ja Jatka ennallaan.",
+  "own_rules": [
+    "Rajat: koko 4, ruokaa yli tarpeen 3, tuotantoa 5.",
+    "Sama kaupunki uudelleen aikaisintaan 120 päivän ja mikä tahansa kaupunki 40 päivän päästä. Kortti tulee vain, kun suositus eroaa nykyisestä suunnasta.",
+    "Tuota rakentaa loput rakennukset halvin ensin (ei muuria), sitten ihmeen, jos toinen kaupunki ei rakenna ihmettä, ja sitten kultaa. Se työstää tasapainossa, kun varastossa on alle päivän ruoka.",
+    "Laajene perustaa kaupungin parhaalle tunnetulle paikalle enintään kerran 10 päivässä, ja uudisasukkaan tekee laajeneva kaupunki.",
+    "Rauhoittava rakennus ja Vartijan sotilas menevät suunnan edelle.",
+    "Omalla ohjauksella neuvonantaja ei ehdota mitään."
+  ],
+  "alternatives_considered": [
+    {
+      "name": "Ilmoitus ilman pysäytystä",
+      "pros": "Ei keskeytä",
+      "cons": "Ehdotus menee ohi",
+      "rejected_because": "Sami pyysi, että neuvonantaja tulee kertomaan ja tarjoaa vaihtoehdot"
+    },
+    {
+      "name": "Suunta vaihtuu itsestään",
+      "pros": "Ei kortteja",
+      "cons": "Pelaaja ei päätä",
+      "rejected_because": "Samin pyyntö on ehdotus ja suositus"
+    }
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "action": "Säännöt: suositus, kysymisväli ja suunnan rakennukset",
+      "verify": "strategy.test"
+    },
+    {
+      "step": 2,
+      "action": "Komento, päätös, tallennus ja uudisasukkaan rakentaja",
+      "verify": "tests/sim/strategy.test"
+    },
+    {
+      "step": 3,
+      "action": "Kortti, kaupunkikortin nappi ja kuvat",
+      "verify": "strategy.e2e ja kuvakaappaukset"
+    }
+  ],
+  "files_to_change": [
+    "src/game/strategy.ts",
+    "src/game/commands.ts",
+    "src/game/save.ts",
+    "src/sim/game.ts",
+    "src/globe/main.ts",
+    "src/ui/discoveryCard.ts",
+    "src/ui/cityCard.ts"
+  ],
+  "status": "approved",
+  "approved": {
+    "by": "Sami",
+    "date": "2026-12-21",
+    "note": "Sami pyysi ominaisuuden suoraan. Luvut ovat Enkin, ja Sami vahvistaa ne."
+  },
+  "review": null
+}
