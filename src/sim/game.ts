@@ -39,7 +39,7 @@ import { armyNeeded, attackWins, ATTACK, ATTACKERS, MAX_ARMY, isAttacker, warRol
 import { ADVISOR_LEVELS, chainAdvice, PLANET_ADVISOR_LIST, planetTarget, townAdvice, TOWN_ADVISOR_LIST, type AdvisorLevel, type PlanetAdvisor, type TownAdvisor } from '../game/advisors';
 import { personOf, type Era } from '../game/persons';
 import { eraOf } from '../game/eras';
-import { CITY_ADVISOR_LIST, PROVINCE_ADVISOR_LIST, STATE_ADVISOR_LIST, STATE_PLANS, cityAdvice, expeditionTarget, provinceGoalTarget, exploreTarget, luxuryStep, nextAdvance, stateBuild, provinceBuild, settleAreas, type CityAdvisor, type ProvinceAdvisor, type StateAdvisor } from '../game/advisors';
+import { CITY_ADVISOR_LIST, PROVINCE_ADVISOR_LIST, STATE_ADVISOR_LIST, STATE_PLANS, cityAdvice, expeditionTarget, provinceGoalTarget, exploreTarget, luxuryStep, nextAdvance, stateBuild, scholars, SCHOLAR_GOLD, warTax, provinceBuild, settleAreas, type CityAdvisor, type ProvinceAdvisor, type StateAdvisor } from '../game/advisors';
 import { advanceRef, buildRef, resourceRef } from '../game/codex';
 import { city as cityRef, unit as unitRef, type Rich, type Segment } from '../game/rich';
 import { marksPassed, record } from '../game/history';
@@ -1825,7 +1825,13 @@ function stateAdvisorDay(a: Exclude<StateAdvisor, 'none'>, yields: CityYield[]) 
   const p = play!;
   const plan = STATE_PLANS[a];
   if (p.units.stateLine !== plan.line) p.units.setStateLine(plan.line, world);
-  if (p.gov !== 'anarchy') p.tax = plan.tax;
+  if (p.gov !== 'anarchy') p.tax = a === 'war' ? warTax(p.gold, plan.tax) : plan.tax;
+  // The Kenraali's scholars (STORY-130): their bulbs count with the next day's
+  if (a === 'war' && p.research.target !== null) {
+    const hired = scholars(p.gold, p.cities.length);
+    p.gold -= hired * SCHOLAR_GOLD;
+    p.research.bulbs += hired;
+  }
   if (p.research.target === null && !p.learned.length) {
     // A kind of resource first: it is cheap, and it shows and yields (STORY-072)
     const next = p.research.available(foundKinds).find(isKind) ?? nextAdvance(plan.order, p.research.available() as Advance[]);

@@ -43,24 +43,24 @@
       "units": 1
     },
     "100": {
-      "sha256": "bc3065abc9ad8ba4d7209cbaae8de1a09982c7fd1c6f09ffd82054a357f810cb",
-      "play": "618d2c4ded2b43f9110107f389d7da65f230f62b1475f3906b1db633a170ec05",
-      "sim": "4e8eee007f75e4d9a5b9af49b0add05aa203e1431cfd7ed95f83adfc36e4e87b",
+      "sha256": "d13fcd7e9cd8675d3054acdd2e441a0d03deddce8eff75baa0f5af9ac8fd4b02",
+      "play": "e1d2025bec84067fb91cee50b867d89cb767bbc7885df82a846f5d34b0d59f9c",
+      "sim": "94899b3edb165fabeb8bb1e18920c6bc3a507be5c2aefb5b29c94b3b7bb97922",
       "day": 100,
       "cities": 3,
       "open": 3,
-      "gold": 793,
+      "gold": 525,
       "units": 9
     },
     "200": {
-      "sha256": "853e72f2d4bf90e0ccc2204b999de41da91f96e04dbfba0d1b8e3f9299918d38",
-      "play": "212da0700f77eb9f6398ef78866a1301f7ca827f31c81fda0ff62785b68e5777",
-      "sim": "a87a6c772d0901a66f2ac0cf796a6bf19763ccf3ace21ffc25e686b5ee2a61e0",
+      "sha256": "3d12b8c54d7725fb03279d5fc38355636cb37d331b10cd98fc33b2d7f743044b",
+      "play": "459b2d58417e475df825b1c50f4cbd7d4746ae523eb73236003be83261c84804",
+      "sim": "0bbbb7d4c6c34a3f3d64c4a8af6ae1f454016af4b2e618672bd6e2af963578a1",
       "day": 200,
       "cities": 7,
       "open": 2,
-      "gold": 6282,
-      "units": 27
+      "gold": 2329,
+      "units": 29
     }
   },
   "roam": {

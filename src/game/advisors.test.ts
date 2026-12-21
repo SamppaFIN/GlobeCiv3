@@ -2,7 +2,7 @@ import type { ChainBuilding } from './chains';
 import { describe, expect, it } from 'vitest';
 import { RIVAL_ORDER } from './rivals';
 import { ADVANCE_LIST } from './science';
-import { chainAdvice, planetTarget, provinceGoalTarget, townAdvice, STATE_PLANS, cityAdvice, expeditionTarget, exploreTarget, luxuryStep, nextAdvance, provinceBuild, settleAreas, type CityNeeds } from './advisors';
+import { chainAdvice, planetTarget, provinceGoalTarget, townAdvice, STATE_PLANS, cityAdvice, expeditionTarget, exploreTarget, luxuryStep, nextAdvance, scholars, warTax, SCHOLAR_GOLD, WAR_CHEST, provinceBuild, settleAreas, type CityNeeds } from './advisors';
 import type { Build } from './cities';
 import { foundCity } from './cities';
 
@@ -166,5 +166,18 @@ describe('the province level\'s goal (STORY-111)', () => {
     // Ties by id, and none left
     expect(provinceGoalTarget([p(13, 0.2), p(12, 0.2)])).toBe(12);
     expect(provinceGoalTarget([p(7, 0.1, { held: true }), p(8, 0.1, { land: false })])).toBeNull();
+  });
+});
+
+describe('the Kenraali\'s war chest (STORY-130, own)', () => {
+  it('70 % tax until the chest is full, then 30 %, so that science is left with any luxury', () => {
+    expect([0, WAR_CHEST - 1, WAR_CHEST].map(g => warTax(g, 70))).toEqual([70, 70, 30]);
+  });
+
+  it('hires a scholar in each city with the gold over the chest, never from the chest', () => {
+    expect(scholars(WAR_CHEST, 9)).toBe(0);
+    expect(scholars(WAR_CHEST + 3 * SCHOLAR_GOLD + 1, 9)).toBe(3);
+    expect(scholars(100_000, 9)).toBe(9);
+    expect(scholars(0, 9)).toBe(0);
   });
 });

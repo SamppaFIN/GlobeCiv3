@@ -215,7 +215,8 @@ export function provinceBuild(advisor: ProvinceAdvisor, n: { soldiers: number; b
  *   Laajentaja  the state line Laajentuminen, tax 50 %, advances for growth first, and the
  *               nearest province without a city as the target (STORY-016: a city holds it)
  *   Oppinut     the state line Tutkimus, tax 30 %, writing and trade first
- *   Kenraali    the state line Puolustus, tax 70 %, bronze and masonry first; it buys the
+ *   Kenraali    the state line Puolustus, tax 70 % until the war chest is full and 30 % then, when
+ *               it also hires scholars (STORY-130), bronze and masonry first; it buys the
  *               soldier or walls a city under threat is building when the treasury allows
  * Kenraali starts the revolution to Monarchy once it is known, and Laajentaja and Oppinut wait
  * for the Republic and turn to it once it is known (STORY-125, Sami 2026-11-26). Each puts trade
@@ -228,7 +229,7 @@ export const STATE_ADVISORS: Record<StateAdvisor, { name: string; does: string }
   none: { name: 'Oma ohjaus', does: 'Hoidat tutkimuksen, verot, valtion linjan ja tavoitteen itse.' },
   expand: { name: 'Laajentaja', does: 'Valtion linja Laajentuminen, vero 50 %, kasvun keksinnöt ensin. Tavoitteeksi lähin lääni, jossa ei vielä ole kaupunkia.' },
   science: { name: 'Oppinut', does: 'Valtion linja Tutkimus, vero 30 %, kirjoitus ja kauppa ensin.' },
-  war: { name: 'Kenraali', does: 'Valtion linja Puolustus, vero 70 %, pronssi, ratsastus ja rautatyö ensin. Etsii, rakentaa ja ostaa hyökkäysjoukon ja valtaa lähimmän kaupunkivaltion avoimessa valtiossa, Valloittajan kohdevaltiossa ensin. Ostaa uhatun kaupungin sotilaan tai muurin, kun kassa riittää.' },
+  war: { name: 'Kenraali', does: 'Valtion linja Puolustus, vero 70 %, kunnes sotakassassa on 500 kultaa, sitten 30 %, ja kassa palkkaa oppineita tutkimaan. Ensin pronssi, ratsastus ja rautatyö. Etsii, rakentaa ja ostaa hyökkäysjoukon ja valtaa lähimmän kaupunkivaltion avoimessa valtiossa, Valloittajan kohdevaltiossa ensin. Ostaa uhatun kaupungin sotilaan tai muurin, kun kassa riittää.' },
 };
 
 /**
@@ -241,6 +242,19 @@ export function stateBuild(advisor: StateAdvisor, available: readonly Build[], a
   if (advisor === 'science' && available.includes('university')) return 'university';
   return available.includes('bank') ? 'bank' : null;
 }
+
+/**
+ * The Kenraali's war chest (STORY-130, own): with this much gold in store it takes 30 % of trade
+ * instead of 70 %, as 70 % and a luxury of 30 % left science nothing at all (seeds 1, 7 and 42:
+ * no advance after day 300 with tens of thousands of gold unused). What is over the chest hires a
+ * scholar in each city, SCHOLAR_GOLD for a bulb a day, so that a realm of forest, which makes no
+ * trade, learns too.
+ */
+export const WAR_CHEST = 500;
+export const SCHOLAR_GOLD = 4;
+export const warTax = (gold: number, tax: number) => (gold >= WAR_CHEST ? 30 : tax);
+/** Scholars the chest hires today: one in each city, as far as the gold over it goes. */
+export const scholars = (gold: number, cities: number) => Math.min(cities, Math.max(0, Math.floor((gold - WAR_CHEST) / SCHOLAR_GOLD)));
 
 /** Each advisor's state line, tax rate and order of advances. */
 export const STATE_PLANS: Record<Exclude<StateAdvisor, 'none'>, { line: StateLine; tax: number; order: Advance[] }> = {

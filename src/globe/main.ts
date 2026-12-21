@@ -49,7 +49,7 @@ import { nativeStrength, type NativeCity } from '../game/cityStates';
 import { RIVALS, type RivalUnit } from '../game/rivals';
 import { oklchToSrgb } from './colors';
 import { tribeBand, TRIBE_MOVE_DAYS } from '../game/nomads';
-import { advisorOfLevel, ADVISOR_LEVEL_NAMES, PLANET_ADVISORS, PLANET_ADVISOR_LIST, TOWN_ADVISORS, TOWN_ADVISOR_LIST, TOWN_OF_CITY, type AdvisorLevel, type PlanetAdvisor, type TownAdvisor } from '../game/advisors';
+import { SCHOLAR_GOLD, scholars, advisorOfLevel, ADVISOR_LEVEL_NAMES, PLANET_ADVISORS, PLANET_ADVISOR_LIST, TOWN_ADVISORS, TOWN_ADVISOR_LIST, TOWN_OF_CITY, type AdvisorLevel, type PlanetAdvisor, type TownAdvisor } from '../game/advisors';
 import { ERA_NAMES, personOf, ROLES, type Person } from '../game/persons';
 import { eraOpenedBy } from '../game/eras';
 import { describeBonus } from '../game/bonuses';
@@ -1938,12 +1938,15 @@ function updateListCard() {
 
 /** Science and gold a day from all cities. */
 function scienceRates() {
-  if (!play) return { science: 0, luxury: 0, gold: 0 };
+  if (!play) return { science: 0, luxury: 0, gold: 0, hired: 0 };
+  // The Kenraali's scholars (STORY-130)
+  const hired = play.stateAdvisor === 'war' && play.research.target !== null ? scholars(play.gold, play.cities.length) : 0;
   const yields = cityYields();
   return {
-    science: play.cities.reduce((sum, c, i) => sum + cityScience(c, yields[i], rates().tax, rates().lux), 0),
+    hired,
+    science: hired + play.cities.reduce((sum, c, i) => sum + cityScience(c, yields[i], rates().tax, rates().lux), 0),
     luxury: play.cities.reduce((sum, c, i) => sum + cityLuxury(c, yields[i], rates().tax, rates().lux), 0),
-    gold: play.cities.reduce((sum, c, i) => sum + cityGold(c, yields[i], rates().tax, rates().lux) - c.buildings.reduce((u, b) => u + UPKEEP[b], 0), 0),
+    gold: -hired * SCHOLAR_GOLD + play.cities.reduce((sum, c, i) => sum + cityGold(c, yields[i], rates().tax, rates().lux) - c.buildings.reduce((u, b) => u + UPKEEP[b], 0), 0),
   };
 }
 
@@ -2096,7 +2099,7 @@ function researchView(): ResearchView {
   const perDay = rates.science + peopleStudy();
   const days = r.target && perDay > 0 ? Math.max(1, Math.ceil((r.cost - r.bulbs) / perDay)) : null;
   return {
-    rates: `Tiedettä +${rates.science}/pv · kultaa ${rates.gold < 0 ? '−' : '+'}${Math.abs(rates.gold)}/pv${rates.luxury ? ` · ylellisyyttä +${rates.luxury}` : ''}`,
+    rates: `Tiedettä +${rates.science}/pv${rates.hired ? ` (oppineilta ${rates.hired})` : ''} · kultaa ${rates.gold < 0 ? '−' : '+'}${Math.abs(rates.gold)}/pv${rates.luxury ? ` · ylellisyyttä +${rates.luxury}` : ''}`,
     current: r.target
       ? `Tutkitaan: ${studyName(r.target)} · ${Math.min(r.bulbs, r.cost)}/${r.cost}${days ? ` · valmis ${days} pv` : ''}`
       : 'Valitse, mitä tutkitaan. Tiede kertyy odottamaan.',
