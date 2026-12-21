@@ -15,11 +15,12 @@
  * A saved log is not trusted (security rule 5): save.ts checks every entry.
  */
 import type { AdvisorLevel } from './advisors';
-import type { Build, Building, City, Focus } from './cities';
+import { buildLock, type Build, type Building, type City, type Focus } from './cities';
 import { chainOpen, CHAIN_ONLY, isChainBuilding, startSite } from './chains';
 import { move, spots, type Ground } from './placement';
-import { LUX_RATES, NEEDS, TAX_RATES, type LuxRate, type Research, type Study, type TaxRate } from './science';
+import { LUX_RATES, TAX_RATES, type LuxRate, type Research, type Study, type TaxRate } from './science';
 import type { RevolutionTarget } from './government';
+import type { Strategy } from './strategy';
 import type { ResourceKind } from './terrainTypes';
 import type { AreaPlan, Mode, SettlerTask, StateLine } from './units';
 
@@ -66,6 +67,8 @@ export type Command =
   | { kind: 'flag'; tile: number }
   /** The city on the tile weighs food, balance or production (STORY-039). */
   | { kind: 'focus'; city: number; focus: Focus }
+  /** The direction of the city on the tile, also the answer to its advisor's card (STORY-128); null goes on as before. */
+  | { kind: 'strategy'; city: number; strategy: Strategy | null }
   /** The share of trade to gold, the rest to science (STORY-040). */
   | { kind: 'tax'; tax: TaxRate }
   /** The share of trade to luxury (STORY-046). */
@@ -97,7 +100,7 @@ export const RAID_CHOICES: readonly RaidChoice[] = ['build', 'buy', 'later'];
 
 export type CommandKind = Command['kind'];
 export const COMMAND_KINDS: readonly CommandKind[] = ['found', 'settle', 'build', 'move', 'study', 'advise', 'buy', 'target', 'site', 'raid', 'treaty', 'learned',
-  'mode', 'task', 'pick', 'skip', 'flag', 'focus', 'tax', 'lux', 'revolution', 'plan', 'line', 'aim', 'pact', 'trade', 'help'];
+  'mode', 'task', 'pick', 'skip', 'flag', 'focus', 'tax', 'lux', 'revolution', 'plan', 'line', 'aim', 'pact', 'trade', 'help', 'strategy'];
 
 /** Who gave a command: the player, the people on their own, or an advisor's level. */
 export type Actor = 'player' | 'people' | 'town' | 'city' | 'province' | 'state' | 'planet';
@@ -134,6 +137,8 @@ export interface CommandWorld {
   setTask(unit: number, task: SettlerTask): boolean;
   /** Send a caravan to a city's wonder; false when it is no caravan, the city builds no wonder or the way is shut. */
   help(unit: number, city: number): boolean;
+  /** Set a city's direction; false when there is no such city or its advisors do not run yet. */
+  setStrategy(city: number, strategy: Strategy | null): boolean;
   pickSite(tile: number): boolean;
   skipSite(): boolean;
   sendTo(tile: number): boolean;
@@ -190,6 +195,8 @@ export function execute(cmd: Command, w: CommandWorld): boolean {
       c.focus = cmd.focus;
       return true;
     }
+    case 'strategy':
+      return w.setStrategy(cmd.city, cmd.strategy);
     case 'tax':
       return (TAX_RATES as readonly number[]).includes(cmd.tax) && w.setTax(cmd.tax);
     case 'lux':
@@ -208,8 +215,7 @@ export function execute(cmd: Command, w: CommandWorld): boolean {
       return w.trade(cmd.rival, cmd.give, cmd.get);
     case 'build': {
       const c = w.cities.find(x => x.tile === cmd.city);
-      const need = NEEDS[cmd.build];
-      if (!c || (need && !w.research.known.has(need))) return false;
+      if (!c || buildLock(c, cmd.build, w.research.known, w.cities)) return false;
       // A chain building is built of planks and stone on a site that has a tile (STORY-088)
       if (c.chain && isChainBuilding(cmd.build)) return chainOpen(c.chain, c.buildings, cmd.build) && spots(c, cmd.build, w.ground).length > 0 && startSite(c.chain, cmd.build);
       if (!c.chain && (CHAIN_ONLY as readonly string[]).includes(cmd.build)) return false;

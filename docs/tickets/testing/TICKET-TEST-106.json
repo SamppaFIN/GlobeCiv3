@@ -1,0 +1,87 @@
+{
+  "id": "TICKET-TEST-106",
+  "story": "STORY-124",
+  "implementation_ticket": "TICKET-IMPL-106",
+  "status": "in_progress",
+  "ai_testing": {
+    "environment": "Paikallinen Linux (2 vCPU) ilman GPU:ta, Chromium headless (SwiftShader), pikselisuhde 0,5 (CI=1); Vitest Nodessa",
+    "tooling": "Vitest, Playwright",
+    "cases": [
+      {
+        "steps": "Vitest koko sarja ja tsc",
+        "expected": "Vihreä",
+        "result": "454 testiä läpi, ei tyyppivirheitä",
+        "outcome": "pass"
+      },
+      {
+        "steps": "medieval.test: ihmeet Uskonnon ja Ruudin jälkeen",
+        "expected": "Vaikutus säilyy, ihmettä ei voi rakentaa toiste",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "strategy.test: siemen 1, Oppinut, 600 päivää",
+        "expected": "Ruuti opitaan, mikään invariantti ei rikkoudu ja tallennus on ehjä",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "strategy.e2e: kaupunkikortti ja Ruudin kortti",
+        "expected": "Vanhat yksiköt poistuvat, yliopisto odottaa kirjastoa, kortti kertoo aikakauden",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "science-tree.e2e: puu ja kuvaus vierekkäin",
+        "expected": "Kuusi sarakketta ei peitä kuvausta",
+        "result": "Kuvakaappaus paljasti, että puu peitti kuvauksen työpöydällä; korjattu ja testi lisätty",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Kuvakaappaukset: kortit, yksiköt kaupunkialueella ja rakennukset kaupunkitasolla",
+        "expected": "Kuvat ovat luettavia",
+        "result": "Katsottu",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Autopilotti, siemen 42",
+        "expected": "Valtiotaso aukeaa enintään noin 20 % myöhemmin kuin päivinä 189, 184 ja 296",
+        "result": "Päivät 189, 205 ja 300",
+        "outcome": "pass"
+      },
+      {
+        "steps": "E2E: 37 testiä tiedostoista, joihin muutos osuu",
+        "expected": "Vihreä",
+        "result": "37 läpi. Ensimmäisellä ajolla neljä punaista: kolme laskuria (rakennettavat 25 → 33 ja keksinnöt 22 → 31, muutettu ääneen sanoen) ja advisors.e2e:5, jossa Paja ehti antaa Rautatyön ja aikakausi vaihtui testin aikana; yksin ajettuna se meni läpi (vaihtelee kuormassa)",
+        "outcome": "pass"
+      },
+      {
+        "steps": "E2E koko sarja ja CI",
+        "expected": "Vihreä",
+        "result": "Ei ajettu: koko sarja ajetaan CI:ssä, kun muutos viedään mainiin",
+        "outcome": "not_run"
+      },
+      {
+        "steps": "Utun katselmointi",
+        "expected": "Erillinen katselmointi",
+        "result": "Ei tehty",
+        "outcome": "not_run"
+      }
+    ]
+  },
+  "human_acceptance": {
+    "checked_items": [
+      {
+        "item": "Ruuti avaa keskiajan, ja muskettisoturi korvaa vanhat sotilaat (siemenet 1 ja 7)",
+        "checked": false
+      },
+      {
+        "item": "Katedraali, yliopisto, pankki ja kolme ihmettä toimivat, eikä yksikään ihme vanhene",
+        "checked": false
+      }
+    ],
+    "decision": null,
+    "signed_by": null,
+    "date": null
+  }
+}

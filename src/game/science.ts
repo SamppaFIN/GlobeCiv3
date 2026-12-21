@@ -17,13 +17,15 @@
  * kind of special resource found on the map is a study of STUDY_COST bulbs; until it is
  * studied the kind shows as unknown and yields nothing. Five advances need a kind studied:
  * Horseback Riding and The Wheel horses, Iron Working coal, Currency gold or gems, Map
- * Making fish. The old start (?classic) and saves from before know every kind.
+ * Making fish. They open too once a rival knows them (STORY-129, Sami 2026-12-22: else a land
+ * without horses, coal, gold or gems never reached Gunpowder). The old start (?classic) and saves from before know every kind.
  */
 import type { Build } from './cities';
 import { RESOURCES, TERRAINS, TERRAIN_RULES, type ResourceKind } from './terrainTypes';
 
 export type Advance = 'alphabet' | 'bronze' | 'ceremonial' | 'pottery' | 'masonry' | 'currency' | 'writing' | 'law' | 'monarchy' | 'construction' | 'mapmaking' | 'horseback' | 'iron' | 'wheel' | 'mathematics'
-  | 'mysticism' | 'literacy' | 'trade' | 'philosophy' | 'astronomy' | 'bridges' | 'republic';
+  | 'mysticism' | 'literacy' | 'trade' | 'philosophy' | 'astronomy' | 'bridges' | 'republic'
+  | 'engineering' | 'feudalism' | 'religion' | 'academia' | 'banking' | 'medicine' | 'chivalry' | 'invention' | 'gunpowder';
 
 /** An advance, or a kind of special resource to study (STORY-072). */
 export type Study = Advance | ResourceKind;
@@ -62,6 +64,18 @@ export const ADVANCES: Record<Advance, { name: string; needs: Advance[]; from?: 
   bridges: { name: 'Siltojenrakennus', needs: ['iron', 'construction'] },
   // The Republic (STORY-125, techs.ruleset commit 04852fb): Code of Laws and Literacy
   republic: { name: 'Tasavalta', needs: ['law', 'literacy'] },
+  // The middle ages (STORY-124, techs.ruleset commit 731ae24): Engineering, Feudalism, Religion,
+  // University (its own name, as the building is called Yliopisto), Banking, Medicine, Chivalry,
+  // Invention and Gunpowder
+  engineering: { name: 'Insinööritaito', needs: ['wheel', 'construction'] },
+  feudalism: { name: 'Feodalismi', needs: ['masonry', 'monarchy'] },
+  religion: { name: 'Uskonto', needs: ['philosophy', 'writing'] },
+  academia: { name: 'Yliopistolaitos', needs: ['mathematics', 'philosophy'] },
+  banking: { name: 'Pankkitoiminta', needs: ['trade', 'republic'] },
+  medicine: { name: 'Lääketiede', needs: ['philosophy', 'trade'] },
+  chivalry: { name: 'Ritarilaitos', needs: ['feudalism', 'horseback'] },
+  invention: { name: 'Keksiminen', needs: ['engineering', 'literacy'] },
+  gunpowder: { name: 'Ruuti', needs: ['invention', 'iron'] },
 };
 export const ADVANCE_LIST = Object.keys(ADVANCES) as Advance[];
 
@@ -117,7 +131,20 @@ export const opensFrom = (k: ResourceKind) => ADVANCE_LIST.filter(a => ADVANCES[
 
 /** The advance each building and unit needs (buildings.ruleset and units.ruleset reqs). */
 export const NEEDS: Partial<Record<Build, Advance>> = { granary: 'pottery', walls: 'masonry', market: 'currency', library: 'writing', phalanx: 'bronze', temple: 'ceremonial', aqueduct: 'construction', colosseum: 'construction', colossus: 'bronze', gardens: 'pottery', greatwall: 'masonry', horseman: 'horseback', swordsman: 'iron', chariot: 'wheel', catapult: 'mathematics',
-  oracle: 'mysticism', greatlibrary: 'literacy', observatory: 'astronomy', caravan: 'trade' };
+  oracle: 'mysticism', greatlibrary: 'literacy', observatory: 'astronomy', caravan: 'trade',
+  cathedral: 'religion', university: 'academia', bank: 'banking', chapel: 'religion', bach: 'religion', theatre: 'medicine', musketeer: 'gunpowder', knight: 'chivalry' };
+
+/**
+ * The unit that takes another's place (STORY-124; units.ruleset obsolete_by): once it can be
+ * built the old one cannot, and those already built stay. The wonders do not grow obsolete
+ * (own rule, Sami 2026-12-21; in Freeciv they do).
+ */
+export const REPLACED_BY: Partial<Record<Build, Build>> = { warrior: 'musketeer', phalanx: 'musketeer', swordsman: 'musketeer', horseman: 'musketeer', chariot: 'knight' };
+/** Whether a unit's place is taken by one the people can build. */
+export const replaced = (b: Build, known: { has(a: Advance): boolean }) => {
+  const by = REPLACED_BY[b];
+  return by !== undefined && known.has(NEEDS[by]!);
+};
 
 /** Bulbs for the next advance when `known` advances are known. */
 export const advanceCost = (known: number) => 10 * (1 + known);
@@ -143,6 +170,8 @@ export class Research {
   /** What is researched, or null until the player chooses. */
   target: Study | null = null;
   bulbs = 0;
+  /** Whether others could teach an advance: a rival of the player's knows it (STORY-129). Set by the game, not saved. */
+  taught: (a: Advance) => boolean = () => false;
 
   /** Without kinds (the old start, a save from before STORY-072) every kind is known. */
   constructor(saved?: { known: Advance[]; target: Study | null; bulbs: number; kinds?: ResourceKind[] }) {
@@ -159,12 +188,13 @@ export class Research {
 
   /**
    * What can be researched now: the kinds found on the map and not yet known, then the
-   * advances not known whose needs are known and, if they come from a resource, one of its kinds.
+   * advances not known whose needs are known and, if they come from a resource, one of its kinds
+   * or a rival that knows the advance (STORY-129).
    */
   available(found: Iterable<ResourceKind> = []): Study[] {
     const kinds = RESOURCE_KINDS.filter(k => !this.kinds.has(k) && new Set(found).has(k));
     return [...kinds, ...ADVANCE_LIST.filter(a => !this.known.has(a) && ADVANCES[a].needs.every(n => this.known.has(n))
-      && (ADVANCES[a].from?.some(k => this.kinds.has(k)) ?? true))];
+      && (ADVANCES[a].from === undefined || ADVANCES[a].from.some(k => this.kinds.has(k)) || this.taught(a)))];
   }
 
   /** Bulbs a study costs: a kind STUDY_COST, an advance by the advances known. */

@@ -27,7 +27,10 @@ import type { Building, City } from './cities';
 export const HISTORY: Partial<Record<Building, number>> = { temple: 1, library: 1, colosseum: 2, colossus: 2, gardens: 2, greatwall: 3,
   // STORY-121: Great Library 3 and Copernicus' Observatory 3; civ2civ3 has no Oracle, and its
   // Temple of Artemis (2), the wonder of temples there, stands for it (own mapping)
-  greatlibrary: 3, observatory: 3, oracle: 2 };
+  greatlibrary: 3, observatory: 3, oracle: 2,
+  // STORY-124 (commit 731ae24): Cathedral 3, University 2, Michelangelo's Chapel 4 and J.S. Bach's
+  // Cathedral 4 and Shakespeare's Theatre 3
+  cathedral: 3, university: 2, chapel: 4, bach: 4, theatre: 3 };
 /** The capital's palace (Freeciv civ2civ3 effects.ruleset, History 1 with Palace). */
 export const PALACE_HISTORY = 1;
 /** Freeciv civ2civ3 game.ruleset [borders]. */

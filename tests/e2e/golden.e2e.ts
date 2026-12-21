@@ -65,7 +65,10 @@ async function playUntil(page: Page, until: number, combo: Combo) {
         const role = roles[titleOf(dlg)];
         if (role && press(new RegExp(`^${role}`))) return true;
       }
-      for (const re of [/^Rakenna kaupunki/, /^Lähetä/, /^Osta (soturi|falangi)/, /^Rakenna (soturi|falangi)/, /^Luota/, /^Kieltäydy/, /^Jatka$/, /^Myöhemmin/, /^Sulje$/]) if (press(re)) return true;
+      // A city's direction (STORY-128): the advisor's recommendation, or on as before
+      const direction = document.querySelector<HTMLButtonElement>('.discovery-recommended');
+      if (direction?.offsetParent) { direction.click(); return true; }
+      for (const re of [/^Jatka ennallaan/, /^Rakenna kaupunki/, /^Lähetä/, /^Osta (soturi|falangi|muskettisoturi)/, /^Rakenna (soturi|falangi|muskettisoturi)/, /^Luota/, /^Kieltäydy/, /^Jatka$/, /^Myöhemmin/, /^Sulje$/]) if (press(re)) return true;
       return false;
     };
     let stuck = 0;

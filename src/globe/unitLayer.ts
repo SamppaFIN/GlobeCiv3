@@ -31,7 +31,7 @@ const rivalCss = (k: number) => `rgb(${oklchToSrgb(...(RIVALS[k].color as unknow
 /** Height above the surface, in radii: keeps the layer over the terrain without visible float. */
 const LIFT = 1e-6;
 
-type Figure = 'scout' | 'settler' | 'worker' | 'caravan' | 'warrior' | 'phalanx' | 'horseman' | 'swordsman' | 'chariot' | 'catapult' | 'city' | 'native' | 'rival0' | 'rival1' | 'rival2' | 'camp' | 'ring' | 'flag' | 'irrigation' | 'mine' | 'bandit';
+type Figure = 'scout' | 'settler' | 'worker' | 'caravan' | 'warrior' | 'phalanx' | 'musketeer' | 'horseman' | 'swordsman' | 'chariot' | 'knight' | 'catapult' | 'city' | 'native' | 'rival0' | 'rival1' | 'rival2' | 'camp' | 'ring' | 'flag' | 'irrigation' | 'mine' | 'bandit';
 
 /**
  * Simple figures drawn once: a pawn with a staff (scout), a pack (settler) or a spear and
@@ -131,7 +131,7 @@ function figureTexture(kind: Figure): THREE.CanvasTexture {
       g.fillRect(70, 52, 26, 34);
     }
     // Attackers (STORY-064): a horse under the rider, or a wheel beside the driver
-    if (kind === 'horseman') {
+    if (kind === 'horseman' || kind === 'knight') {
       g.fillStyle = INK_DARK;
       g.beginPath(); g.ellipse(64, 92, 46, 16, 0, 0, Math.PI * 2); g.fill();
       g.beginPath(); g.ellipse(106, 70, 10, 18, 0.5, 0, Math.PI * 2); g.fill();
@@ -185,6 +185,24 @@ function figureTexture(kind: Figure): THREE.CanvasTexture {
       // A short sword with a crossguard
       g.beginPath(); g.moveTo(88, 96); g.lineTo(104, 20); g.stroke();
       g.beginPath(); g.moveTo(84, 82); g.lineTo(102, 86); g.stroke();
+    }
+    if (kind === 'musketeer') {
+      // A long gun over the shoulder and a brimmed hat (STORY-124)
+      g.lineWidth = 9;
+      g.beginPath(); g.moveTo(84, 84); g.lineTo(104, 10); g.stroke();
+      g.lineWidth = 14;
+      g.beginPath(); g.moveTo(80, 100); g.lineTo(85, 82); g.stroke();
+      g.fillStyle = INK_DARK;
+      g.beginPath(); g.ellipse(64, 27, 26, 6, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(64, 20, 14, 10, 0, 0, Math.PI * 2); g.fill();
+    }
+    if (kind === 'knight') {
+      // A couched lance, a visor and a plume (STORY-124)
+      g.lineWidth = 7;
+      g.beginPath(); g.moveTo(52, 86); g.lineTo(124, 44); g.stroke();
+      g.beginPath(); g.moveTo(54, 38); g.lineTo(76, 38); g.stroke();
+      g.fillStyle = RUST;
+      g.beginPath(); g.moveTo(62, 24); g.quadraticCurveTo(48, 2, 34, 16); g.quadraticCurveTo(48, 16, 56, 28); g.closePath(); g.fill();
     }
     if (kind === 'warrior') {
       g.beginPath(); g.moveTo(96, 8); g.lineTo(88, 116); g.stroke();
@@ -263,7 +281,7 @@ export class UnitLayer {
   constructor(radius: number) {
     this.radius = radius;
     this.textures = {
-      scout: figureTexture('scout'), settler: figureTexture('settler'), worker: figureTexture('worker'), caravan: figureTexture('caravan'), warrior: figureTexture('warrior'), phalanx: figureTexture('phalanx'),
+      scout: figureTexture('scout'), settler: figureTexture('settler'), worker: figureTexture('worker'), caravan: figureTexture('caravan'), warrior: figureTexture('warrior'), phalanx: figureTexture('phalanx'), musketeer: figureTexture('musketeer'), knight: figureTexture('knight'),
       horseman: figureTexture('horseman'), swordsman: figureTexture('swordsman'), chariot: figureTexture('chariot'), catapult: figureTexture('catapult'),
       city: figureTexture('city'), native: figureTexture('native'), camp: figureTexture('camp'), rival0: figureTexture('rival0'), rival1: figureTexture('rival1'), rival2: figureTexture('rival2'), ring: figureTexture('ring'), flag: figureTexture('flag'),
       irrigation: figureTexture('irrigation'), mine: figureTexture('mine'), bandit: figureTexture('bandit'),

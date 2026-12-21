@@ -102,6 +102,8 @@ export interface GameState {
   treaty: { rival: number; kind: 'alliance' | 'peace' } | null;
   /** Advances gained whose cards wait, the first shown (STORY-118): the game waits for the next study. */
   learned: Advance[];
+  /** The city whose advisor suggests a new direction, by its tile (STORY-128): its card waits. */
+  proposal: number | null;
   over: boolean;
 }
 
@@ -109,7 +111,7 @@ export interface GameState {
 export interface Decision {
   /** The player who answers it: one player now, a game of several later (PLAN-092). */
   player: number;
-  kind: 'site' | 'raid' | 'treaty' | 'learned' | 'over';
+  kind: 'site' | 'raid' | 'treaty' | 'learned' | 'strategy' | 'over';
 }
 
 /** The decisions waiting, in the order their cards come: no day passes while there are any (STORY-095). */
@@ -120,5 +122,6 @@ export function pending(s: GameState): Decision[] {
   if (s.offers.length) out.push({ player: 0, kind: 'site' });
   if (s.raidAlert) out.push({ player: 0, kind: 'raid' });
   if (s.learned.length) out.push({ player: 0, kind: 'learned' });
+  if (s.proposal !== null) out.push({ player: 0, kind: 'strategy' });
   return out;
 }

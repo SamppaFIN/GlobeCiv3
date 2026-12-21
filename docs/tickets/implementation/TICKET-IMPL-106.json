@@ -1,0 +1,25 @@
+{
+  "id": "TICKET-IMPL-106",
+  "story": "STORY-124",
+  "plan": "PLAN-106",
+  "implemented_by_model": "Opus 5.6 (Enki)",
+  "status": "review",
+  "change_summary": "Yhdeksän keskiajan keksintöä, katedraali, yliopisto, pankki, kolme ihmettä, muskettisoturi ja ritari Freecivin civ1-luvuin (commit 731ae24). Ruuti avaa keskiajan. buildLock (cities.ts) on ainoa tarkistus siitä, mitä kaupunki voi aloittaa: neuvonantajat, kaupunkikortti ja komento build käyttävät sitä. Uudempi yksikkö korvaa vanhan (REPLACED_BY). Ihmeet eivät vanhene (Sami 2026-12-21). Kulta, ylellisyys ja tiede lasketaan bonuksina yhteen. Valtion neuvonantaja rakentaa yliopiston ja pankin ja Kasvattaja katedraalin, kun kassa kestää ylläpidon.",
+  "impact_analysis": {
+    "affected_callers": [
+      "Komento build hylkää nyt myös jo rakennetun, toisessa kaupungissa olevan ihmeen ja korvatun yksikön",
+      "Riippuvat puutarhat rauhoittavat yhden tyytymättömän, kun tyytyväisiä ei ole (citizen_happy_wonders)"
+    ],
+    "risk": "Keskitaso: mieliala ja rakennettavuus koskevat jokaista kaupunkia."
+  },
+  "deviations": [
+    "Kaupunkivaltioiden puolustajat pysyvät falangeina eivätkä saa muskettisotureita (cityStates.ts ennallaan).",
+    "Kilpailijat rakentavat yhä sotureita puolustukseen."
+  ],
+  "findings": [
+    "Ruuti vaatii Pyörän ja Pyörä hevosia. Siemenillä 42, 100 ja 2024 Ruutia ei opittu päivään 600 mennessä: siemenellä 42 hevosia ei löytynyt, ja 25 keksinnön jälkeen tutkittavaa ei ollut, vaikka tiedettä kertyi. Siemenillä 1 ja 7 Ruuti tuli.",
+    "Kenraalin valtakunta ei tee kauppaa siemenellä 42, joten se oppii 900 päivässä vain pari keksintöä (sama ilmiö kirjattiin STORY-125:ssä)."
+  ],
+  "commit": null,
+  "progress": 100
+}

@@ -27,6 +27,7 @@ import { MapState } from '../game/mapping';
 import { findPath, nearestTile, tilesInRings } from '../game/pathfinding';
 import { borderRings, cultureGain, heldByBorder, provinceCover, tileOwner, type BorderSource } from '../game/culture';
 import { connectedKinds, connectedShields, roadNetwork, strategicTiles, unconnected, type StrategicKind, type StrategicTile } from '../game/connection';
+import { directionOf, EXPAND_SIZE, mayAsk, recommend, strategyAdvice, STRATEGY_NAMES, type Outlook, type Strategy } from '../game/strategy';
 import { FAIR_SITE, feedsCity, goodSite, OFFER_EVERY_DAYS, QUIET_DAYS, SITE_SPACING } from '../game/sites';
 import { ADVANCES, LUX_RATES, NEEDS, RESOURCE_KINDS, isKind, opensFrom, studyName, type Advance, type Study, type LuxRate, type TaxRate } from '../game/science';
 import { GOVERNMENTS, REVOLUTION_TO, revolutionDays, type RevolutionTarget } from '../game/government';
@@ -38,7 +39,7 @@ import { armyNeeded, attackWins, ATTACK, ATTACKERS, MAX_ARMY, isAttacker, warRol
 import { ADVISOR_LEVELS, chainAdvice, PLANET_ADVISOR_LIST, planetTarget, townAdvice, TOWN_ADVISOR_LIST, type AdvisorLevel, type PlanetAdvisor, type TownAdvisor } from '../game/advisors';
 import { personOf, type Era } from '../game/persons';
 import { eraOf } from '../game/eras';
-import { CITY_ADVISOR_LIST, PROVINCE_ADVISOR_LIST, STATE_ADVISOR_LIST, STATE_PLANS, cityAdvice, expeditionTarget, provinceGoalTarget, exploreTarget, luxuryStep, nextAdvance, provinceBuild, settleAreas, type CityAdvisor, type ProvinceAdvisor, type StateAdvisor } from '../game/advisors';
+import { CITY_ADVISOR_LIST, PROVINCE_ADVISOR_LIST, STATE_ADVISOR_LIST, STATE_PLANS, cityAdvice, expeditionTarget, provinceGoalTarget, exploreTarget, luxuryStep, nextAdvance, stateBuild, provinceBuild, settleAreas, type CityAdvisor, type ProvinceAdvisor, type StateAdvisor } from '../game/advisors';
 import { advanceRef, buildRef, resourceRef } from '../game/codex';
 import { city as cityRef, unit as unitRef, type Rich, type Segment } from '../game/rich';
 import { marksPassed, record } from '../game/history';
@@ -55,7 +56,7 @@ import { pending } from './state';
 import { areaName, directionFrom, distinctNames, landscapeOf, MIDDLE, provinceName, stateName, type RegionName } from '../game/names';
 import { CONSOLATION_GOLD, RUIN_GOLD, isRuin, ruinAt, type Yield } from '../game/discoveries';
 import { buildDay, chainOpen, CHAIN_ONLY, eat, isChainBuilding, newChain, readySettlements, settlementDone, settlementStart, settlementSteps, startSite, workDay } from '../game/chains';
-import { cityLuxury, cityMood, type Faith, isWonder, sizeLimit, SIZE_LIMIT, withMood, BUILDS, isSoldier, buy, buyCost, daysToBuild, cityDay, cityGold, cityRings, cityScience, cityYield, foundCity, granary, isBuilding, payUpkeep, shortfall, workedTiles, workedYield, CITY_RINGS, isTerrainBuilding, TERRAIN_BUILDINGS, type TerrainBuilding, isResourceBuilding, KNOWN_REWARD_GOLD, RESOURCE_BUILDINGS, type ResourceBuilding, type Build, type Building, BUILDINGS, type City, type CityYield, type Support } from '../game/cities';
+import { buildLock, DEFENDERS, type Defender, UPKEEP, cityLuxury, cityMood, type Faith, isWonder, sizeLimit, SIZE_LIMIT, withMood, BUILDS, isSoldier, buy, buyCost, daysToBuild, cityDay, cityGold, cityRings, cityScience, cityYield, foundCity, granary, isBuilding, payUpkeep, shortfall, workedTiles, workedYield, CITY_RINGS, isTerrainBuilding, TERRAIN_BUILDINGS, type TerrainBuilding, isResourceBuilding, KNOWN_REWARD_GOLD, RESOURCE_BUILDINGS, type ResourceBuilding, type Build, type Building, BUILDINGS, type City, type CityYield, type Support } from '../game/cities';
 
 import type { MomentKind, SimEvents } from './events';
 import { TILE_COUNT } from '../globe/hexTiles';
@@ -156,6 +157,8 @@ export let siteOffersOn = true;
 export let raidsOn = true;
 /** An advance's card stops the game (STORY-118); tests of other things turn it off with discoveries. */
 export let advanceCardsOn = true;
+/** Whether the advisors suggest directions (STORY-128); tests turn them off. */
+export let strategiesOn = true;
 /**
  * Coastal sea: ocean next to land. With Kartanteko units go there at a day a tile (STORY-059;
  * Freeciv civ1 units.ruleset Trireme: Map Making, move_rate 3, flag CoastStrict). Own
@@ -262,7 +265,7 @@ export const rates = () => (!play ? { tax: 50, lux: 0 } : play.gov === 'anarchy'
 /** A wonder is in one of the cities (STORY-045). */
 export const hasWonder = (w: Build) => play?.cities.some(c => c.buildings.includes(w as never)) ?? false;
 /** What every city's mood feels from the player's wonders and advances (STORY-121). */
-const faith = (): Faith => ({ gardens: hasWonder('gardens'), oracle: hasWonder('oracle'), mysticism: play?.research.known.has('mysticism') ?? false });
+const faith = (): Faith => ({ gardens: hasWonder('gardens'), oracle: hasWonder('oracle'), chapel: hasWonder('chapel'), bach: hasWonder('bach'), mysticism: play?.research.known.has('mysticism') ?? false });
 /** A city's walls, or the Great Wall's in every city. */
 export const hasWalls = (c: City) => c.buildings.includes('walls') || hasWonder('greatwall');
 /** Cities told that they need an aqueduct to grow. */
@@ -680,9 +683,12 @@ const canGiveCitizen = (c: City) => c.size > BUILDS.settler.pop;
  */
 function settlerBuilder(site: number): City | null {
   const cities = play!.cities;
-  if (!cities.length || canGiveCitizen(cities[0])) return cities[0] ?? null;
+  // A city whose direction is Laajene builds it, whichever is the capital (STORY-128)
+  const expanding = cities.filter(c => c.strategy === 'expand' && canGiveCitizen(c));
+  const giving = expanding.length ? expanding.reduce((a, b) => (tileCenter(b.tile).angleTo(tileCenter(site)) < tileCenter(a.tile).angleTo(tileCenter(site)) ? b : a)) : null;
+  if (!cities.length || (!giving && canGiveCitizen(cities[0]))) return cities[0] ?? null;
   const at = tileCenter(site);
-  const able = cities.filter(canGiveCitizen);
+  const able = giving ? [giving] : cities.filter(canGiveCitizen);
   return able.length ? able.reduce((a, b) => (tileCenter(b.tile).angleTo(at) < tileCenter(a.tile).angleTo(at) ? b : a)) : cities[0];
 }
 
@@ -704,7 +710,7 @@ function targetAt(province: number): boolean {
 /** What the commands act on (STORY-086). */
 const commandWorld = (): CommandWorld => ({
   cities: play!.cities, research: play!.research, kindsFound: foundKinds, ground, settle: settleAt, found: foundSite, advise: setAdvisor, buy: buyAt, target: targetAt, answerSite, answerRaid, answerTreaty, answerLearned,
-  setMode: modeOf, setTask: taskOf, help: helpAt, pickSite, skipSite, sendTo: tile => play!.units.sendTo(tile, world), setTax, setLux, revolution: startRevolution, setPlan, setLine, aim: aimAt, pact: pactWith, trade: tradeWith,
+  setMode: modeOf, setTask: taskOf, setStrategy, help: helpAt, pickSite, skipSite, sendTo: tile => play!.units.sendTo(tile, world), setTax, setLux, revolution: startRevolution, setPlan, setLine, aim: aimAt, pact: pactWith, trade: tradeWith,
 });
 export function dispatch(cmd: Command, by: Actor): boolean {
   if (!play) return false;
@@ -1351,10 +1357,10 @@ function keepsBuild(c: City): boolean {
 export const shieldless = (c: City, kind: Build) => (c.chain ? isChainBuilding(kind) : (CHAIN_ONLY as readonly Build[]).includes(kind));
 /** Builds a city may start: known, not built, and no wonder another city has. */
 const startable = (c: City) => (Object.keys(BUILDS) as Build[]).filter(kind =>
-  !shieldless(c, kind) && !(isBuilding(kind) && c.buildings.includes(kind)) && !(isWonder(kind) && hasWonder(kind)) && (NEEDS[kind] === undefined || play!.research.known.has(NEEDS[kind]!))
+  !shieldless(c, kind) && !buildLock(c, kind, play!.research.known, play!.cities)
   && (!isTerrainBuilding(kind) || terrainNear(c, kind)) && (!isResourceBuilding(kind) || resourceNear(c, kind)) && (!UNIT_BUILDS.has(kind) || unitsOpen()) && !(kind === 'settler' && cityStage()) && !(kind === 'worker' && !provinceStage()));
 /** Units the cities build: once the city area is open; a new game's city level has none (STORY-089, Sami 2026-11-22). */
-export const UNIT_BUILDS = new Set<Build>(['warrior', 'phalanx', 'settler', 'scout', 'caravan', ...ATTACKERS]);
+export const UNIT_BUILDS = new Set<Build>([...DEFENDERS, 'settler', 'scout', 'caravan', ...ATTACKERS]);
 export const unitsOpen = () => !play || play.progress.openLevel < 4;
 /** A new game's first level, the city alone: the city area's systems wait for the scout (STORY-017, Sami 2026-11-20). */
 const cityStage = () => !!play && !classic && play.progress.openLevel === 4;
@@ -1483,6 +1489,20 @@ export function advise(text: string | Rich, level: AdvisorLevel = 'city') {
   play![log] = [[`Päivä ${clock.day}: `, ...(typeof text === 'string' ? [text] : text)], ...play![log]].slice(0, 4);
 }
 
+/**
+ * The treasury keeps one more building of the dearest upkeep the advisors choose, 3 gold a day
+ * (STORY-124, own): thirty gold in store, and a day's income without the cities' Kultaa that
+ * covers it.
+ */
+function affordsUpkeep(yields: CityYield[]): boolean {
+  const p = play!;
+  if (p.gold < 10 * UPKEEP.university) return false;
+  // A hundred days of it in store is enough whatever comes in
+  if (p.gold >= 100 * UPKEEP.university) return true;
+  const income = p.cities.reduce((sum, c, i) => sum + cityGold({ ...c, build: 'warrior' }, yields[i], rates().tax, rates().lux) - c.buildings.reduce((s, b) => s + UPKEEP[b], 0), 0);
+  return income >= UPKEEP.university;
+}
+
 /** The best city site among the mapped land of an area (STORY-050). */
 const bestSite = (area: number) => {
   if (!tilesOfArea.has(area)) tilesOfArea.set(area, cityTiles(regions, area));
@@ -1581,6 +1601,9 @@ function* advisorDay(): Generator<void, void, void> {
   }
   // The cities that build their province's worker (STORY-093)
   const builders = workerBuilders();
+  const affords = affordsUpkeep(yields);
+  /** Cities whose builds are done today (STORY-128). */
+  const idle: City[] = [];
   // As forEach went: the cities there at the start, by index
   const count = p.cities.length;
   for (let i = 0; i < count; i++) {
@@ -1594,8 +1617,17 @@ function* advisorDay(): Generator<void, void, void> {
     const town = p.progress.openLevel === 4;
     const advice = town ? townAdvice(p.townAdvisor, settlementDone(c.buildings, c.size)) : cityAdvice(p.cityAdvisor, c, {
       available, soldiers, unrestNear: !!yields[i].disorder || bigger.disorder, disorder: !!yields[i].disorder,
-      threat: p.raids.band?.city === c.tile, soldier: bestSoldier(), settlers: supportOf(c).settlers,
+      threat: p.raids.band?.city === c.tile, soldier: bestSoldier(), settlers: supportOf(c).settlers, affords,
     });
+    // The city's own direction goes before the advisor's usual way (STORY-128)
+    if (advice && c.strategy && !town && p.cityAdvisor !== 'none') {
+      const mine = strategyAdvice(c.strategy, c, {
+        available, soldiers, unrestNear: !!yields[i].disorder || bigger.disorder, disorder: !!yields[i].disorder,
+        threat: p.raids.band?.city === c.tile, soldier: bestSoldier(), settlers: 1, affords,
+      }, advice.build, !p.cities.some(x => x !== c && isWonder(x.build)));
+      advice.focus = mine.focus;
+      advice.build = mine.build;
+    }
     if (advice && c.focus !== advice.focus) c.focus = advice.focus;
     const border = tilesInRings(c.tile, 3).some(t => Math.floor(world.cityOf(t) / 7) !== home);
     const ordered = provinceBuild(p.provinceAdvisor, { soldiers, border, available, soldier: bestSoldier(), walls: hasWalls(c), worker: builders.has(c.id) });
@@ -1605,13 +1637,16 @@ function* advisorDay(): Generator<void, void, void> {
     if (c.first && !available.includes(c.first)) delete c.first;
     const first = c.first && !keepsBuild(c) ? c.first : null;
     const caravan = caravanBuild(c, available, advice?.build ?? null);
-    const build = war ?? first ?? ordered ?? caravan ?? advice?.build ?? null;
+    // The state's university or bank in a city with nothing better than gold (STORY-124)
+    const state = c.build === 'coinage' && !town ? stateBuild(p.stateAdvisor, available, affords) : null;
+    const build = war ?? first ?? ordered ?? caravan ?? advice?.build ?? state;
     // The settler for a waiting city site is not changed in the city that builds it (STORY-113:
     // only there, or every city that ever built one kept building them, Utu's review)
     if (build && build !== c.build && !(c.build === 'settler' && p.pendingSite !== null && c === settlerBuilder(p.pendingSite))) {
-      const by = war || (caravan !== null && build === caravan) ? 'state' : ordered ? 'province' : town ? 'town' : 'city';
+      const by = war || (caravan !== null && build === caravan) || (state !== null && build === state) ? 'state' : ordered ? 'province' : town ? 'town' : 'city';
       if (dispatch({ kind: 'build', city: c.tile, build }, by)) advise([cityRef(c.tile, c.name), ' rakentaa: ', buildRef(build)], by);
     }
+    if (!build && c.build === 'coinage' && !yields[i].disorder && !town) idle.push(c);
     // The city level's advisor keeps a site going in a city of chains (STORY-088, STORY-105), whatever the level
     const site = c.chain && !c.chain.site ? chainAdvice(p.townAdvisor, b => chainOpen(c.chain!, c.buildings, b) && spots(c, b, ground).length > 0) : null;
     if (site && dispatch({ kind: 'build', city: c.tile, build: site }, 'town')) advise([cityRef(c.tile, c.name), ' aloitti työmaan: ', buildRef(site)], 'town');
@@ -1621,6 +1656,10 @@ function* advisorDay(): Generator<void, void, void> {
       if (price > 0 && price * 2 <= p.gold && dispatch({ kind: 'buy', city: c.tile }, 'city')) advise([cityRef(c.tile, c.name), ' osti: ', buildRef(c.build), ` (${price} kultaa)`]);
     }
     yield;
+  }
+  if (p.cityAdvisor !== 'none' && !cityStage()) {
+    expandDay();
+    suggestStrategy(idle);
   }
   // The caravans waiting go to the capital's wonder (STORY-121, own)
   const capital = p.cities[0];
@@ -1668,6 +1707,69 @@ function* advisorDay(): Generator<void, void, void> {
       advise([unitRef(u.id, u.name), ' kehittää maata']);
     }
   }
+}
+
+// ─── Directions (STORY-128, strategy.ts) ──────────
+
+/** The best known site a city could be founded on now, or none; the one waiting is not counted. */
+function openSite(): number | undefined {
+  const p = play!;
+  if (!p.cities.length) return undefined;
+  const site = p.units.settler ? p.units.currentSite() : null;
+  return nearbySite([...p.cities.map(c => c.tile), ...(site !== null && p.units.founding ? [site] : []), ...(p.pendingSite !== null ? [p.pendingSite] : [])]);
+}
+
+/** What the advisor sees of a city: its land with a balanced focus, whether it may grow or expand, its recommendation, and whether nothing but wonders is left to build. */
+export function strategyOutlook(tile: number): (Outlook & { recommended: Strategy | null; allBuilt: boolean }) | null {
+  const p = play;
+  const c = p?.cities.find(x => x.tile === tile);
+  if (!p || !c) return null;
+  const taken = new Set<number>();
+  for (const x of p.cities) if (x !== c) for (const t of workedTiles(x, yieldOf, taken)) taken.add(t);
+  const y = cityYield({ ...c, focus: 'balanced', entertainers: 0 }, yieldOf, taken, supportOf(c), p.gov);
+  const o: Outlook = { surplus: y.surplus, shield: y.shield, canGrow: c.size < sizeLimit(c) || !buildLock(c, 'aqueduct', p.research.known, p.cities), canExpand: openSite() !== undefined };
+  return { ...o, recommended: recommend(o), allBuilt: !startable(c).some(b => isBuilding(b) && !isWonder(b)) };
+}
+
+/** The advisor comes about one city at most: the largest whose builds are done and which it would turn another way. */
+function suggestStrategy(idle: readonly City[]) {
+  const p = play!;
+  if (!strategiesOn || p.proposal !== null) return;
+  const last = Math.max(-Infinity, ...p.cities.map(c => c.asked ?? -Infinity));
+  for (const c of idle.filter(x => mayAsk(x, true, clock.day, last)).sort((a, b) => b.size - a.size || a.id - b.id)) {
+    const to = strategyOutlook(c.tile)!.recommended;
+    if (!to || to === directionOf(c)) continue;
+    c.asked = clock.day;
+    p.proposal = c.tile;
+    return;
+  }
+}
+
+/** A city's direction, from the advisor's card or the city's own (the strategy command). */
+function setStrategy(tile: number, strategy: Strategy | null): boolean {
+  const p = play!;
+  const c = p.cities.find(x => x.tile === tile);
+  if (!c || cityStage() || p.cityAdvisor === 'none') return false;
+  if (p.proposal === tile) p.proposal = null;
+  c.asked = clock.day;
+  // Going on as before keeps the direction the city has
+  if (strategy && strategy !== c.strategy) {
+    c.strategy = strategy;
+    advise([cityRef(c.tile, c.name), `: ${STRATEGY_NAMES[strategy].toLowerCase()}`]);
+  }
+  return true;
+}
+
+/** The cities whose direction is Laajene found a new one: the best known site, a settler for one at a time, as often as sites are offered. */
+function expandDay() {
+  const p = play!;
+  if (p.pendingSite !== null || p.offers.length || p.units.founding || clock.day - p.lastOfferDay < OFFER_EVERY_DAYS) return;
+  if (!p.cities.some(c => c.strategy === 'expand' && c.size >= EXPAND_SIZE)) return;
+  const site = openSite();
+  if (site === undefined) return;
+  p.lastOfferDay = clock.day;
+  p.offered.push(site);
+  if (dispatch({ kind: 'settle', tile: site }, 'city')) advise(`laajenee: ${nameOf(2, regions.tileTable()[site]).name}`);
 }
 
 /** Land tiles of each state, counted once (STORY-057). */
@@ -1792,6 +1894,8 @@ function setAdvisor(level: AdvisorLevel, id: string): boolean {
 
   if (level === 'city' && (CITY_ADVISOR_LIST as readonly string[]).includes(id)) {
     play.cityAdvisor = id as CityAdvisor;
+    // In the player's own hand no suggestion waits (STORY-128)
+    if (id === 'none') play.proposal = null;
     play.advisorLog = [];
   } else if (level === 'province' && (PROVINCE_ADVISOR_LIST as readonly string[]).includes(id)) {
     play.provinceAdvisor = id as ProvinceAdvisor;
@@ -1849,7 +1953,7 @@ export function openRuin(tile: number, finder: number) {
     if (capital) {
       const soldier = bestSoldier();
       play.units.spawn(soldier, capital.tile, world, null);
-      got = `${soldier === 'phalanx' ? 'falangi' : 'soturi'} liittyi kaupunkiin ${capital.name}`;
+      got = `${BUILDS[soldier].name.toLowerCase()} liittyi kaupunkiin ${capital.name}`;
     } else got = gold(CONSOLATION_GOLD);
   } else got = `${play.units.recruit(tile, world).name} liittyi joukkoon`;
   play.found++;
@@ -1879,9 +1983,9 @@ function noteDiscoveries(fresh: number[]) {
 // first sight stops the game; the soldiers in the city fight them one by one.
 
 /** Soldiers in the city on a tile. */
-export const soldiersIn = (tile: number) => (play ? play.units.units.filter(u => (u.kind === 'warrior' || u.kind === 'phalanx') && u.tile === tile) : []);
+export const soldiersIn = (tile: number) => (play ? play.units.units.filter(u => isSoldier(u.kind) && u.tile === tile) : []);
 /** The best soldier a city can build now (STORY-043). */
-export const bestSoldier = (): 'warrior' | 'phalanx' => (play?.research.known.has('bronze') ? 'phalanx' : 'warrior');
+export const bestSoldier = (): Defender => (play?.research.known.has('gunpowder') ? 'musketeer' : play?.research.known.has('bronze') ? 'phalanx' : 'warrior');
 
 const raidWorld: RaidWorld = {
   cost: id => world.cost(id),
@@ -2108,8 +2212,8 @@ function raidNotice(events: RaidEvent[], nomads = false): string {
 function raidLesson(c: City, hadSoldier: boolean): Segment[] {
   const p = play!;
   const helps: Segment[][] = [[hadSoldier ? 'toinen sotilas' : 'sotilas']];
-  if (!p.research.known.has('bronze')) helps.push([buildRef('phalanx', 'falangi'), ' (', advanceRef('bronze'), ')']);
-  else helps.push([buildRef('phalanx', 'falangi')]);
+  if (!p.research.known.has('bronze') && bestSoldier() === 'warrior') helps.push([buildRef('phalanx', 'falangi'), ' (', advanceRef('bronze'), ')']);
+  else helps.push([buildRef(bestSoldier(), BUILDS[bestSoldier()].name.toLowerCase())]);
   if (!hasWalls(c)) helps.push(p.research.known.has('masonry') ? [buildRef('walls', 'muuri')] : [buildRef('walls', 'muuri'), ' (', advanceRef('masonry'), ')']);
   return ['. Puolustukseksi auttaa ', ...helps.flatMap((h, i) => [...(i === 0 ? [] : [i === helps.length - 1 ? ' tai ' : ', ']), ...h])];
 }
@@ -2174,7 +2278,7 @@ function answerRaid(choice: RaidChoice): boolean {
   const soldier = bestSoldier();
   const price = buyCost({ ...c, build: soldier, shields: c.build === soldier ? c.shields : 0 });
   if (!execute({ kind: 'build', city: c.tile, build: soldier }, commandWorld())) return true;
-  const name = c.build === 'phalanx' ? 'falangin' : 'soturin';
+  const name = `${BUILDS[soldier].name.toLowerCase()}n`;
   if (choice === 'buy' && execute({ kind: 'buy', city: c.tile }, commandWorld())) view.notice([cityRef(c.tile, c.name), ` osti ${name} · ${price} kultaa`]);
   else view.notice([cityRef(c.tile, c.name), ` rakentaa ${name}`]);
   return true;
@@ -2369,6 +2473,7 @@ function loseCity(c: City, to: Rival | null) {
   if (i < 0) return;
   if (to) to.gain(c);
   p.cities.splice(i, 1);
+  if (p.proposal === c.tile) p.proposal = null;
   for (const u of p.units.units.filter(x => x.home === c.id)) p.units.disband(u, world);
   for (const u of p.units.units) if (u.home !== null && u.home > c.id) u.home--;
   p.cities.forEach((x, k) => { x.id = k; });
@@ -2563,7 +2668,8 @@ export function resetGame(startCity: number) {
 }
 
 /** Tests turn the ruins, the site offers and the raids off and on. */
-export function setSwitches(s: { discoveries?: boolean; siteOffers?: boolean; raids?: boolean; advanceCards?: boolean }) {
+export function setSwitches(s: { discoveries?: boolean; siteOffers?: boolean; raids?: boolean; advanceCards?: boolean; strategies?: boolean }) {
+  if (s.strategies !== undefined) strategiesOn = s.strategies;
   if (s.discoveries !== undefined) discoveriesOn = s.discoveries;
   if (s.siteOffers !== undefined) siteOffersOn = s.siteOffers;
   if (s.raids !== undefined) raidsOn = s.raids;
@@ -2690,6 +2796,9 @@ const START_GOLD = 50;
 /** Half the trade is gold at the start (own; Freeciv's player default is all science). */
 const START_TAX = 50;
 
+/** An advance from a resource opens to the player also when a rival knows it (STORY-129). */
+const taughtBy = (s: GameState) => (a: Advance) => s.rivals.some(r => r.research.known.has(a));
+
 /** The kinds on every mapped tile, when a game starts or goes on. */
 export function rescanKinds() {
   foundKinds.clear();
@@ -2715,8 +2824,9 @@ export function startGame<U extends object>(startCity: number, saved: SaveData |
   const state = Math.floor(startCity / 49);
   const stateTiles: number[] = [];
   for (let c = state * 49; c < state * 49 + 49; c++) stateTiles.push(...cityTiles(regions, c));
-  const base: GameState = { units, province: provinceTiles, state: stateTiles, progress: startProgress(!classic), targetProvince: -1, bonuses: new Map(), found: 0, cities: [], offers: [], offered: [], lastOfferDay: -Infinity, pendingSite: null, improvements: new Improvements(), raids: new Raids(), war: new War(), rivals: RIVALS.slice(0, rivalStartStates.length).map((_, k) => new Rival(k)), raidAlert: false, gold: START_GOLD, research: classic ? new Research() : new Research({ known: [], target: null, bulbs: 0, kinds: [] }), tax: START_TAX, lux: 0, gov: 'despotism', anarchyUntil: -1, ties: RIVALS.slice(0, rivalStartStates.length).map(() => newTies()), townAdvisor: 'none', townLog: [], cityAdvisor: 'none', advisorLog: [], provinceAdvisor: 'none', provinceLog: [], stateAdvisor: 'none', stateLog: [], calmDays: 0, planetAdvisor: 'none', planetLog: [], targetState: -1, firsts: new Set(), commands: new CommandLog(), treaty: null, learned: [], over: false };
+  const base: GameState = { units, province: provinceTiles, state: stateTiles, progress: startProgress(!classic), targetProvince: -1, bonuses: new Map(), found: 0, cities: [], offers: [], offered: [], lastOfferDay: -Infinity, pendingSite: null, improvements: new Improvements(), raids: new Raids(), war: new War(), rivals: RIVALS.slice(0, rivalStartStates.length).map((_, k) => new Rival(k)), raidAlert: false, gold: START_GOLD, research: classic ? new Research() : new Research({ known: [], target: null, bulbs: 0, kinds: [] }), tax: START_TAX, lux: 0, gov: 'despotism', anarchyUntil: -1, ties: RIVALS.slice(0, rivalStartStates.length).map(() => newTies()), townAdvisor: 'none', townLog: [], cityAdvisor: 'none', advisorLog: [], provinceAdvisor: 'none', provinceLog: [], stateAdvisor: 'none', stateLog: [], calmDays: 0, planetAdvisor: 'none', planetLog: [], targetState: -1, firsts: new Set(), commands: new CommandLog(), treaty: null, learned: [], proposal: null, over: false };
   const s: GameState & U = Object.assign(ui, base);
+  s.research.taught = taughtBy(s);
   play = s;
   rescanKinds();
   if (!saved) {
@@ -2750,8 +2860,10 @@ export function startGame<U extends object>(startCity: number, saved: SaveData |
     // A proposal waiting when the game was saved waits again (STORY-095)
     treaty: saved.treaty && saved.treaty.rival < s.rivals.length ? { ...saved.treaty } : null,
     // A card waits for an advance known, once (Utu's review: a save is not trusted)
+    proposal: saved.cities.some(c => c.tile === saved.proposal) && saved.cityAdvisor !== 'none' ? saved.proposal! : null,
     learned: [...new Set(saved.learned ?? [])].filter(a => saved.research.known.includes(a)),
   });
+  s.research.taught = taughtBy(s);
   clock.day = saved.day;
   for (const c of s.cities) placeAll(c, ground);
   rescanKinds();
@@ -2791,6 +2903,7 @@ export function stateOf(): GameSave | null {
     research: p.research.save(), tax: p.tax, lux: p.lux, gov: p.gov, anarchyUntil: p.anarchyUntil, ...(p.revolutionTo ? { revolutionTo: p.revolutionTo } : {}), townAdvisor: p.townAdvisor, cityAdvisor: p.cityAdvisor, provinceAdvisor: p.provinceAdvisor, stateAdvisor: p.stateAdvisor, planetAdvisor: p.planetAdvisor, targetState: p.targetState, firsts: [...p.firsts],
     commands: p.commands.save(),
     ...(p.treaty ? { treaty: { ...p.treaty } } : {}),
+    ...(p.proposal !== null ? { proposal: p.proposal } : {}),
     ...(p.learned.length ? { learned: [...p.learned] } : {}),
     calmDays: p.calmDays,
   };

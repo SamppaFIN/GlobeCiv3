@@ -19,10 +19,11 @@ import { compassIndex } from './names';
 import { IMPROVEMENT_NAMES, type ImprovementKind, type Job } from './improvements';
 import type { UnitsSave } from './save';
 import { tileCenter } from '../globe/hexTiles';
+import { BUILDS, isSoldier, type Defender } from './cities';
 import { ATTACKER_NAMES, isAttacker, type Attacker } from './war';
 import { givenName } from './personNames';
 
-export type UnitKind = 'scout' | 'settler' | 'worker' | 'warrior' | 'phalanx' | 'caravan' | Attacker;
+export type UnitKind = 'scout' | 'settler' | 'worker' | Defender | 'caravan' | Attacker;
 export type Mode = 'explore' | 'gather' | 'defend';
 export const MODE_NAMES: Record<Mode, string> = { explore: 'Tutki', gather: 'Kerää', defend: 'Puolusta' };
 /** Rings a scout maps around itself (the state line Tutkimus adds one). */
@@ -85,7 +86,7 @@ export interface World {
 }
 
 /** Each kind's word before a character's given name (STORY-102). */
-const KIND_LABEL: Record<UnitKind, string> = { scout: 'Tiedustelija', settler: 'Uudisasukas', worker: 'Työläinen', caravan: 'Karavaani', warrior: 'Soturi', phalanx: 'Falangi', ...ATTACKER_NAMES };
+const KIND_LABEL: Record<UnitKind, string> = { scout: 'Tiedustelija', settler: 'Uudisasukas', worker: 'Työläinen', caravan: 'Karavaani', warrior: 'Soturi', phalanx: 'Falangi', musketeer: 'Muskettisoturi', ...ATTACKER_NAMES };
 
 export class Units {
   readonly units: Unit[] = [];
@@ -222,12 +223,12 @@ export class Units {
   /** A new unit on a tile: a find's scout, or a city's soldier or settler (STORY-028). */
   spawn(kind: UnitKind, tile: number, world: World, home: number | null = null): Unit {
     const n = this.units.filter(u => u.kind === kind).length + 1;
-    const name = kind === 'scout' ? `Tiedustelija ${n}` : kind === 'worker' ? `Työläinen ${n}` : kind === 'warrior' ? `Soturi ${n}` : kind === 'phalanx' ? `Falangi ${n}` : kind === 'caravan' ? `Karavaani ${n}` : isAttacker(kind) ? `${ATTACKER_NAMES[kind]} ${n}` : n === 1 ? 'Uudisasukas' : `Uudisasukas ${n}`;
+    const name = kind === 'scout' ? `Tiedustelija ${n}` : kind === 'worker' ? `Työläinen ${n}` : isSoldier(kind) ? `${BUILDS[kind].name} ${n}` : kind === 'caravan' ? `Karavaani ${n}` : isAttacker(kind) ? `${ATTACKER_NAMES[kind]} ${n}` : n === 1 ? 'Uudisasukas' : `Uudisasukas ${n}`;
     this.add(kind, this.nameFor(kind, name), tile);
     const u = this.units[this.units.length - 1];
     u.home = home;
     if (kind === 'scout') world.reveal(tilesInRings(tile, this.sight));
-    if (kind === 'warrior' || kind === 'phalanx' || isAttacker(kind)) u.mode = 'defend';
+    if (isSoldier(kind) || isAttacker(kind)) u.mode = 'defend';
     if (kind === 'settler' && this.settler === u) this.findSites(world);
     // A worker builds roads and improves land (STORY-093)
     if (kind === 'worker') u.task = 'improve';
@@ -423,7 +424,7 @@ export function directionName(from: number, to: number): string {
 
 /** Status line under a unit's name (design 2b). */
 export function unitStatus(units: Units, u: Unit, world: World, terrainName: (id: number) => string): string {
-  if (u.kind === 'warrior' || u.kind === 'phalanx') return 'Puolustaa kaupunkia';
+  if (isSoldier(u.kind)) return 'Puolustaa kaupunkia';
   // A caravan takes its shields to a wonder (STORY-121)
   if (u.kind === 'caravan') return u.to === undefined ? 'Odottaa · vie tuotanto ihmeeseen' : u.path.length ? 'Kuljettaa tuotantoa ihmeeseen' : 'Odottaa ihmettä kaupungissa';
   // Attackers go where the Kenraali sends them (STORY-064)

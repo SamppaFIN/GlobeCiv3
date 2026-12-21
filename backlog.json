@@ -1,9 +1,9 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-11-26T23:19:58Z",
+    "generated_at": "2026-12-21T23:08:57Z",
     "generated_by": "init-project v1.0 (uusintahaastattelu 2026-11-19)",
-    "git_commit": "45aa45b",
+    "git_commit": "11349a6",
     "git_branch": "main",
     "language": "fi"
   },
@@ -106,11 +106,12 @@
       "title": "Pelaajan näkymä",
       "icon": "🎮",
       "description": "HUD kertoo, missä pelaaja on ja mitä siellä tapahtuu, nykyiseen zoom-tasoon sopivalla tarkkuudella.",
-      "status": "todo",
+      "status": "in_progress",
       "stories": [
         "STORY-018",
         "STORY-100",
-        "STORY-116"
+        "STORY-116",
+        "STORY-128"
       ],
       "progress": 0
     },
@@ -305,6 +306,7 @@
         "STORY-121",
         "STORY-125",
         "STORY-124",
+        "STORY-129",
         "STORY-122",
         "STORY-123"
       ],
@@ -3184,16 +3186,16 @@
         "STORY-125"
       ],
       "acceptance_criteria": [
-        "Keskiajan keksinnöt Ruutiin asti ovat pelissä civ1:n vaatimuksin ja hinnoin, ja niiden rakennukset, maayksiköt ja ihmeet toimivat civ1:n luvuin, ja ihmeet vanhenevat civ1:n mukaan (Ennustajan temppeli Uskonnosta, Suuri muuri Ruudista). Ruuti avaa keskiajan.",
+        "Keskiajan keksinnöt Ruutiin asti ovat pelissä civ1:n vaatimuksin ja hinnoin, ja niiden rakennukset, maayksiköt ja ihmeet toimivat civ1:n luvuin (Michelangelon kappeli civ2civ3:n). Ihmeet eivät vanhene (Sami 2026-12-21). Ruuti avaa keskiajan.",
         "Jokaisella keksinnöllä on luvuin kerrottu vaikutus keksintökortissa, tiedepuussa ja Tietokirjassa, oma kuva ja tarkistettu lausahdus.",
         "Autopilotti nousee yhä valtiotasolle, ja kultaiset tilat kirjoitetaan uudelleen ääneen sanoen."
       ],
-      "status": "todo",
-      "progress": 0,
+      "status": "review",
+      "progress": 100,
       "linked": {
         "plan": "PLAN-106",
-        "implementation": null,
-        "testing": null
+        "implementation": "TICKET-IMPL-106",
+        "testing": "TICKET-TEST-106"
       }
     },
     {
@@ -3266,6 +3268,51 @@
         "plan": "PLAN-104",
         "implementation": "TICKET-IMPL-104",
         "testing": "TICKET-TEST-104"
+      }
+    },
+    {
+      "id": "STORY-128",
+      "epic": "EPIC-005",
+      "title": "Neuvonantaja ehdottaa kaupungille suuntaa",
+      "type": "story",
+      "narrative": "Pelaajana haluan neuvonantajan kertovan, kun kaupunki on kasvanut ja rakennettu valmiiksi, ja ehdottavan uutta suuntaa, jotta valmis kaupunki ei jää tyhjäkäynnille.",
+      "effort": "M",
+      "depends_on": [
+        "STORY-124"
+      ],
+      "acceptance_criteria": [
+        "Kun kaupunki on kasvanut ja sen rakennustyöt ovat valmiit, neuvonantaja tulee kortilla, jossa on vaihtoehdot Kasva, Tuota ja Laajene sekä Jatka ennallaan.",
+        "Suositus on merkitty: paljon ruokaa → Kasva, paljon tuotantoa → Tuota, molempia → Laajene.",
+        "Valinta on komento, se vaikuttaa kaupungin painotukseen ja rakentamiseen, tallentuu, ja sen voi vaihtaa kaupunkikortista."
+      ],
+      "status": "review",
+      "progress": 100,
+      "linked": {
+        "plan": "PLAN-107",
+        "implementation": "TICKET-IMPL-107",
+        "testing": "TICKET-TEST-107"
+      }
+    },
+    {
+      "id": "STORY-129",
+      "epic": "EPIC-014",
+      "title": "Resurssin keksintö avautuu myös kilpailijalta",
+      "type": "story",
+      "narrative": "Pelaajana haluan päästä seuraaville aikakausille, vaikka maastani puuttuisi jokin resurssi, jotta tutkimus ei lopu kesken.",
+      "effort": "S",
+      "depends_on": [
+        "STORY-124"
+      ],
+      "acceptance_criteria": [
+        "Resurssista avautuva keksintö on tutkittavissa myös, kun jokin kilpailija tuntee sen; muut vaatimukset pysyvät.",
+        "Siemenellä 42 Ruuti opitaan, vaikka hevosia ei löydy."
+      ],
+      "status": "review",
+      "progress": 100,
+      "linked": {
+        "plan": "PLAN-108",
+        "implementation": "TICKET-IMPL-108",
+        "testing": "TICKET-TEST-108"
       }
     }
   ]

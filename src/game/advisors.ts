@@ -5,7 +5,7 @@
  * with none (Oma ohjaus) the player does. Own design; it uses the game's own rules.
  *
  *   Kasvattaja   food focus; a temple before a citizen more would bring disorder, an arena
- *                in disorder, an aqueduct a size before the limit, a settler of its own from size
+ *                in disorder, a cathedral when the treasury keeps it (STORY-124), an aqueduct a size before the limit, a settler of its own from size
  *                3, then a granary from size 2; settlers the cities built improve the land; in
  *                disorder, when no shields come, it buys the temple or arena (main.ts)
  *   Kartoittaja  balanced focus; the scouts explore, toward the home province's least mapped
@@ -14,7 +14,7 @@
  *                on their way; it answers the bandit card by building the soldier
  */
 import type { ChainBuilding } from './chains';
-import { isResourceBuilding, RESOURCE_BUILDINGS, SIZE_LIMIT, type Build, type City, type Focus } from './cities';
+import { isResourceBuilding, RESOURCE_BUILDINGS, SIZE_LIMIT, type Build, type City, type Defender, type Focus } from './cities';
 import type { Advance } from './science';
 import type { StateLine } from './units';
 
@@ -74,7 +74,9 @@ export interface CityNeeds {
   /** Bandits are on their way to the city. */
   threat: boolean;
   /** The best soldier the city can build. */
-  soldier: 'warrior' | 'phalanx';
+  soldier: Defender;
+  /** The treasury keeps a cathedral's upkeep (STORY-124). */
+  affords?: boolean;
   /** Settlers the city supports (STORY-060). */
   settlers: number;
 }
@@ -92,7 +94,7 @@ export function cityAdvice(advisor: CityAdvisor, city: City, n: CityNeeds): { fo
     case 'growth':
       return {
         focus: 'food',
-        build: n.unrestNear && can('temple') ? 'temple' : n.disorder && can('colosseum') ? 'colosseum'
+        build: n.unrestNear && can('temple') ? 'temple' : n.unrestNear && n.affords && can('cathedral') ? 'cathedral' : n.disorder && can('colosseum') ? 'colosseum'
           : city.size >= SIZE_LIMIT - 1 && can('aqueduct') ? 'aqueduct'
           // A settler of its own to improve the land, from size 3 (STORY-060: without one, no roads and no trade)
           : city.size >= 3 && n.settlers === 0 && can('settler') ? 'settler'
@@ -198,7 +200,7 @@ export function expeditionTarget(areas: readonly { area: number; share: number; 
  * city is the one to build its province's (`worker`, STORY-093); then the Vartija's walls near
  * the border.
  */
-export function provinceBuild(advisor: ProvinceAdvisor, n: { soldiers: number; border: boolean; available: Build[]; soldier: 'warrior' | 'phalanx'; walls: boolean; worker?: boolean }): Build | null {
+export function provinceBuild(advisor: ProvinceAdvisor, n: { soldiers: number; border: boolean; available: Build[]; soldier: Defender; walls: boolean; worker?: boolean }): Build | null {
   if (advisor === 'none') return null;
   if (advisor === 'defend' && n.soldiers < 1) return n.soldier;
   if (n.worker && n.available.includes('worker')) return 'worker';
@@ -229,19 +231,34 @@ export const STATE_ADVISORS: Record<StateAdvisor, { name: string; does: string }
   war: { name: 'Kenraali', does: 'Valtion linja Puolustus, vero 70 %, pronssi, ratsastus ja rautatyö ensin. Etsii, rakentaa ja ostaa hyökkäysjoukon ja valtaa lähimmän kaupunkivaltion avoimessa valtiossa, Valloittajan kohdevaltiossa ensin. Ostaa uhatun kaupungin sotilaan tai muurin, kun kassa riittää.' },
 };
 
+/**
+ * What the state's advisor has a city build that would else make gold (STORY-124, own): the
+ * Oppinut a university, and each of them a bank, when the treasury keeps its upkeep (`affords`),
+ * so that it is not built and sold in turn. Both need the building before them in the city.
+ */
+export function stateBuild(advisor: StateAdvisor, available: readonly Build[], affords: boolean): Build | null {
+  if (advisor === 'none' || !affords) return null;
+  if (advisor === 'science' && available.includes('university')) return 'university';
+  return available.includes('bank') ? 'bank' : null;
+}
+
 /** Each advisor's state line, tax rate and order of advances. */
 export const STATE_PLANS: Record<Exclude<StateAdvisor, 'none'>, { line: StateLine; tax: number; order: Advance[] }> = {
   // STORY-125 (own orders): Laajentaja and Oppinut wait for the Republic, so its way (Writing,
   // Literacy) comes where Monarchy was, and Monarchy after
   expand: { line: 'expand', tax: 50, order: ['pottery', 'ceremonial', 'alphabet', 'law', 'writing', 'literacy', 'republic', 'mapmaking', 'bronze', 'currency', 'masonry', 'construction', 'horseback', 'iron', 'wheel', 'mathematics',
     // STORY-121 (own order): caravans for the wonders and calmer temples for growing cities first
-    'trade', 'mysticism', 'bridges', 'philosophy', 'astronomy', 'monarchy'] },
+    'trade', 'mysticism', 'bridges', 'philosophy', 'astronomy', 'monarchy',
+    // STORY-124 (own orders): the cathedral for growing cities first; science the university; war the knight and Ruuti
+    'religion', 'medicine', 'banking', 'engineering', 'invention', 'gunpowder', 'academia', 'feudalism', 'chivalry'] },
   science: { line: 'research', tax: 30, order: ['alphabet', 'writing', 'bronze', 'currency', 'ceremonial', 'law', 'literacy', 'republic', 'pottery', 'masonry', 'construction', 'mapmaking', 'horseback', 'iron', 'wheel', 'mathematics',
     // STORY-121 (own order): the Great Library, Philosophy's gift and the Observatory first
-    'mysticism', 'philosophy', 'astronomy', 'trade', 'bridges', 'monarchy'] },
+    'mysticism', 'philosophy', 'astronomy', 'trade', 'bridges', 'monarchy',
+    'academia', 'banking', 'engineering', 'invention', 'religion', 'medicine', 'gunpowder', 'feudalism', 'chivalry'] },
   war: { line: 'defend', tax: 70, order: ['bronze', 'horseback', 'iron', 'masonry', 'wheel', 'alphabet', 'mathematics', 'ceremonial', 'law', 'monarchy', 'pottery', 'currency', 'construction', 'writing', 'mapmaking',
     // STORY-121 and 125 (own order): the roads for the campaigns first, the Republic last
-    'bridges', 'mysticism', 'trade', 'literacy', 'astronomy', 'philosophy', 'republic'] },
+    'bridges', 'mysticism', 'trade', 'literacy', 'astronomy', 'philosophy', 'republic',
+    'feudalism', 'chivalry', 'engineering', 'invention', 'gunpowder', 'banking', 'religion', 'medicine', 'academia'] },
 };
 
 /** The next advance: the first of the order that can be researched, else any that can. */

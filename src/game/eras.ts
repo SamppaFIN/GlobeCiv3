@@ -4,16 +4,16 @@
  * keys are own (docs/design/tiede-ja-aikakaudet.md): the order is the common one of history,
  * joined to the two eras the game already had, and each key needs the one before it.
  *
- * A key is listed only once its advance is in the game: the iron age now, and the gunpowder,
- * metallurgy, steel, automobile and nuclear fission keys with their eras' advances in
- * STORY-121, 122 and 123 (Sami 2026-11-24). An era whose key is not listed never comes.
+ * A key is listed only once its advance is in the game: the iron age and gunpowder now
+ * (STORY-124), and the metallurgy, steel, automobile and nuclear fission keys with their eras'
+ * advances in STORY-122 and 123 (Sami 2026-11-24). An era whose key is not listed never comes.
  */
 import type { Era } from './persons';
 import { ERAS } from './persons';
 import type { Advance } from './science';
 
 /** The advance that opens each era; the early age is there from the start. */
-export const ERA_KEYS: Partial<Record<Era, Advance>> = { iron: 'iron' };
+export const ERA_KEYS: Partial<Record<Era, Advance>> = { iron: 'iron', medieval: 'gunpowder' };
 
 /**
  * The era each advance in the game belongs to, for the science tree's order and the era's page
@@ -24,6 +24,7 @@ export const ADVANCE_ERA: Record<Advance, Era> = {
   wheel: 'early', writing: 'early', law: 'early', mapmaking: 'early', currency: 'early', mysticism: 'early',
   iron: 'iron', mathematics: 'iron', monarchy: 'iron', construction: 'iron',
   literacy: 'iron', trade: 'iron', philosophy: 'iron', astronomy: 'iron', bridges: 'iron', republic: 'iron',
+  engineering: 'medieval', feudalism: 'medieval', religion: 'medieval', academia: 'medieval', banking: 'medieval', medicine: 'medieval', chivalry: 'medieval', invention: 'medieval', gunpowder: 'medieval',
 };
 
 /** The era an advance opens: the one whose key it is, if any. */

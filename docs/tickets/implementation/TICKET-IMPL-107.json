@@ -1,0 +1,18 @@
+{
+  "id": "TICKET-IMPL-107",
+  "story": "STORY-128",
+  "plan": "PLAN-107",
+  "implemented_by_model": "Opus 5.6 (Enki)",
+  "status": "review",
+  "change_summary": "src/game/strategy.ts (säännöt), komento strategy, päätös strategy (pending), City.strategy ja City.asked, tallennus (proposal), kortti neuvonantajan muotokuvalla ja suositusmerkillä sekä kaupunkikortin nappi 'Suunta: … · vaihda'.",
+  "impact_analysis": {
+    "affected_callers": [
+      "settlerBuilder: laajeneva kaupunki rakentaa odottavan paikan uudisasukkaan ennen pääkaupunkia",
+      "Autopilotti ja kultaiset ajot vastaavat kortin suosituksella"
+    ],
+    "risk": "Keskitaso: kortti pysäyttää pelin."
+  },
+  "notes": "Testejä muutettiin storyn tarkoituksen mukaan (sanottu ääneen): jams.test laskee vain kaupunkien tilaamat uudisasukkaat, koska Tuota rakentaa Viljelmiä, joiden palkinto on uudisasukas; acts.test ohittaa suuntakomennot; kultaiset tilat kirjoitettiin selaimessa uudelleen.",
+  "commit": null,
+  "progress": 100
+}

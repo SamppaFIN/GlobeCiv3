@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { pointToTile } from '../globe/hexTiles';
-import { BUILDS, cityGold, cityScience, foundCity, UPKEEP } from './cities';
-import { advanceCost, opensFrom, studyName, treeLayout, ADVANCES, ADVANCE_LIST, NEEDS, Research, RESOURCE_KINDS, STUDY_COST, splitTrade } from './science';
+import { BUILDS, cityGold, cityLuxury, cityScience, foundCity, UPKEEP, type Building } from './cities';
+import { advanceCost, opensFrom, studyName, treeLayout, ADVANCES, ADVANCE_LIST, NEEDS, replaced, Research, RESOURCE_KINDS, STUDY_COST, splitTrade } from './science';
 import { ADVANCE_LORE } from './advanceLore';
 
 const START = pointToTile(new THREE.Vector3(0.4, 0.3, 0.866).normalize());
@@ -21,11 +21,12 @@ describe('science (STORY-040, Freeciv civ1)', () => {
     expect(r.available()).toContain('iron');
     expect(r.available()).not.toContain('writing');
     expect(NEEDS).toEqual({ granary: 'pottery', walls: 'masonry', market: 'currency', library: 'writing', phalanx: 'bronze', temple: 'ceremonial', aqueduct: 'construction', colosseum: 'construction', colossus: 'bronze', gardens: 'pottery', greatwall: 'masonry', horseman: 'horseback', swordsman: 'iron', chariot: 'wheel', catapult: 'mathematics',
-      oracle: 'mysticism', greatlibrary: 'literacy', observatory: 'astronomy', caravan: 'trade' });
+      oracle: 'mysticism', greatlibrary: 'literacy', observatory: 'astronomy', caravan: 'trade',
+      cathedral: 'religion', university: 'academia', bank: 'banking', chapel: 'religion', bach: 'religion', theatre: 'medicine', musketeer: 'gunpowder', knight: 'chivalry' });
   });
-  it('the Republic needs Code of Laws and Literacy, and comes last (STORY-125, civ1 techs.ruleset)', () => {
+  it('the Republic needs Code of Laws and Literacy, and comes after the older ones (STORY-125, civ1 techs.ruleset)', () => {
     expect(ADVANCES.republic).toEqual({ name: 'Tasavalta', needs: ['law', 'literacy'] });
-    expect(ADVANCE_LIST.at(-1)).toBe('republic');
+    expect(ADVANCE_LIST[21]).toBe('republic');
     const r = new Research();
     for (const a of ['alphabet', 'writing', 'law'] as const) r.known.add(a);
     expect(r.available()).not.toContain('republic');
@@ -41,12 +42,27 @@ describe('science (STORY-040, Freeciv civ1)', () => {
     expect(ADVANCES.astronomy.needs).toEqual(['mysticism', 'mathematics']);
     expect(ADVANCES.bridges.needs).toEqual(['iron', 'construction']);
     // The older advances keep their places, so that ruins and the tree pick as before
-    expect(ADVANCE_LIST.slice(-7, -1)).toEqual(['mysticism', 'literacy', 'trade', 'philosophy', 'astronomy', 'bridges']);
-    expect(ADVANCE_LIST).toHaveLength(22);
+    expect(ADVANCE_LIST.slice(15, 21)).toEqual(['mysticism', 'literacy', 'trade', 'philosophy', 'astronomy', 'bridges']);
     const r = new Research();
     r.known.add('ceremonial');
     expect(r.available()).toContain('mysticism');
     expect(r.available()).not.toContain('philosophy');
+  });
+
+  it('the middle ages need what Freeciv civ1 says, and come last (STORY-124)', () => {
+    expect(ADVANCE_LIST.slice(22)).toEqual(['engineering', 'feudalism', 'religion', 'academia', 'banking', 'medicine', 'chivalry', 'invention', 'gunpowder']);
+    expect(Object.fromEntries(ADVANCE_LIST.slice(22).map(a => [a, ADVANCES[a].needs]))).toEqual({
+      engineering: ['wheel', 'construction'], feudalism: ['masonry', 'monarchy'], religion: ['philosophy', 'writing'], academia: ['mathematics', 'philosophy'],
+      banking: ['trade', 'republic'], medicine: ['philosophy', 'trade'], chivalry: ['feudalism', 'horseback'], invention: ['engineering', 'literacy'], gunpowder: ['invention', 'iron'],
+    });
+  });
+
+  it('a newer unit takes the place of the old once it can be built (STORY-124, units.ruleset obsolete_by)', () => {
+    expect(['warrior', 'phalanx', 'swordsman', 'horseman'].map(b => replaced(b as never, new Set(['gunpowder'])))).toEqual([true, true, true, true]);
+    expect(replaced('chariot', new Set(['gunpowder']))).toBe(false);
+    expect(replaced('chariot', new Set(['chivalry']))).toBe(true);
+    expect(replaced('catapult', new Set(ADVANCE_LIST))).toBe(false);
+    expect(replaced('warrior', new Set())).toBe(false);
   });
 
   it('bulbs gather even without a target; the target is learned when they reach its cost, and the rest carries over', () => {
@@ -86,6 +102,33 @@ describe('science (STORY-040, Freeciv civ1)', () => {
     c.buildings.push('library');
     expect(cityScience(c, y, 30)).toBe(Math.floor(7 * 3));
     expect(UPKEEP.observatory).toBe(0);
+  });
+
+  it('an advance from a resource opens also when a rival knows it, but not without the advances it needs (STORY-129)', () => {
+    const r = new Research({ known: [], target: null, bulbs: 0, kinds: [] });
+    expect(r.available()).not.toContain('wheel');
+    const rival = new Set<string>(['wheel', 'iron']);
+    r.taught = a => rival.has(a);
+    expect(r.available()).toContain('wheel');
+    expect(r.available()).not.toContain('horseback');
+    expect(r.available()).not.toContain('iron');
+    r.known.add('bronze');
+    expect(r.available()).toContain('iron');
+    expect('taught' in r.save()).toBe(false);
+  });
+
+  it('library, university and Observatory, and market and bank, add their bonuses up (STORY-124, Freeciv civ1)', () => {
+    const y = { food: 0, shield: 0, trade: 100 };
+    const science = (...b: Building[]) => { const c = foundCity([], START); c.buildings.push(...b); return cityScience(c, y, 0); };
+    expect([science(), science('library'), science('university'), science('observatory')]).toEqual([100, 150, 100, 200]);
+    expect([science('library', 'university'), science('library', 'observatory'), science('university', 'observatory'), science('library', 'university', 'observatory')]).toEqual([200, 300, 250, 400]);
+    const gold = (...b: Building[]) => { const c = foundCity([], START); c.buildings.push(...b); return [cityGold(c, y, 100), cityLuxury(c, y, 0, 100)]; };
+    expect([gold(), gold('market'), gold('bank'), gold('market', 'bank')]).toEqual([[100, 100], [150, 150], [100, 100], [200, 200]]);
+    // Kultaa turns shields into gold without the bonus
+    const c = foundCity([], START);
+    c.buildings.push('market', 'bank');
+    c.build = 'coinage';
+    expect(cityGold(c, { food: 0, shield: 7, trade: 0 }, 100)).toBe(7);
   });
 
   it('resources (STORY-072, own): a kind found on the map is a study; until it is studied the advances from it stay shut', () => {

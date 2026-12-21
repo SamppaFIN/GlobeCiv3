@@ -1,0 +1,33 @@
+{
+  "id": "PLAN-108",
+  "story": "STORY-129",
+  "author_model": "Opus 5.6 (Enki)",
+  "date": "2026-12-22",
+  "approach": "Resurssista avautuva keksintö (Ratsastus, Pyörä, Rautatyö, Rahatalous ja Kartanteko) on tutkittavissa myös, kun jokin kilpailija tuntee sen. Muut vaatimukset pysyvät. Research.taught saa tiedon pelistä, eikä sitä tallenneta.",
+  "alternatives_considered": [
+    {
+      "name": "Sääntö vain Ratsastukselle ja Pyörälle",
+      "pros": "Suppeampi",
+      "cons": "Ruuti vaatii myös Rahatalouden (kulta tai jalokivet) ja Rautatyön (hiili), joten jumi jäisi",
+      "rejected_because": "Samin hyväksymä tavoite on, ettei peli jää jumiin"
+    }
+  ],
+  "files_to_change": [
+    "src/game/science.ts",
+    "src/sim/game.ts",
+    "src/game/codex.ts",
+    "src/globe/main.ts"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "action": "Sääntö, tekstit ja testit",
+      "verify": "Viisi siementä oppii Ruudin"
+    }
+  ],
+  "status": "approved",
+  "approved": {
+    "by": "Sami",
+    "date": "2026-12-22"
+  }
+}
