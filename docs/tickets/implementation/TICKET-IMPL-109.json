@@ -1,0 +1,17 @@
+{
+  "id": "TICKET-IMPL-109",
+  "story": "STORY-130",
+  "plan": "PLAN-109",
+  "implemented_by_model": "Opus 5.6 (Enki)",
+  "status": "review",
+  "change_summary": "warTax ja scholars (advisors.ts), käyttö valtion neuvonantajan päivässä, ja tiedekortti kertoo oppineiden tieteen ja hinnan.",
+  "impact_analysis": {
+    "affected_callers": [
+      "Vain Kenraalin valtakunta"
+    ],
+    "risk": "Pieni: Kenraalin kulta hupenee hitaammin karttuvaksi"
+  },
+  "notes": "Kultaiset tilat kirjoitettiin selaimessa uudelleen (sanottu ääneen).",
+  "commit": "86dfd79",
+  "progress": 100
+}
