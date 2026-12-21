@@ -1983,11 +1983,11 @@ function scienceView(): TreeView {
   const page = codexPage(`advance/${sel}`, knownKind)!;
   const days = state === 'target' && perDay > 0 ? Math.max(1, Math.ceil((r.cost - r.bulbs) / perDay)) : null;
   const missing = ADVANCES[sel].needs.filter(n => !r.known.has(n)).map(n => ADVANCES[n].name);
-  const kinds = ADVANCES[sel].from && !ADVANCES[sel].from!.some(k => r.kinds.has(k)) ? ADVANCES[sel].from!.map(k => studyName(k, knownKind(k))) : [];
+  const kinds = ADVANCES[sel].from && !r.taught(sel) && !ADVANCES[sel].from!.some(k => r.kinds.has(k)) ? ADVANCES[sel].from!.map(k => studyName(k, knownKind(k))) : [];
   const status = state === 'known' ? 'Tunnettu'
     : state === 'target' ? `Tutkitaan ${Math.min(r.bulbs, r.cost)} / ${r.cost}${days ? ` · valmis ${days} pv` : ''}`
     : state === 'open' ? `Voi tutkia · ${r.costOf(sel)} tiedettä`
-    : `Vaatii ensin: ${[...missing, ...(kinds.length ? [`resurssin ${kinds.join(' tai ')}`] : [])].join(', ')}`;
+    : `Vaatii ensin: ${[...missing, ...(kinds.length ? [`resurssin ${kinds.join(' tai ')} tai kilpailijan, joka tuntee keksinnön`] : [])].join(', ')}`;
   return {
     rates: `Tiedettä +${perDay}/pv · tunnetaan ${r.known.size} / ${ADVANCE_LIST.length}`,
     nodes: TREE_LAYOUT.map(n => ({

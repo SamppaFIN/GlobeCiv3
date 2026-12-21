@@ -2796,6 +2796,9 @@ const START_GOLD = 50;
 /** Half the trade is gold at the start (own; Freeciv's player default is all science). */
 const START_TAX = 50;
 
+/** An advance from a resource opens to the player also when a rival knows it (STORY-129). */
+const taughtBy = (s: GameState) => (a: Advance) => s.rivals.some(r => r.research.known.has(a));
+
 /** The kinds on every mapped tile, when a game starts or goes on. */
 export function rescanKinds() {
   foundKinds.clear();
@@ -2823,6 +2826,7 @@ export function startGame<U extends object>(startCity: number, saved: SaveData |
   for (let c = state * 49; c < state * 49 + 49; c++) stateTiles.push(...cityTiles(regions, c));
   const base: GameState = { units, province: provinceTiles, state: stateTiles, progress: startProgress(!classic), targetProvince: -1, bonuses: new Map(), found: 0, cities: [], offers: [], offered: [], lastOfferDay: -Infinity, pendingSite: null, improvements: new Improvements(), raids: new Raids(), war: new War(), rivals: RIVALS.slice(0, rivalStartStates.length).map((_, k) => new Rival(k)), raidAlert: false, gold: START_GOLD, research: classic ? new Research() : new Research({ known: [], target: null, bulbs: 0, kinds: [] }), tax: START_TAX, lux: 0, gov: 'despotism', anarchyUntil: -1, ties: RIVALS.slice(0, rivalStartStates.length).map(() => newTies()), townAdvisor: 'none', townLog: [], cityAdvisor: 'none', advisorLog: [], provinceAdvisor: 'none', provinceLog: [], stateAdvisor: 'none', stateLog: [], calmDays: 0, planetAdvisor: 'none', planetLog: [], targetState: -1, firsts: new Set(), commands: new CommandLog(), treaty: null, learned: [], proposal: null, over: false };
   const s: GameState & U = Object.assign(ui, base);
+  s.research.taught = taughtBy(s);
   play = s;
   rescanKinds();
   if (!saved) {
@@ -2859,6 +2863,7 @@ export function startGame<U extends object>(startCity: number, saved: SaveData |
     proposal: saved.cities.some(c => c.tile === saved.proposal) && saved.cityAdvisor !== 'none' ? saved.proposal! : null,
     learned: [...new Set(saved.learned ?? [])].filter(a => saved.research.known.includes(a)),
   });
+  s.research.taught = taughtBy(s);
   clock.day = saved.day;
   for (const c of s.cities) placeAll(c, ground);
   rescanKinds();

@@ -21,14 +21,14 @@
       "units": 14
     },
     "200": {
-      "sha256": "2924c89300cda119817823ee46704620ac85c500561affe139279d9bbd895264",
-      "play": "9dd8277cbc2651732fc1e70645e2660e1321ec951b10f9c4415d87f7d92f79e8",
-      "sim": "44b899266c698d426a45294a1bed0a1533aaf3373a761ba7cd858b65a97d3be4",
+      "sha256": "4fbf2d2d22bdad4a85473ea1d8a22e399a880b2d6c5023629ba97290ba773dd2",
+      "play": "a6e8fadc61e5bca37895378df5c5fe8e48ba966cbd664e2138765e7ad2292bbd",
+      "sim": "eed3563dcdd5b43a69689757a974170cfcbf1f2f7ea7b8aafe2acd37c3b7160b",
       "day": 200,
       "cities": 7,
       "open": 1,
-      "gold": 6887,
-      "units": 21
+      "gold": 7391,
+      "units": 18
     }
   },
   "build": {
@@ -53,13 +53,13 @@
       "units": 9
     },
     "200": {
-      "sha256": "d1d0e805be1b0b00df39657e480b065d15022606f5328fcee183f0906e28a01c",
-      "play": "ae4ed7d25c4f38e477478a3617fc446de6ceaf400a2345cc410b9f45a959aa38",
-      "sim": "ada69506387c6d1b8945df77dad252cee4388beb34d8276677c675bedd023c6b",
+      "sha256": "853e72f2d4bf90e0ccc2204b999de41da91f96e04dbfba0d1b8e3f9299918d38",
+      "play": "212da0700f77eb9f6398ef78866a1301f7ca827f31c81fda0ff62785b68e5777",
+      "sim": "a87a6c772d0901a66f2ac0cf796a6bf19763ccf3ace21ffc25e686b5ee2a61e0",
       "day": 200,
       "cities": 7,
       "open": 2,
-      "gold": 6568,
+      "gold": 6282,
       "units": 27
     }
   },
@@ -85,13 +85,13 @@
       "units": 4
     },
     "200": {
-      "sha256": "500d27fb7b45ccdb3074d794868fec90ff5843c3a1dd62647a0cd1899396c612",
-      "play": "819dd414575c42f1528acb24f187c32e7041dceec908fb82933ad131741565df",
-      "sim": "ef8d0f48bb173b7a7b4ca466b0d6f233fd2752f0e0bc4ce058c49a60a4b2fa67",
+      "sha256": "fc2c498b84ec4f012579c7fc1a4885c09040c70a3d2a4a231b6c8e55aa016620",
+      "play": "48203a32738c115d3fa2b2262e7e1c71190089b08c24f857c70b790a27be8ec0",
+      "sim": "8e36fbf5a681824c6d506b8a106da1fd31a3d0dbe6c4cc41988b9228fe7ff656",
       "day": 200,
       "cities": 6,
       "open": 2,
-      "gold": 2997,
+      "gold": 2967,
       "units": 14
     }
   }

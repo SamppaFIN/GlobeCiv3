@@ -17,7 +17,8 @@
  * kind of special resource found on the map is a study of STUDY_COST bulbs; until it is
  * studied the kind shows as unknown and yields nothing. Five advances need a kind studied:
  * Horseback Riding and The Wheel horses, Iron Working coal, Currency gold or gems, Map
- * Making fish. The old start (?classic) and saves from before know every kind.
+ * Making fish. They open too once a rival knows them (STORY-129, Sami 2026-12-22: else a land
+ * without horses, coal, gold or gems never reached Gunpowder). The old start (?classic) and saves from before know every kind.
  */
 import type { Build } from './cities';
 import { RESOURCES, TERRAINS, TERRAIN_RULES, type ResourceKind } from './terrainTypes';
@@ -169,6 +170,8 @@ export class Research {
   /** What is researched, or null until the player chooses. */
   target: Study | null = null;
   bulbs = 0;
+  /** Whether others could teach an advance: a rival of the player's knows it (STORY-129). Set by the game, not saved. */
+  taught: (a: Advance) => boolean = () => false;
 
   /** Without kinds (the old start, a save from before STORY-072) every kind is known. */
   constructor(saved?: { known: Advance[]; target: Study | null; bulbs: number; kinds?: ResourceKind[] }) {
@@ -185,12 +188,13 @@ export class Research {
 
   /**
    * What can be researched now: the kinds found on the map and not yet known, then the
-   * advances not known whose needs are known and, if they come from a resource, one of its kinds.
+   * advances not known whose needs are known and, if they come from a resource, one of its kinds
+   * or a rival that knows the advance (STORY-129).
    */
   available(found: Iterable<ResourceKind> = []): Study[] {
     const kinds = RESOURCE_KINDS.filter(k => !this.kinds.has(k) && new Set(found).has(k));
     return [...kinds, ...ADVANCE_LIST.filter(a => !this.known.has(a) && ADVANCES[a].needs.every(n => this.known.has(n))
-      && (ADVANCES[a].from?.some(k => this.kinds.has(k)) ?? true))];
+      && (ADVANCES[a].from === undefined || ADVANCES[a].from.some(k => this.kinds.has(k)) || this.taught(a)))];
   }
 
   /** Bulbs a study costs: a kind STUDY_COST, an advance by the advances known. */

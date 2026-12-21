@@ -104,6 +104,19 @@ describe('science (STORY-040, Freeciv civ1)', () => {
     expect(UPKEEP.observatory).toBe(0);
   });
 
+  it('an advance from a resource opens also when a rival knows it, but not without the advances it needs (STORY-129)', () => {
+    const r = new Research({ known: [], target: null, bulbs: 0, kinds: [] });
+    expect(r.available()).not.toContain('wheel');
+    const rival = new Set<string>(['wheel', 'iron']);
+    r.taught = a => rival.has(a);
+    expect(r.available()).toContain('wheel');
+    expect(r.available()).not.toContain('horseback');
+    expect(r.available()).not.toContain('iron');
+    r.known.add('bronze');
+    expect(r.available()).toContain('iron');
+    expect('taught' in r.save()).toBe(false);
+  });
+
   it('library, university and Observatory, and market and bank, add their bonuses up (STORY-124, Freeciv civ1)', () => {
     const y = { food: 0, shield: 0, trade: 100 };
     const science = (...b: Building[]) => { const c = foundCity([], START); c.buildings.push(...b); return cityScience(c, y, 0); };

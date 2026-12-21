@@ -91,4 +91,11 @@ describe('a long game reaches the middle ages (STORY-124)', () => {
     // The save of so late a game is whole
     expect(validateSave(saved(), limits)).not.toBeNull();
   }, 300_000);
+
+  it('a land without horses reaches it too, as a rival knows The Wheel (seed 42, STORY-129)', () => {
+    const run = Run.play(42, ROAM);
+    expect(run.until(500), String(run.error)).toBe(true);
+    expect(run.state.research.kinds.has('horses')).toBe(false);
+    expect(run.state.research.known.has('gunpowder')).toBe(true);
+  }, 300_000);
 });

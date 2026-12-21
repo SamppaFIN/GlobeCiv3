@@ -262,7 +262,7 @@ function advancePage(a: Advance, known: KnownKind): Page {
   const facts: Page['facts'] = [
     { label: 'Vaatii', value: ADVANCES[a].needs.length ? list(ADVANCES[a].needs.map(n => advanceRef(n))) : ['ei aiempia keksintöjä'] },
   ];
-  if (ADVANCES[a].from) facts.push({ label: 'Resurssista', value: list(ADVANCES[a].from!.map(k => resourceRef(k, known(k)))) });
+  if (ADVANCES[a].from) facts.push({ label: 'Resurssista', value: [...list(ADVANCES[a].from!.map(k => resourceRef(k, known(k)))), ', tai kun jokin kilpailija tuntee keksinnön'] });
   facts.push(...advanceEffects(a));
   if (rewardOf.length) facts.push({ label: 'Saadaan myös', value: list(rewardOf.map(b => buildRef(b))) });
   facts.push({ label: 'Hinta', value: ['10 × (tunnetut keksinnöt + 1) tiedettä'] });
