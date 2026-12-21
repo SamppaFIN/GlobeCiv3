@@ -36,6 +36,11 @@ test('the science tree: its own button, every advance by what it needs, and each
   // Each node has its picture
   await expect(tree.locator('.science-node svg.advance-art')).toHaveCount(31);
 
+  // The tree stands beside the detail, not over it, however many columns it has (STORY-124)
+  const beside = (await tree.locator('.science-detail').boundingBox())!;
+  expect(beside.width).toBeGreaterThanOrEqual(260);
+  expect((await tree.locator('.science-scroll').boundingBox())!.x).toBeGreaterThanOrEqual(beside.x + beside.width);
+
   // The first advance open to study is on show: its picture, what it is, what it does and a saying
   const detail = tree.locator('.science-detail');
   await expect(detail.locator('.science-name')).toHaveText('Aakkoset');

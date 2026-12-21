@@ -384,7 +384,7 @@ button.rich-link:focus-visible { outline: 2px solid var(--c-accent-light); outli
 .codex-facts dd { margin: 0; }
 
 /* The science tree (STORY-109): the advance on show above the tree; side by side when wide */
-.city-card.science-card { z-index: 1; max-width: 760px; max-height: 86dvh; }
+.city-card.science-card { z-index: 1; max-width: 1040px; max-height: 86dvh; }
 .science-card #science-title:focus { outline: none; }
 .science-rates { font-size: 13px; color: var(--c-muted); }
 .science-body { display: flex; flex-direction: column; gap: 16px; }
@@ -427,7 +427,9 @@ button.rich-link:focus-visible { outline: 2px solid var(--c-accent-light); outli
 .science-node[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--c-accent-light); }
 .science-node:focus-visible { outline: 2px solid var(--c-accent-light); outline-offset: 2px; }
 @media (min-width: 760px) {
-  .science-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+  /* The detail keeps its width, and a tree wider than what is left scrolls in its box (STORY-124: six columns) */
+  .science-body { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, auto); align-items: start; }
+  .science-scroll { min-width: 0; }
   .science-detail { position: sticky; top: 0; }
 }
 @media (prefers-reduced-motion: no-preference) { .science-node-bar { transition: width 0.3s ease; } }
