@@ -11,7 +11,7 @@
 import { SPEEDS, type Speed } from './clock';
 import { ATTACKERS, type Losses, type WarSave } from './war';
 import { RIVALS, type RivalSave, type RivalUnit } from './rivals';
-import { RESOURCE_BUILDING_LIST, type City, type Build, type Building, type Focus } from './cities';
+import { DEFENDERS, RESOURCE_BUILDING_LIST, type City, type Build, type Building, type Focus } from './cities';
 import { CHAIN_BUILDINGS, GOODS, type ChainState } from './chains';
 import { HISTORY_KINDS, HISTORY_MAX, type HistoryEvent } from './history';
 import type { Discovery, Yield } from './discoveries';
@@ -124,13 +124,13 @@ export interface SaveData {
 /** Ranges the save is checked against. */
 export interface SaveLimits { tiles: number; cityAreas: number }
 
-export const UNIT_KINDS: readonly UnitKind[] = ['scout', 'settler', 'worker', 'warrior', 'phalanx', 'caravan', ...ATTACKERS];
+export const UNIT_KINDS: readonly UnitKind[] = ['scout', 'settler', 'worker', ...DEFENDERS, 'caravan', ...ATTACKERS];
 const MODES: readonly Mode[] = ['explore', 'gather', 'defend'];
 const TASKS: readonly SettlerTask[] = ['found', 'improve'];
 const PLANS: readonly AreaPlan[] = ['explore', 'settle', 'skip'];
 const LINES: readonly StateLine[] = ['expand', 'research', 'defend'];
-export const BUILDINGS: readonly Building[] = ['granary', 'walls', 'market', 'library', 'temple', 'aqueduct', 'colosseum', 'colossus', 'gardens', 'greatwall', 'fishery', 'sawmill', 'quarry', 'field', 'lumberjack', 'mill', 'bakery', ...RESOURCE_BUILDING_LIST, 'oracle', 'greatlibrary', 'observatory'];
-export const BUILDS: readonly Build[] = ['warrior', 'phalanx', 'settler', 'scout', 'worker', 'caravan', ...ATTACKERS, ...BUILDINGS, 'coinage'];
+export const BUILDINGS: readonly Building[] = ['granary', 'walls', 'market', 'library', 'temple', 'aqueduct', 'colosseum', 'colossus', 'gardens', 'greatwall', 'fishery', 'sawmill', 'quarry', 'field', 'lumberjack', 'mill', 'bakery', ...RESOURCE_BUILDING_LIST, 'oracle', 'greatlibrary', 'observatory', 'cathedral', 'university', 'bank', 'chapel', 'bach', 'theatre'];
+export const BUILDS: readonly Build[] = [...DEFENDERS, 'settler', 'scout', 'worker', 'caravan', ...ATTACKERS, ...BUILDINGS, 'coinage'];
 const FOCUSES: readonly Focus[] = ['food', 'balanced', 'production'];
 const RIVAL_UNITS: readonly RivalUnit['kind'][] = ['settler', 'warrior', ...ATTACKERS];
 /** Freeciv GAME_DEFAULT_GOLD (common/game.h). */

@@ -148,6 +148,56 @@ const ART: Record<Advance, string> = {
     <path d="M28 33 H36" stroke="${DARK}" stroke-width="1.4" stroke-linecap="round"/>
     <rect x="30" y="24" width="4" height="7" rx="0.6" fill="${PARCH}" stroke="${INK}" stroke-width="0.6"/>
     <path d="M14 50 H50 V53 H14 Z" fill="${STONE}" stroke="${INK}" stroke-width="0.8"/>`,
+  // A treadwheel crane lifting a stone (STORY-124)
+  engineering: `<path d="M14 52 H50" stroke="${INK}" stroke-width="1.4"/>
+    <path d="M22 52 L28 14 L34 52 M25 34 H31" stroke="${WOOD}" stroke-width="3" fill="none" stroke-linejoin="round"/>
+    <path d="M20 22 L50 12" stroke="${WOOD}" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="28" cy="42" r="8" fill="none" stroke="${BRONZE}" stroke-width="2.4"/><path d="M28 34 V50 M20 42 H36 M22.4 36.4 L33.6 47.6 M22.4 47.6 L33.6 36.4" stroke="${BRONZE}" stroke-width="1"/>
+    <path d="M48 13 V34" stroke="${INK}" stroke-width="1.1"/><path d="M42 36 H54 V45 H42 Z M42 36 L48 32 L54 36" fill="${STONE}" stroke="${INK}" stroke-width="0.9" stroke-linejoin="round"/>`,
+  // A keep on its mound with a banner
+  feudalism: `<path d="M8 52 Q32 34 56 52 Z" fill="${GRASS}" stroke="${INK}" stroke-width="1"/>
+    <path d="M20 44 V22 H24 V26 H28 V22 H36 V26 H40 V22 H44 V44 Z" fill="${STONE}" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M28 44 V37 Q32 32 36 37 V44 Z" fill="${DARK}"/><path d="M25 30 V34 M39 30 V34" stroke="${DARK}" stroke-width="1.6"/>
+    <path d="M32 22 V9" stroke="${WOOD}" stroke-width="1.6"/><path d="M32 9 L45 12 L32 16 Z" fill="${ACCENT}" stroke="${INK}" stroke-width="0.7"/>`,
+  // A rose window over a row of candles
+  religion: `<circle cx="32" cy="27" r="16" fill="${SEA}" stroke="${STONE}" stroke-width="3"/><circle cx="32" cy="27" r="17.6" fill="none" stroke="${INK}" stroke-width="0.8"/>
+    <path d="M32 11 V43 M16 27 H48 M20.7 15.7 L43.3 38.3 M20.7 38.3 L43.3 15.7" stroke="${STONE}" stroke-width="1.8"/>
+    <circle cx="32" cy="27" r="5" fill="${GOLD}" stroke="${INK}" stroke-width="0.8"/>
+    <g fill="#b0532c"><circle cx="32" cy="16.6" r="2"/><circle cx="32" cy="37.4" r="2"/><circle cx="21.6" cy="27" r="2"/><circle cx="42.4" cy="27" r="2"/></g>
+    <path d="M20 56 V50 M32 56 V49 M44 56 V50" stroke="${PARCH}" stroke-width="3"/><path d="M20 49 V46.6 M32 48 V45.6 M44 49 V46.6" stroke="${FIRE}" stroke-width="2" stroke-linecap="round"/>`,
+  // A lectern with an open book and a doctor's cap
+  academia: `<path d="M30 34 H34 V52 H30 Z M22 52 H42 V55 H22 Z" fill="${WOOD}" stroke="${INK}" stroke-width="0.8"/>
+    <path d="M12 30 Q22 26 32 31 Q42 26 52 30 L50 38 Q41 34 32 39 Q23 34 14 38 Z" fill="${PARCH}" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M32 31 V39 M18 32 Q24 31 29 33.4 M35 33.4 Q40 31 46 32" stroke="${DARK}" stroke-width="0.9" fill="none"/>
+    <path d="M32 8 L50 15 L32 22 L14 15 Z" fill="${ACCENT}" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/><path d="M47 16 V24" stroke="${GOLD}" stroke-width="1.4"/><circle cx="47" cy="25" r="1.6" fill="${GOLD}"/>`,
+  // A strongbox with coins and a pair of scales
+  banking: `<path d="M14 36 H50 V52 H14 Z" fill="${WOOD}" stroke="${INK}" stroke-width="1.1"/><path d="M14 41 H50 M22 36 V52 M42 36 V52" stroke="${IRON}" stroke-width="1.8"/>
+    <rect x="29" y="41" width="6" height="6" rx="1" fill="${GOLD}" stroke="${DARK}" stroke-width="0.8"/>
+    <path d="M32 10 V30 M18 14 H46" stroke="${BRONZE}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M18 14 L13 25 H23 Z M46 14 L41 25 H51 Z" fill="none" stroke="${INK}" stroke-width="0.9"/>
+    <path d="M12 25 H24 Q18 31 12 25 Z M40 25 H52 Q46 31 40 25 Z" fill="${GOLD}" stroke="${INK}" stroke-width="0.8"/>`,
+  // A mortar with herbs and a flask
+  medicine: `<path d="M12 34 H38 L34 50 H16 Z" fill="${STONE}" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/><path d="M14 50 H36 V54 H14 Z" fill="${STONE}" stroke="${INK}" stroke-width="0.8"/>
+    <path d="M26 34 L38 16" stroke="${WOOD}" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M18 34 Q12 24 18 16 Q24 24 20 34 M24 34 Q22 24 28 20" fill="${GRASS}" stroke="${INK}" stroke-width="0.8"/>
+    <path d="M46 24 H52 V32 L57 48 Q57 53 49 53 Q41 53 41 48 L46 32 Z" fill="${PARCH}" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/><path d="M43 43 H55 L57 48 Q57 53 49 53 Q41 53 41 48 Z" fill="${CLAY}"/>`,
+  // A knight's helm with a plume
+  chivalry: `<path d="M34 14 Q50 4 56 18 Q48 14 40 22 Z" fill="#b0532c" stroke="${INK}" stroke-width="0.8"/>
+    <path d="M18 50 V28 Q18 13 32 13 Q46 13 46 28 V50 Q32 57 18 50 Z" fill="${IRON}" stroke="${INK}" stroke-width="1.2"/>
+    <path d="M18 29 H46" stroke="${DARK}" stroke-width="3.4"/><path d="M32 13 V54" stroke="${INK}" stroke-width="1.2"/>
+    <path d="M23 38 V46 M27 38 V47 M37 38 V47 M41 38 V46" stroke="${DARK}" stroke-width="1.4" stroke-linecap="round"/>`,
+  // A sketch of a winged machine on a sheet
+  invention: `<path d="M12 12 H52 V52 H12 Z" fill="${PARCH}" stroke="${INK}" stroke-width="1.1"/>
+    <path d="M32 24 Q20 16 16 28 Q24 25 32 32 Q40 25 48 28 Q44 16 32 24 Z" fill="none" stroke="${CLAY}" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M32 22 V40 M27 40 H37 M22 22 L26 28 M42 22 L38 28" stroke="${CLAY}" stroke-width="1.2" stroke-linecap="round"/>
+    <circle cx="22" cy="42" r="4" fill="none" stroke="${DARK}" stroke-width="0.9"/><path d="M22 38 V46 M18 42 H26" stroke="${DARK}" stroke-width="0.7"/>
+    <path d="M32 46 H48 M36 49 H46 M42 36 H48" stroke="${DARK}" stroke-width="0.8"/>`,
+  // A keg of powder with a burning fuse
+  gunpowder: `<path d="M18 28 Q32 22 46 28 Q50 40 46 52 Q32 57 18 52 Q14 40 18 28 Z" fill="${WOOD}" stroke="${INK}" stroke-width="1.1"/>
+    <path d="M16.6 34 Q32 29 47.4 34 M16.6 46 Q32 51 47.4 46" stroke="${IRON}" stroke-width="2" fill="none"/>
+    <ellipse cx="32" cy="28" rx="14" ry="4" fill="${DARK}" stroke="${INK}" stroke-width="0.9"/>
+    <path d="M32 28 Q30 18 38 17 Q44 16 45 12" stroke="${SAND}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path d="M45 4 L46.6 9 L52 8.4 L48 12 L51 17 L45.6 14.4 L41 17.4 L42.6 12 L38.6 8.6 L44 9 Z" fill="${FIRE}" stroke="${GOLD}" stroke-width="0.7"/>`,
 };
 
 /** The advance's picture as an SVG of `size` pixels: its object on the round plate. */

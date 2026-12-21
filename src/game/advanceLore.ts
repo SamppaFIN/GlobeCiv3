@@ -40,6 +40,25 @@
  *  - Cicero, De re publica 1.39 (1.25.39), from the Latin (STORY-125): the commonwealth is the
  *    people's affair; a people is not any gathering of humans assembled in any way, but a
  *    gathering of many joined by agreement on right and by sharing in advantage (Scipio speaks)
+ * STORY-124 (each checked in its source 2026-12-21):
+ *  - Archimedes in Pappus, Collection VIII (Hultsch 1878, p. 1060), from the Greek: give me where
+ *    I may stand, and I move the earth
+ *  - Fulbert of Chartres, letter to William of Aquitaine, 1020 (Cheyney, University of
+ *    Pennsylvania Translations): he who swears fealty should always have six things in memory,
+ *    harmless, safe, honorable, useful, easy, practicable
+ *  - Augustine, Confessions 1.1 (Pusey 1838): our heart is restless, until it repose in Thee
+ *  - Chaucer, The Canterbury Tales, General Prologue 308 (Skeat 1900), of the Clerk of Oxford:
+ *    and gladly wolde he lerne, and gladly teche
+ *  - Benjamin Franklin, Advice to a Young Tradesman (1748): money can beget money, and its
+ *    offspring can beget more
+ *  - Hippocrates, Aphorisms 1.1 (Adams 1849): life is short, and art long; the crisis fleeting;
+ *    experience perilous, and decision difficult
+ *  - Malory, Le Morte d'Arthur III.15 (Caxton 1485): never to do outrageousity nor murder, always
+ *    to flee treason, and to give mercy unto him that asketh mercy
+ *  - Francis Bacon, Novum Organum I.129 (Wood 1831), of printing, gunpowder and the compass:
+ *    these three have changed the appearance and state of the whole world
+ *  - Cervantes, Don Quixote I.38 (Ormsby 1885): happy the blest ages that knew not the dread fury
+ *    of those devilish engines of artillery
  */
 import type { Advance } from './science';
 
@@ -138,5 +157,41 @@ export const ADVANCE_LORE: Record<Advance, Lore> = {
   republic: {
     what: 'Kansa valitsee keskuudestaan johtajat, joiden on pysyttävä suosiossa. Vapaat kansalaiset käyvät kauppaa kaikkialla, mutta sota kaukana kotoa ei ole heidän mieleensä.',
     quote: { text: 'Valtio on siis kansan asia. Kansa ei kuitenkaan ole mikä tahansa ihmisjoukko, joka on koottu miten tahansa, vaan suuri joukko, jonka yhdistää yhteinen käsitys oikeudesta ja yhteinen etu.', who: 'Cicero', where: 'Valtiosta (De re publica) 1.39' },
+  },
+  engineering: {
+    what: 'Vipu, väkipyörä ja ratas moninkertaistavat voiman. Nostokurjet ja vesirattaat tekevät työn, johon ennen tarvittiin satoja ihmisiä.',
+    quote: { text: 'Anna minulle paikka, jossa seistä, niin minä liikutan maata.', who: 'Arkhimedes', where: 'Pappos, Kokoelma VIII' },
+  },
+  feudalism: {
+    what: 'Herra antaa maata, ja vasalli vannoo uskollisuutta ja lähtee sotaan. Valta jakautuu linnoille, ja valat pitävät sen koossa.',
+    quote: { text: 'Joka vannoo herralleen uskollisuutta, muistakoon aina nämä kuusi asiaa: vahingoton, turvallinen, kunniallinen, hyödyllinen, helppo ja mahdollinen.', who: 'Fulbert Chartreslainen', where: 'kirje Akvitanian herttualle 1020' },
+  },
+  religion: {
+    what: 'Yhteinen usko, pyhät kirjoitukset ja papisto yhdistävät ihmisiä yli kaupunkien ja kielten. Katedraaleja rakennetaan sukupolvien ajan.',
+    quote: { text: 'Sydämemme on levoton, kunnes se löytää levon sinussa.', who: 'Augustinus', where: 'Tunnustukset 1.1' },
+  },
+  academia: {
+    what: 'Opettajat ja opiskelijat järjestäytyvät omaksi yhteisökseen, jolla on luennot, väittelyt ja oppiarvot. Tieto tarkistetaan yhdessä.',
+    quote: { text: 'Mielellään hän oppi, ja mielellään hän opetti.', who: 'Geoffrey Chaucer', where: 'Canterburyn tarinat, yleinen johdanto 308' },
+  },
+  banking: {
+    what: 'Talletukset, lainat ja vekselit. Raha liikkuu paperilla kaupungista toiseen, ja yhden säästö rahoittaa toisen hankkeen.',
+    quote: { text: 'Raha voi siittää rahaa, ja sen jälkeläiset voivat siittää lisää.', who: 'Benjamin Franklin', where: 'Neuvoja nuorelle kauppiaalle, 1748' },
+  },
+  medicine: {
+    what: 'Taudin kulku kirjataan ja hoitoa verrataan aiempiin tapauksiin. Parantaja oppii koulussa ja sairaan vuoteen vierellä.',
+    quote: { text: 'Elämä on lyhyt ja taito pitkä, hetki on ohikiitävä, kokemus vaarallinen ja ratkaisu vaikea.', who: 'Hippokrates', where: 'Aforismit 1.1' },
+  },
+  chivalry: {
+    what: 'Raskaasti panssaroitu ratsumies taistelee kunniasäännön mukaan. Ritariksi kasvetaan hovipojasta asti ja vannotaan vala.',
+    quote: { text: 'Älköön tehkö väkivaltaa eikä murhaa, karttakoon aina petosta ja antakoon armon sille, joka armoa pyytää.', who: 'Thomas Malory', where: 'Arthurin kuolema III.15, ritarien vala' },
+  },
+  invention: {
+    what: 'Keksimisestä tulee oma työnsä: luonnoksia, pienoismalleja ja kokeita. Yksi oivallus avaa tien seuraavalle.',
+    quote: { text: 'Nämä kolme ovat muuttaneet koko maailman ulkonäön ja tilan.', who: 'Francis Bacon', where: 'Novum Organum I.129, kirjapainosta, ruudista ja kompassista' },
+  },
+  gunpowder: {
+    what: 'Salpietari, rikki ja hiili palavat yhdessä niin nopeasti, että luoti lentää. Muurit ja panssarit menettävät varmuutensa, ja sodankäynti muuttuu.',
+    quote: { text: 'Onnelliset olivat ne siunatut ajat, jotka eivät tunteneet noiden pirullisten tykistön koneiden kauheaa raivoa.', who: 'Miguel de Cervantes', where: 'Don Quijote I.38' },
   },
 };

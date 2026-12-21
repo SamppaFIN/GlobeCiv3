@@ -14,11 +14,11 @@
 import { ADVISOR_LEVEL_NAMES, CITY_ADVISORS, PLANET_ADVISORS, PROVINCE_ADVISORS, STATE_ADVISORS, TOWN_ADVISORS, type AdvisorLevel } from './advisors';
 import { describeBonus } from './bonuses';
 import { CHAIN_BUILDINGS, CHAIN_RULES, GOOD_NAMES, GOODS, MEAL_FOOD, isChainBuilding, type ChainBuilding, type Good } from './chains';
-import { BUILDINGS, BUILDS, isBuilding, isResourceBuilding, isSoldier, isWonder, RESOURCE_BUILDING_LIST, RESOURCE_BUILDINGS, TERRAIN_BUILDINGS, UPKEEP, type Build, type Building, type ResourceBuilding, type TerrainBuilding } from './cities';
+import { BUILDING_NEEDS, BUILDINGS, BUILDS, DEFENDERS, isBuilding, isResourceBuilding, isSoldier, isWonder, RESOURCE_BUILDING_LIST, RESOURCE_BUILDINGS, TERRAIN_BUILDINGS, UPKEEP, type Build, type Building, type ResourceBuilding, type TerrainBuilding } from './cities';
 import { ALL_PERSONS, ERA_NAMES, ERAS, ROLES, type Era, type Person } from './persons';
 import { ADVANCE_ERA, ERA_KEYS, eraOpenedBy } from './eras';
 import { defenseOf } from './raids';
-import { ADVANCE_LIST, ADVANCES, KIND_TERRAIN, NEEDS, opensFrom, RESOURCE_KINDS, STUDY_COST, studyName, type Advance } from './science';
+import { ADVANCE_LIST, ADVANCES, KIND_TERRAIN, NEEDS, opensFrom, REPLACED_BY, RESOURCE_KINDS, STUDY_COST, studyName, type Advance } from './science';
 import { RESOURCES, TERRAIN_RULES, type ResourceKind } from './terrainTypes';
 import { SIGHT } from './units';
 import { ATTACK, ATTACKERS, isAttacker } from './war';
@@ -57,6 +57,15 @@ export const BUILD_PURPOSE: Record<Build, string> = {
   oracle: 'Ihme: jokaisen kaupungin temppeli rauhoittaa neljä asukasta, kun ilman ihmettä Mystiikka antaa kaksi',
   greatlibrary: 'Ihme: saat keksinnön, jonka kaksi kilpailijaa jo tuntee',
   observatory: 'Ihme: kaupungin tiede +100 %, ja kirjaston kanssa yhteensä +200 %',
+  // The middle ages (STORY-124)
+  musketeer: 'Puolustaa kaupunkia, kolme kertaa soturia vahvempi',
+  knight: 'Hyökkäys 4: Kenraali vie sen sotaretkelle, sotavaunujen tilalla',
+  cathedral: 'Rauhoittaa neljä tyytymätöntä asukasta',
+  university: 'Tieteeseen 50 % lisää kirjaston lisäksi, ja tähtitornin kanssa vielä 50 %',
+  bank: 'Kultaan ja ylellisyyteen 50 % lisää torin lisäksi',
+  chapel: 'Ihme: jokainen katedraali rauhoittaa kolme asukasta lisää',
+  bach: 'Ihme: kaksi tyytymätöntä asukasta rauhoittuu joka kaupungissa',
+  theatre: 'Ihme: kaupungissa ei ole tyytymättömiä asukkaita',
   caravan: 'Vie 50 tuotantoa kaupunkiin, joka rakentaa ihmettä',
   ...(Object.fromEntries(RESOURCE_BUILDING_LIST.map(b => [b, resourcePurpose(b)])) as Record<ResourceBuilding, string>),
   granary: 'Säilyttää puolet ruoasta, kun kaupunki kasvaa; alhaalla +1 ruoka päivässä', walls: 'Soturit kolminkertaisesti vahvempia rosvoja vastaan', market: 'Kaupasta 50 % enemmän kultaa; alhaalla +1 kauppa päivässä',
@@ -89,7 +98,7 @@ export type KnownKind = (k: ResourceKind) => boolean;
 const ALL_KNOWN: KnownKind = () => true;
 
 /** The unit kinds a city builds. */
-export const UNIT_KINDS: readonly Build[] = ['warrior', 'phalanx', 'scout', 'settler', 'worker', 'caravan', ...ATTACKERS];
+export const UNIT_KINDS: readonly Build[] = [...DEFENDERS, 'scout', 'settler', 'worker', 'caravan', ...ATTACKERS];
 
 const ROLE_NAMES: Record<AdvisorLevel, Record<string, { name: string; does: string }>> = { town: TOWN_ADVISORS, city: CITY_ADVISORS, province: PROVINCE_ADVISORS, state: STATE_ADVISORS, planet: PLANET_ADVISORS };
 
@@ -170,7 +179,7 @@ function buildingPage(b: Building, known: KnownKind): Page {
   if (BUILDS[b].cost) facts.push({ label: 'Hinta', value: [`${BUILDS[b].cost} tuotantoa`] });
   if (chain) facts.push({ label: BUILDS[b].cost ? 'Pääkaupungissa' : 'Hinta', value: materials(chain.planks, chain.stones) });
   if (UPKEEP[b]) facts.push({ label: 'Ylläpito', value: [`${UPKEEP[b]} ${UPKEEP[b] === 1 ? 'kulta' : 'kultaa'} päivässä`] });
-  if (NEEDS[b]) facts.push({ label: 'Vaatii', value: [advanceRef(NEEDS[b]!)] });
+  if (NEEDS[b]) facts.push({ label: 'Vaatii', value: [advanceRef(NEEDS[b]!), ...(BUILDING_NEEDS[b] ? [' ja ', buildRef(BUILDING_NEEDS[b]!)] : [])] });
   if (b in TERRAIN_BUILDINGS) facts.push({ label: 'Maasto', value: [TERRAIN_BUILDINGS[b as TerrainBuilding].map(t => TERRAIN_RULES[t].name.toLowerCase()).join(' tai ')] });
   if (isResourceBuilding(b)) {
     const r = RESOURCE_BUILDINGS[b];
@@ -188,12 +197,19 @@ function buildingPage(b: Building, known: KnownKind): Page {
   return { key: `building/${b}`, kicker: isWonder(b) ? 'Ihme' : 'Rakennus', title: BUILDS[b].name, text: [text], facts };
 }
 
+/** The units whose place a newer one takes (STORY-124). */
+const replacedBy = (u: Build) => (Object.keys(REPLACED_BY) as Build[]).filter(x => REPLACED_BY[x] === u);
+
 function unitPage(u: Build): Page {
   const facts: Page['facts'] = [{ label: 'Hinta', value: [`${BUILDS[u].cost} tuotantoa${BUILDS[u].pop ? ` ja ${BUILDS[u].pop} asukas` : ''}`] }];
   if (NEEDS[u]) facts.push({ label: 'Vaatii', value: [advanceRef(NEEDS[u]!)] });
   if (isAttacker(u)) facts.push({ label: 'Hyökkäys', value: [String(ATTACK[u])] });
-  if (u === 'warrior' || u === 'phalanx') facts.push({ label: 'Puolustus', value: [String(defenseOf(u))] });
+  if (isSoldier(u)) facts.push({ label: 'Puolustus', value: [String(defenseOf(u))] });
   if (u === 'scout') facts.push({ label: 'Näkee', value: [`${SIGHT} rengasta`] });
+  // STORY-124: the newer unit that takes its place, and those whose place it takes
+  if (REPLACED_BY[u]) facts.push({ label: 'Korvautuu', value: [buildRef(REPLACED_BY[u]!), ', jo rakennetut pysyvät'] });
+  const old = replacedBy(u);
+  if (old.length) facts.push({ label: 'Korvaa', value: list(old.map(x => buildRef(x))) });
   const rewardOf = RESOURCE_BUILDING_LIST.filter(b => RESOURCE_BUILDINGS[b].reward === u);
   if (rewardOf.length) facts.push({ label: 'Saadaan myös', value: list(rewardOf.map(b => buildRef(b))) });
   return { key: `unit/${u}`, kicker: 'Yksikkö', title: BUILDS[u].name, text: [BUILD_PURPOSE[u]], facts };
@@ -212,9 +228,12 @@ export function advanceEffects(a: Advance): Page['facts'] {
       BUILDS[b].cost ? `${BUILDS[b].cost} tuotantoa${BUILDS[b].pop ? ` ja ${BUILDS[b].pop} asukas` : ''}` : null,
       isBuilding(b) && UPKEEP[b] ? `ylläpito ${UPKEEP[b]} ${UPKEEP[b] === 1 ? 'kulta' : 'kultaa'} päivässä` : null,
       isSoldier(b) ? `puolustus ${defenseOf(b)}` : null,
+      BUILDING_NEEDS[b] ? `vaatii kaupunkiin: ${BUILDS[BUILDING_NEEDS[b]!].name.toLowerCase()}` : null,
       isWonder(b) ? 'kerran pelissä' : null,
     ].filter((x): x is string => x !== null);
     facts.push({ label: isWonder(b) ? 'Ihme' : isBuilding(b) ? 'Rakennus' : 'Yksikkö', value: [buildRef(b), `: ${BUILD_PURPOSE[b]}`, ...numbers.map(x => ` · ${x}`)] });
+    const old = replacedBy(b);
+    if (old.length) facts.push({ label: 'Korvaa', value: [...list(old.map(x => buildRef(x))), ': niitä ei voi enää rakentaa, ja jo rakennetut pysyvät'] });
   }
   if (a === 'mapmaking') facts.push({ label: 'Liike', value: ['Yksiköt kulkevat rannikkovesillä ruudun päivässä'] });
   if (a === 'monarchy') facts.push({ label: 'Hallitus', value: ['Vallankumous Monarkiaan: ruudut tuottavat täysin, ja yksiköt maksavat ylläpitoa alusta asti'] });

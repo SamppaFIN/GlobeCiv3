@@ -15,10 +15,10 @@
  * A saved log is not trusted (security rule 5): save.ts checks every entry.
  */
 import type { AdvisorLevel } from './advisors';
-import type { Build, Building, City, Focus } from './cities';
+import { buildLock, type Build, type Building, type City, type Focus } from './cities';
 import { chainOpen, CHAIN_ONLY, isChainBuilding, startSite } from './chains';
 import { move, spots, type Ground } from './placement';
-import { LUX_RATES, NEEDS, TAX_RATES, type LuxRate, type Research, type Study, type TaxRate } from './science';
+import { LUX_RATES, TAX_RATES, type LuxRate, type Research, type Study, type TaxRate } from './science';
 import type { RevolutionTarget } from './government';
 import type { ResourceKind } from './terrainTypes';
 import type { AreaPlan, Mode, SettlerTask, StateLine } from './units';
@@ -208,8 +208,7 @@ export function execute(cmd: Command, w: CommandWorld): boolean {
       return w.trade(cmd.rival, cmd.give, cmd.get);
     case 'build': {
       const c = w.cities.find(x => x.tile === cmd.city);
-      const need = NEEDS[cmd.build];
-      if (!c || (need && !w.research.known.has(need))) return false;
+      if (!c || buildLock(c, cmd.build, w.research.known, w.cities)) return false;
       // A chain building is built of planks and stone on a site that has a tile (STORY-088)
       if (c.chain && isChainBuilding(cmd.build)) return chainOpen(c.chain, c.buildings, cmd.build) && spots(c, cmd.build, w.ground).length > 0 && startSite(c.chain, cmd.build);
       if (!c.chain && (CHAIN_ONLY as readonly string[]).includes(cmd.build)) return false;

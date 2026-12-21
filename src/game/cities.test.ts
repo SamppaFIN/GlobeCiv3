@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { pointToTile } from '../globe/hexTiles';
-import { baseContent, cityLuxury, cityMood, withMood, BUILDS, buy, buyCost, cityDay, cityGold, cityRings, cityYield, daysToBuild, daysToGrow, foundCity, granary, payUpkeep, shortfall, workedTiles, workedYield, type City } from './cities';
+import { baseContent, buildLock, cityLuxury, cityMood, withMood, BUILDS, buy, buyCost, cityDay, cityGold, cityRings, cityYield, daysToBuild, daysToGrow, foundCity, granary, payUpkeep, shortfall, workedTiles, workedYield, type City } from './cities';
 import { tilesInRings } from './pathfinding';
 import { newChain } from './chains';
+import type { Advance } from './science';
 import { type Terrain, type TileInfo } from './terrainTypes';
 
 const START = pointToTile(new THREE.Vector3(0.4, 0.3, 0.866).normalize());
@@ -266,6 +267,49 @@ describe('size limit and arena (STORY-054, Freeciv civ1)', () => {
     expect(cityMood(c, 0, 1, { oracle: true, mysticism: true }).calmed).toBe(4);
     expect([BUILDS.oracle.cost, BUILDS.greatlibrary.cost, BUILDS.observatory.cost, BUILDS.caravan.cost]).toEqual([300, 300, 300, 50]);
     expect(cityMood(city(10), 0, 1, { oracle: true, mysticism: true }).calmed).toBe(0);
+  });
+});
+
+describe('the middle ages (STORY-124, Freeciv civ1)', () => {
+  it('a cathedral calms four, and three more with the chapel anywhere in the realm', () => {
+    const c = city(16);
+    c.buildings.push('cathedral');
+    expect(cityMood(c, 0, 1).calmed).toBe(4);
+    expect(cityMood(c, 0, 1, { chapel: true }).calmed).toBe(7);
+    expect(cityMood(city(16), 0, 1, { chapel: true }).calmed).toBe(0);
+  });
+
+  it('Bach forces two unhappy content in every city, those the units away made too', () => {
+    expect(cityMood(city(6), 0, 1)).toMatchObject({ content: 4, unhappy: 2, disorder: true });
+    expect(cityMood(city(6), 0, 1, { bach: true })).toMatchObject({ content: 6, unhappy: 0, disorder: false });
+    expect(cityMood(city(4), 0, 1, { bach: true }, 0, 'republic', 3)).toMatchObject({ content: 3, unhappy: 1 });
+    // The gardens with no content citizen left calm an unhappy one (citizen_happy_wonders)
+    expect(cityMood(city(4), 0, 1, { gardens: true }, 0, 'republic', 4)).toMatchObject({ happy: 0, content: 1, unhappy: 3 });
+  });
+
+  it('the theatre leaves no one unhappy in its own city', () => {
+    const c = city(14);
+    c.buildings.push('theatre');
+    expect(cityMood(c, 0, 1)).toMatchObject({ unhappy: 0, disorder: false });
+    expect(cityMood(city(14), 0, 1).disorder).toBe(true);
+  });
+
+  it('one check tells why a build is shut: an advance, a building, a newer unit, or there already', () => {
+    const cities: City[] = [];
+    const c = foundCity(cities, 0), other = foundCity(cities, 500);
+    const known = new Set<Advance>(['writing']);
+    expect(buildLock(c, 'university', known, cities)).toBe('advance');
+    known.add('academia');
+    expect(buildLock(c, 'university', known, cities)).toBe('building');
+    c.buildings.push('library');
+    expect(buildLock(c, 'university', known, cities)).toBeNull();
+    expect(buildLock(c, 'library', known, cities)).toBe('built');
+    expect(buildLock(c, 'warrior', known, cities)).toBeNull();
+    known.add('gunpowder').add('religion');
+    expect(buildLock(c, 'warrior', known, cities)).toBe('replaced');
+    expect(buildLock(c, 'bach', known, cities)).toBeNull();
+    other.buildings.push('bach');
+    expect(buildLock(c, 'bach', known, cities)).toBe('built');
   });
 });
 
