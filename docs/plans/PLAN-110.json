@@ -65,10 +65,10 @@
       "verify": "Valtiotaso enintään noin 20 % myöhemmin; siemen 1 saavuttaa teollisen ajan"
     }
   ],
-  "status": "draft",
+  "status": "approved",
   "open_questions": [
-    "Kysymys 1, kilpailijoiden laivat: (a, suositus) kilpailijat eivät purjehdi vielä, vaan niille tulee oma story, kun pelaajan laivat toimivat. (b) Kilpailijatkin purjehtivat ja hyökkäävät mereltä heti.",
-    "Kysymys 2, rautatie: (a, suositus) civ1: työläinen parantaa tien rautatieksi, ruudun tuotto +50 % alaspäin pyöristäen. (b) Kaikki tiet muuttuvat itsestään, ja tuotto nousee heti."
+    "Ratkaistu (Sami 2026-12-22): kilpailijat eivät purjehdi vielä, vaan niille tulee oma story.",
+    "Ratkaistu (Sami 2026-12-22): työläinen parantaa tien rautatieksi, ruudun tuotto +50 % alaspäin pyöristäen."
   ],
-  "next": "Sami vastaa kysymyksiin 1 ja 2 ja hyväksyy suunnitelman (L-koko), sitten Enki toteuttaa."
+  "next": "Enki toteuttaa."
 }

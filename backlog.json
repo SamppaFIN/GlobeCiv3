@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-21T23:47:20Z",
+    "generated_at": "2026-12-21T23:48:20Z",
     "generated_by": "init-project v1.0 (uusintahaastattelu 2026-11-19)",
     "git_commit": "86dfd79",
     "git_branch": "story-122",
@@ -3144,7 +3144,7 @@
         "Jokaisella keksinnöllä on luvuin kerrottu vaikutus keksintökortissa, tiedepuussa ja Tietokirjassa.",
         "Laivat ovat oikeita yksiköitä: niitä rakennetaan rannikolla, ne kuljettavat maayksiköitä meren yli ja taistelevat (Sami 2026-12-22)."
       ],
-      "status": "todo",
+      "status": "in_progress",
       "progress": 0,
       "linked": {
         "plan": "PLAN-110",

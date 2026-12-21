@@ -720,6 +720,7 @@ docs/playtests/PLAYTEST-NNN.md              (Inanna, alkaen STORY-084)
 | 2026-12-22 | **Kenraalin valtakunta tutkii (STORY-130, tila `review`):** vero laskee 70 prosentista 30:een, kun kassassa on 500 kultaa, ja ylimenevä kulta palkkaa oppineita (4 kultaa ja 1 tiede päivässä, enintään yksi kaupunkia kohden; omat säännöt). Hyväksyntäkierroksen tarkistuslista on Claude-dokumentti "GlobeCiv3: hyväksyntäkierros". | Vero ja ylellisyys jättivät tieteelle nollan, ja metsäinen maa ei tee kauppaa. | Enki (Sami vahvistaa luvut) |
 | 2026-12-22 | **Ei saastumista (STORY-122):** uuden ajan ja teollisen ajan keksinnöt, tehtaat ja voimalat tulevat peliin ilman saastumista ja siivousta. | Sami: "ei saastumista". Se vaatisi oman siivousjärjestelmän. | Sami |
 | 2026-12-22 | **STORY-122 yhtenä storyna ja oikeat laivat:** 17 keksintöä tehdään kerralla. Laivat ovat yksiköitä, jotka kuljettavat ja taistelevat, joten oletus omasta maavaikutuksesta (2026-11-24) ei enää päde laivoihin. Demokratiassa poissa oleva sotilas tekee kaksi tyytymätöntä, ja pitkä levottomuus kaataa hallituksen anarkiaan. | Sami valitsi kortilta (PLAN-110). Enki ehdotti jakoa kahtia. | Sami |
+| 2026-12-22 | **PLAN-110 hyväksytty:** kilpailijat eivät purjehdi vielä (oma story myöhemmin), ja työläinen parantaa tien rautatieksi, jolloin ruudun tuotto kasvaa puolella alaspäin pyöristäen. | Enkin suositukset | Sami |
 
 ### Avoimet kysymykset
 
