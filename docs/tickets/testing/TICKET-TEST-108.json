@@ -1,0 +1,47 @@
+{
+  "id": "TICKET-TEST-108",
+  "story": "STORY-129",
+  "implementation_ticket": "TICKET-IMPL-108",
+  "status": "in_progress",
+  "ai_testing": {
+    "environment": "Paikallinen Linux (2 vCPU), Chromium headless; Vitest Nodessa",
+    "tooling": "Vitest, Playwright",
+    "cases": [
+      {
+        "steps": "Vitest koko sarja",
+        "expected": "Vihreä",
+        "result": "456 testiä läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Siemenet 42, 1, 7, 100 ja 2024 Oppineella",
+        "expected": "Ruuti opitaan",
+        "result": "Viimeistään päivinä 450, 250, 275, 350 ja 250",
+        "outcome": "pass"
+      },
+      {
+        "steps": "E2E golden, science, science-tree, codex, resources ja strategy",
+        "expected": "Vihreä",
+        "result": "12 läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "CI: koko sarja mainin pushissa",
+        "expected": "Vihreä",
+        "result": "Kesken",
+        "outcome": "not_run"
+      }
+    ]
+  },
+  "human_acceptance": {
+    "checked_items": [
+      {
+        "item": "Keskiaikaan pääsee myös maassa, jossa ei ole hevosia",
+        "checked": false
+      }
+    ],
+    "decision": null,
+    "signed_by": null,
+    "date": null
+  }
+}

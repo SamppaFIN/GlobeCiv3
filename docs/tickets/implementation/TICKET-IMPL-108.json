@@ -1,0 +1,17 @@
+{
+  "id": "TICKET-IMPL-108",
+  "story": "STORY-129",
+  "plan": "PLAN-108",
+  "implemented_by_model": "Opus 5.6 (Enki)",
+  "status": "review",
+  "change_summary": "Research.available avaa resurssista tulevan keksinnön myös kilpailijan tiedosta; Tietokirja ja tiedepuu kertovat reitin.",
+  "impact_analysis": {
+    "affected_callers": [
+      "Rauniot, Suuri kirjasto ja neuvonantajien tutkimus käyttävät samaa listaa"
+    ],
+    "risk": "Pieni"
+  },
+  "notes": "Kultaiset tilat kirjoitettiin selaimessa uudelleen (sanottu ääneen).",
+  "commit": "11349a6",
+  "progress": 100
+}

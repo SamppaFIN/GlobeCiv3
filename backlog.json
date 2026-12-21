@@ -1,10 +1,10 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-21T22:33:20Z",
+    "generated_at": "2026-12-21T23:08:57Z",
     "generated_by": "init-project v1.0 (uusintahaastattelu 2026-11-19)",
-    "git_commit": "f5102a1",
-    "git_branch": "story-124",
+    "git_commit": "11349a6",
+    "git_branch": "main",
     "language": "fi"
   },
   "project": {
@@ -306,6 +306,7 @@
         "STORY-121",
         "STORY-125",
         "STORY-124",
+        "STORY-129",
         "STORY-122",
         "STORY-123"
       ],
@@ -3290,6 +3291,28 @@
         "plan": "PLAN-107",
         "implementation": "TICKET-IMPL-107",
         "testing": "TICKET-TEST-107"
+      }
+    },
+    {
+      "id": "STORY-129",
+      "epic": "EPIC-014",
+      "title": "Resurssin keksintö avautuu myös kilpailijalta",
+      "type": "story",
+      "narrative": "Pelaajana haluan päästä seuraaville aikakausille, vaikka maastani puuttuisi jokin resurssi, jotta tutkimus ei lopu kesken.",
+      "effort": "S",
+      "depends_on": [
+        "STORY-124"
+      ],
+      "acceptance_criteria": [
+        "Resurssista avautuva keksintö on tutkittavissa myös, kun jokin kilpailija tuntee sen; muut vaatimukset pysyvät.",
+        "Siemenellä 42 Ruuti opitaan, vaikka hevosia ei löydy."
+      ],
+      "status": "review",
+      "progress": 100,
+      "linked": {
+        "plan": "PLAN-108",
+        "implementation": "TICKET-IMPL-108",
+        "testing": "TICKET-TEST-108"
       }
     }
   ]
