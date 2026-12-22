@@ -9,6 +9,9 @@
  *
  * Every object sits at a tile centre with its geometry relative to it, so the float64
  * object matrix keeps positions exact at deep zoom (as the surface tiles do).
+ *
+ * With `solid` the figures are 3D pieces with these drawings as their textures (pieces.ts,
+ * STORY-131); the lines, the borders and the ring stay as they are.
  */
 import * as THREE from 'three';
 import { RIVALS } from '../game/rivals';
@@ -19,6 +22,7 @@ import type { Unit } from '../game/units';
 import type { ImprovementKind } from '../game/improvements';
 import type { Bandit } from '../game/raids';
 import { isShip, SHIP_LIST, type Ship } from '../game/ships';
+import { FEET, PieceLayer } from './pieces';
 
 const INK = new THREE.Color().setRGB(...oklchToSrgb(0.82, 0.04, 80), THREE.SRGBColorSpace);
 const INK_DARK = `rgb(${oklchToSrgb(0.26, 0.03, 60).map(v => Math.round(v * 255)).join(',')})`;
@@ -29,6 +33,8 @@ const RUST = `rgb(${oklchToSrgb(0.6, 0.15, 35).map(v => Math.round(v * 255)).joi
 const WATER_CSS = `rgb(${oklchToSrgb(0.72, 0.11, 230).map(v => Math.round(v * 255)).join(',')})`;
 /** A rival's colour for its houses (STORY-068). */
 const rivalCss = (k: number) => `rgb(${oklchToSrgb(...(RIVALS[k].color as unknown as [number, number, number])).map(v => Math.round(v * 255)).join(', ')})`;
+/** How far a solid piece is turned from the view, so that its thickness shows (STORY-131). */
+const TURN = 0.5;
 /** Height above the surface, in radii: keeps the layer over the terrain without visible float. */
 const LIFT = 1e-6;
 
@@ -358,6 +364,9 @@ export class UnitLayer {
   private readonly dotted = new THREE.LineDashedMaterial({ color: INK, depthTest: false, transparent: true, opacity: 0.85 });
   private readonly dashed = new THREE.LineDashedMaterial({ color: new THREE.Color(ACCENT), depthTest: false });
   private lastPaths = '';
+  /** The figures as 3D pieces instead of flat ones (STORY-131). */
+  solid = false;
+  readonly pieces = new PieceLayer();
 
   constructor(radius: number) {
     this.radius = radius;
@@ -376,7 +385,7 @@ export class UnitLayer {
     this.flag = sprite(this.textures.flag, 11);
     this.site = new THREE.LineLoop(new THREE.BufferGeometry(), this.dashed);
     this.site.renderOrder = 9;
-    this.group.add(this.borders, this.territory, this.roads, this.paths, this.site, this.ring, this.flag);
+    this.group.add(this.borders, this.territory, this.roads, this.paths, this.site, this.ring, this.flag, this.pieces.group);
   }
 
   /** World position of a tile centre, lifted a little. */
@@ -388,7 +397,8 @@ export class UnitLayer {
   }
 
   /** Place everything; figures on the far side of the globe (from cameraPos) are hidden. */
-  update(view: UnitView, cameraPos: THREE.Vector3): void {
+  update(view: UnitView, camera: THREE.Camera): void {
+    const cameraPos = camera.position;
     const size = view.spacing * 0.8 * (view.scale ?? 1);
     const facing = (p: THREE.Vector3) => p.dot(cameraPos) > this.radius * this.radius;
     while (this.figures.length < view.units.length) {
@@ -482,6 +492,35 @@ export class UnitLayer {
     this.updateBorders(view);
     this.updateImprovements(view, size, facing);
     this.updatePaths(view);
+    this.updatePieces(view, camera);
+  }
+
+  /** Each flat figure in view gives its place to a solid one (STORY-131): the same drawing, place and size. */
+  private updatePieces(view: UnitView, camera: THREE.Camera): void {
+    this.pieces.group.visible = this.solid;
+    if (!this.solid) return;
+    camera.updateMatrixWorld();
+    this.pieces.begin();
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const put = (s: THREE.Sprite, base: string | null, yaw = TURN) => {
+      if (!s.visible) return;
+      s.visible = false;
+      this.pieces.put({ map: s.material.map as THREE.CanvasTexture, position: s.position, size: s.scale.x, right: 0.5 - s.center.x, rise: FEET - s.center.y, base, yaw }, camera);
+    };
+    this.figures.forEach((s, i) => {
+      // A unit on its way is turned toward the side it goes to
+      const next = view.units[i]?.path[0];
+      const left = next !== undefined && this.at(next).sub(s.position).dot(right) < 0;
+      put(s, ACCENT, left ? -TURN : TURN);
+    });
+    this.bandits.forEach(s => put(s, RUST));
+    this.cities.forEach(s => put(s, ACCENT));
+    this.natives.forEach(s => put(s, RUST));
+    this.camps.forEach(s => put(s, RUST));
+    this.rivals.forEach((s, i) => put(s, s.visible ? rivalCss(view.rivals[i].rival) : null));
+    this.marks.forEach(s => put(s, null));
+    put(this.flag, null);
+    this.pieces.end();
   }
 
   /**

@@ -52,6 +52,8 @@ export interface GameHudState {
   meterText?: { value: string; label: string };
   /** View level: the unit panel shows at the city-area level (3) only. */
   level: number;
+  /** The map's figures are 3D pieces (STORY-131). */
+  solid: boolean;
   /** 'waiting': a settler without the site actions (behind the one choosing a site, or improving land). */
   unit: { name: string; status: string; kind: UnitKind | 'waiting'; mode: Mode; task: SettlerTask | null; wonder?: string | null; ship?: ShipView | null } | null;
   /** The flag tool is waiting for a tap on the map. */
@@ -87,6 +89,8 @@ export interface GameHudHandlers {
   helpWonder(): void;
   /** A ship's order (STORY-122): start or end choosing it, take a unit along or leave it, and explore or wait. */
   toggleVoyage(): void;
+  /** The map's figures flat or as 3D pieces (STORY-131). */
+  togglePieces(): void;
   toggleBoard(unit: number): void;
   exploreShip(): void;
   toggleFlagTool(): void;
@@ -130,6 +134,7 @@ export function createGameHud(root: HTMLElement, on: GameHudHandlers): { update(
         <span class="hud-meter-value"></span>
       </div>
       <button class="hud-goal" type="button" hidden></button>
+      <button class="hud-pieces" type="button" aria-label="3D-pelimerkit" aria-pressed="false"><span>2D</span><span>3D</span></button>
     </section>
     <section class="hud-panel hud-bottom" aria-label="Valittu yksikkö">
       <div class="hud-pills">
@@ -177,6 +182,7 @@ export function createGameHud(root: HTMLElement, on: GameHudHandlers): { update(
   q<HTMLButtonElement>('.hud-flag').addEventListener('click', on.toggleFlagTool);
   q<HTMLButtonElement>('.hud-found').addEventListener('click', on.found);
   q<HTMLButtonElement>('.hud-help').addEventListener('click', on.helpWonder);
+  q<HTMLButtonElement>('.hud-pieces').addEventListener('click', on.togglePieces);
   q<HTMLButtonElement>('.hud-voyage').addEventListener('click', on.toggleVoyage);
   q<HTMLButtonElement>('.hud-explore').addEventListener('click', on.exploreShip);
   q<HTMLButtonElement>('.hud-next-site').addEventListener('click', on.nextSite);
@@ -214,6 +220,8 @@ export function createGameHud(root: HTMLElement, on: GameHudHandlers): { update(
   return {
     element: el,
     update(s) {
+      const pieces = q<HTMLButtonElement>('.hud-pieces');
+      if (pieces.getAttribute('aria-pressed') !== String(s.solid)) pieces.setAttribute('aria-pressed', String(s.solid));
       const key = JSON.stringify(s);
       if (key === last) return;
       last = key;

@@ -616,6 +616,9 @@ bind({ regions, tileTypes, mapState, clock, events: viewEvents, classic });
 const unitLayer = new UnitLayer(RADIUS);
 scene.add(unitLayer.group);
 unitLayer.raise = tile => cityLevel.raise(tile);
+/** The map's figures flat or as 3D pieces (STORY-131): the player's choice, kept in this browser; not a part of the game. */
+const PIECES_KEY = 'globeciv3.pieces';
+try { unitLayer.solid = localStorage.getItem(PIECES_KEY) === '3d'; } catch { /* private mode: flat */ }
 // The game's moments glow out from their tiles (STORY-035)
 const pulses = new PulseLayer(RADIUS);
 scene.add(pulses.group);
@@ -658,6 +661,10 @@ function startPlay(startCity: number, saved?: SaveData) {
     setMode: (mode: Mode) => { const u = play?.units.units[play.selected]; if (u) dispatch({ kind: 'mode', unit: u.id, mode }, 'player'); },
     setTask: (task: SettlerTask) => { const u = play?.units.units[play.selected]; if (u) dispatch({ kind: 'task', unit: u.id, task }, 'player'); },
     helpWonder: () => { const u = play?.units.units[play.selected]; const to = u?.kind === 'caravan' ? wonderCities(u)[0] : undefined; if (u && to) dispatch({ kind: 'help', unit: u.id, city: to.tile }, 'player'); },
+    togglePieces: () => {
+      unitLayer.solid = !unitLayer.solid;
+      try { localStorage.setItem(PIECES_KEY, unitLayer.solid ? '3d' : '2d'); } catch { /* private mode: the choice lasts the visit */ }
+    },
     toggleVoyage: () => { if (play) play.voyage = play.voyage ? null : []; },
     toggleBoard: (unit: number) => { if (play?.voyage) play.voyage = play.voyage.includes(unit) ? play.voyage.filter(id => id !== unit) : [...play.voyage, unit]; },
     exploreShip: () => { const u = play?.units.units[play.selected]; if (u) dispatch({ kind: 'mode', unit: u.id, mode: u.mode === 'explore' ? 'defend' : 'explore' }, 'player'); },
@@ -3222,6 +3229,7 @@ function updatePlay(dt: number) {
     paused: clock.paused,
     ...meterOf(),
     level: viewLevel,
+    solid: unitLayer.solid,
     unit: u && ownHand() ? { name: u.name, status: unitStatus(play.units, u, world, id => TERRAIN_RULES[terrainOf(id)].name), kind: u.kind === 'settler' && u !== play.units.settler ? 'waiting' : u.kind, mode: u.mode, task: u.kind === 'settler' ? u.task : null, wonder: caravanFree(u) ? wonderCities(u)[0]?.name ?? null : null, ship: shipView(u) } : null,
     flagTool: play.flagTool,
     city: play.cities[0]?.name ?? null,
@@ -3258,7 +3266,7 @@ function updatePlay(dt: number) {
     // The border, at the province level of the view once the province is open (STORY-093)
     territory: viewLevel === 2 && provinceStage() ? bordersNow().tiles : [],
     spacing: tileSpacing(),
-  }, camera.position);
+  }, camera);
   updateLevels();
   // After the chips: the labels keep off them (STORY-114)
   updateCityLabels();
@@ -3568,6 +3576,7 @@ frameStartPlanet();
       cities: play.cities.map(c => ({ tile: c.tile, size: c.size, culture: c.culture ?? 0, gain: cultureGain(c), rings: borderRings(c.size, c.culture ?? 0), shields: joinedShields(c), province: provinceOfTile(c.tile) })),
       builders: [...workerBuilders()],
       territoryEdges: unitLayer.territoryEdges,
+      pieces: unitLayer.solid ? unitLayer.pieces.count : 0,
       // The province level's goal (STORY-111)
       target: play.targetProvince, keepAlso: [...play.units.keepAlso], held: [...conquestNow().held], homeState: homeState(),
     };
@@ -3581,8 +3590,10 @@ frameStartPlanet();
     if (port === null) return null;
     reveal(tilesInRings(port, 9));
     rig.flyTo(tileCenter(port), rig.dist, 0);
-    return { port, near: neighbors(port), sea: tilesInRings(port, 4).filter(t => terrainOf(t) === 'ocean') };
+    return { port, near: neighbors(port), land: tilesInRings(port, 3).filter(t => t !== port && terrainOf(t) !== 'ocean'), sea: tilesInRings(port, 4).filter(t => terrainOf(t) === 'ocean') };
   },
+  /** A finished improvement on a tile (STORY-131). */
+  addImprovement: (tile: number, kind: 'irrigation' | 'mine') => { if (play) play.improvements.add(tile, kind); },
   addRoad: (tile: number) => { if (play) { play.improvements.add(tile, 'road'); roadBuilt(); } },
   /** Tiles with a strategic resource, known or not, within rings of a city, nearest first (STORY-093). */
   strategicAround: (city: number, rings: number) => {
