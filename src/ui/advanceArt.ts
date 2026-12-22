@@ -198,6 +198,59 @@ const ART: Record<Advance, string> = {
     <ellipse cx="32" cy="28" rx="14" ry="4" fill="${DARK}" stroke="${INK}" stroke-width="0.9"/>
     <path d="M32 28 Q30 18 38 17 Q44 16 45 12" stroke="${SAND}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
     <path d="M45 4 L46.6 9 L52 8.4 L48 12 L51 17 L45.6 14.4 L41 17.4 L42.6 12 L38.6 8.6 L44 9 Z" fill="${FIRE}" stroke="${GOLD}" stroke-width="0.7"/>`,
+  // A box with a slot and a hand's ballot, and marks of a count (STORY-122)
+  democracy: `<path d="M14 32 H50 V52 H14 Z" fill="${WOOD}" stroke="${INK}" stroke-width="1.2"/><path d="M12 28 H52 V33 H12 Z" fill="${WOOD}" stroke="${INK}" stroke-width="1"/>
+    <path d="M24 30.5 H40" stroke="${DARK}" stroke-width="2.4" stroke-linecap="round"/><path d="M25 10 H39 V29 H25 Z" fill="${PARCH}" stroke="${INK}" stroke-width="0.9"/>
+    <path d="M28 17 L31 21 L36 14" stroke="${GRASS}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M22 39 V46 M26 39 V46 M30 39 V46 M34 39 V46 M20 45 L36 40" stroke="${PARCH}" stroke-width="1.3" stroke-linecap="round"/>`,
+  // A sailing ship on the waves
+  navigation: `<path d="M10 44 Q16 40 22 44 T34 44 T46 44 T56 44 V54 H10 Z" fill="${SEA}" stroke="${INK}" stroke-width="0.8"/><path d="M14 36 H50 L44 46 H20 Z" fill="${WOOD}" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/>
+    <path d="M32 36 V9 M22 36 V16" stroke="${WOOD}" stroke-width="2"/><path d="M33 11 Q48 20 47 33 H33 Z" fill="${PARCH}" stroke="${INK}" stroke-width="0.9"/><path d="M31 13 Q22 22 23 33 H31 Z" fill="${PARCH}" stroke="${INK}" stroke-width="0.9"/><path d="M32 9 L40 7 L32 5 Z" fill="${ACCENT}"/>`,
+  // A pendulum's swing over a scale
+  physics: `<path d="M14 12 H50" stroke="${WOOD}" stroke-width="3.4" stroke-linecap="round"/><path d="M32 12 L46 42" stroke="${INK}" stroke-width="1.3"/><path d="M32 12 V46 M32 12 L18 42" stroke="${INK}" stroke-width="0.7" stroke-dasharray="2 2"/>
+    <path d="M15 46 Q32 56 49 46" stroke="${GOLD}" stroke-width="1.2" fill="none"/><path d="M20 49 V46.4 M26 51 V48.4 M32 52 V49 M38 51 V48.4 M44 49 V46.4" stroke="${GOLD}" stroke-width="1"/><circle cx="46" cy="42" r="5" fill="${BRONZE}" stroke="${INK}" stroke-width="1"/>`,
+  // A horseshoe magnet and its field
+  magnetism: `<path d="M18 14 H27 V32 Q27 38 32 38 Q37 38 37 32 V14 H46 V32 Q46 47 32 47 Q18 47 18 32 Z" fill="#b0532c" stroke="${INK}" stroke-width="1.2"/><path d="M18 14 H27 V21 H18 Z M37 14 H46 V21 H37 Z" fill="${IRON}" stroke="${INK}" stroke-width="0.9"/>
+    <path d="M22 10 Q32 2 42 10 M14 14 Q8 32 20 50 M50 14 Q56 32 44 50" stroke="${ACCENT}" stroke-width="1.1" fill="none" stroke-dasharray="2.4 2"/>`,
+  // An apple falling toward the ground, and the moon's orbit
+  gravity: `<path d="M8 50 Q32 42 56 50 V56 H8 Z" fill="${GRASS}" stroke="${INK}" stroke-width="0.9"/><circle cx="26" cy="33" r="7" fill="#b0532c" stroke="${INK}" stroke-width="1"/><path d="M26 27 Q27 23 30 22" stroke="${WOOD}" stroke-width="1.6" fill="none"/><path d="M28 25 Q34 21 35 26 Q31 29 28 25" fill="${GRASS}"/>
+    <path d="M22 12 V20 M26 9 V18 M30 12 V19" stroke="${INK}" stroke-width="0.8" stroke-dasharray="2 1.6"/><path d="M38 40 Q56 34 52 14" stroke="${GOLD}" stroke-width="0.9" fill="none" stroke-dasharray="2 2"/><circle cx="50" cy="15" r="4.6" fill="${PARCH}" stroke="${INK}" stroke-width="0.8"/>`,
+  // A retort over a flame, dripping into a flask
+  chemistry: `<path d="M17 21 A10 10 0 1 0 31 27 L50 36 L51.6 33 L30 19 A10 10 0 0 0 17 21 Z" fill="${SEA}" fill-opacity="0.75" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/><path d="M15 30 Q22 34 31 29 Q29 38 22 38 Q16 37 15 30 Z" fill="${GRASS}"/>
+    <path d="M22 54 Q15 50 20 43 Q22 47 24 42 Q30 49 22 54 Z" fill="${FIRE}"/><path d="M46 42 H54 V46 L58 54 H42 L46 46 Z" fill="${PARCH}" stroke="${INK}" stroke-width="1" stroke-linejoin="round"/><circle cx="50.6" cy="39" r="1.3" fill="${GRASS}"/>`,
+  // A crucible pouring into a mould
+  metallurgy: `<path d="M12 16 H34 L31 32 H15 Z" transform="rotate(24 23 24)" fill="${CLAY}" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/><path d="M33 23 Q38 26 37 42" stroke="${FIRE}" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+    <path d="M22 42 H54 V54 H22 Z" fill="${STONE}" stroke="${INK}" stroke-width="1.1"/><path d="M27 42 H49 V48 H27 Z" fill="${FIRE}" stroke="${GOLD}" stroke-width="0.8"/><path d="M42 34 L45 31 M44 38 L48 36" stroke="${GOLD}" stroke-width="1.2" stroke-linecap="round"/>`,
+  // A beam engine: its boiler, beam and flywheel
+  steam: `<path d="M12 54 H54" stroke="${INK}" stroke-width="1.4"/><path d="M13 36 Q20 30 27 36 V54 H13 Z" fill="${BRONZE}" stroke="${INK}" stroke-width="1.1"/><path d="M30 54 L34 24 L38 54" stroke="${WOOD}" stroke-width="2.8" fill="none"/>
+    <path d="M18 26 L50 20" stroke="${IRON}" stroke-width="3.4" stroke-linecap="round"/><path d="M20 26 V34 M48 21 V43" stroke="${IRON}" stroke-width="1.6"/><circle cx="48" cy="44" r="9" fill="none" stroke="${IRON}" stroke-width="2.4"/><path d="M48 35 V53 M39 44 H57" stroke="${IRON}" stroke-width="1"/>
+    <path d="M15 28 Q9 24 14 20 Q9 16 15 11" stroke="${PARCH}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
+  // A steam locomotive on its rails
+  railroad: `<path d="M8 50 H56 M12 53 V50 M20 53 V50 M28 53 V50 M36 53 V50 M44 53 V50 M52 53 V50" stroke="${IRON}" stroke-width="1.8"/><path d="M16 28 H40 V41 H16 Z" fill="${SEA}" stroke="${INK}" stroke-width="1.1"/><path d="M40 21 H52 V41 H40 Z" fill="#b0532c" stroke="${INK}" stroke-width="1.1"/><path d="M43 25 H49 V31 H43 Z" fill="${PARCH}"/>
+    <path d="M20 28 L18.6 18 H26.4 L25 28 Z" fill="${DARK}" stroke="${INK}" stroke-width="0.9"/><circle cx="21" cy="44" r="5" fill="${IRON}" stroke="${INK}" stroke-width="1"/><circle cx="33" cy="44" r="5" fill="${IRON}" stroke="${INK}" stroke-width="1"/><circle cx="46" cy="44" r="5" fill="${IRON}" stroke="${INK}" stroke-width="1"/><path d="M22 15 Q28 9 36 12 Q42 8 48 11" stroke="${PARCH}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+  // A mill with a saw-tooth roof and two stacks
+  industry: `<path d="M10 52 V34 L20 27 V34 L30 27 V34 L40 27 V52 Z" fill="${CLAY}" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/><path d="M42 52 V18 H47 V52 M49 52 V24 H54 V52" fill="${STONE}" stroke="${INK}" stroke-width="1"/><path d="M14 40 H18 V45 H14 Z M23 40 H27 V45 H23 Z M32 40 H36 V45 H32 Z" fill="${GOLD}"/>
+    <path d="M44.5 15 Q40 11 44 8 Q38 6 32 9 M51.5 21 Q56 17 52 13" stroke="${STONE}" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M8 52 H56" stroke="${INK}" stroke-width="1.4"/>`,
+  // A lamp's bulb with its glowing thread
+  electricity: `<path d="M32 9 Q46 9 46 23 Q46 31 39 37 V42 H25 V37 Q18 31 18 23 Q18 9 32 9 Z" fill="${PARCH}" fill-opacity="0.85" stroke="${INK}" stroke-width="1.2"/><path d="M27 41 V29 L30 24 L32 29 L34 24 L37 29 V41" stroke="${FIRE}" stroke-width="1.6" fill="none" stroke-linejoin="round"/>
+    <path d="M25 43 H39 V52 Q32 57 25 52 Z" fill="${IRON}" stroke="${INK}" stroke-width="1"/><path d="M25 46.4 H39 M25 49.6 H39" stroke="${DARK}" stroke-width="0.9"/><path d="M11 23 H7 M57 23 H53 M15 9 L12 6 M49 9 L52 6" stroke="${GOLD}" stroke-width="1.6" stroke-linecap="round"/>`,
+  // A share certificate with its seal
+  corporation: `<path d="M10 16 H54 V46 H10 Z" fill="${PARCH}" stroke="${INK}" stroke-width="1.2"/><path d="M13 19 H51 V43 H13 Z" fill="none" stroke="${GRASS}" stroke-width="1.2" stroke-dasharray="2 1.2"/><path d="M22 25 H42 M18 31 H40 M18 35 H36" stroke="${DARK}" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M42 42 L39 54 L44 51 L49 54 L46 42" fill="#b0532c" stroke="${INK}" stroke-width="0.8"/><circle cx="44" cy="39" r="6" fill="${GOLD}" stroke="${INK}" stroke-width="1"/><circle cx="44" cy="39" r="3.2" fill="none" stroke="${DARK}" stroke-width="0.8"/>`,
+  // A burst in the rock
+  explosives: `<path d="M8 54 L12 36 L22 42 L28 34 L38 42 L48 34 L56 54 Z" fill="${STONE}" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/><path d="M32 6 L36 17 L47 11 L43 22 L55 25 L44 30 L50 39 L38 35 L32 45 L27 35 L15 39 L21 30 L10 25 L22 22 L18 11 L28 17 Z" fill="${FIRE}" stroke="${GOLD}" stroke-width="1"/>
+    <circle cx="32" cy="26" r="6" fill="${PARCH}"/><path d="M10 14 L13 17 M54 13 L51 16 M8 34 L11 33" stroke="${STONE}" stroke-width="2.4" stroke-linecap="round"/>`,
+  // A drum and a call to the colours
+  conscription: `<path d="M14 32 V47 Q30 55 46 47 V32 Z" fill="#b0532c" stroke="${INK}" stroke-width="1.1"/><ellipse cx="30" cy="32" rx="16" ry="5" fill="${PARCH}" stroke="${INK}" stroke-width="1"/><path d="M14 34 L22 50 L30 37 L38 50 L46 34" stroke="${GOLD}" stroke-width="1.3" fill="none"/>
+    <path d="M22 31 L42 12 M34 32 L54 20" stroke="${WOOD}" stroke-width="2.6" stroke-linecap="round"/><circle cx="22" cy="31" r="2.2" fill="${WOOD}"/><circle cx="34" cy="32" r="2.2" fill="${WOOD}"/><path d="M14 26 V8 L28 11 L14 15" fill="${ACCENT}" stroke="${INK}" stroke-width="0.8"/>`,
+  // A still's column with its pipes and a drop of oil
+  refining: `<path d="M20 12 Q26 7 32 12 V52 H20 Z" fill="${IRON}" stroke="${INK}" stroke-width="1.1"/><path d="M20 22 H32 M20 32 H32 M20 42 H32" stroke="${DARK}" stroke-width="1"/><path d="M32 17 H46 V52 M32 27 H40 V52" stroke="${BRONZE}" stroke-width="2.6" fill="none"/><path d="M12 52 H54" stroke="${INK}" stroke-width="1.4"/>
+    <path d="M52 28 Q46 38 52 40 Q58 38 52 28 Z" fill="${DARK}" stroke="${INK}" stroke-width="0.9"/><path d="M13 48 Q8 43 13 37 Q18 43 13 48" fill="${FIRE}"/>`,
+  // Many hands on one gear
+  communism: `<circle cx="32" cy="32" r="13" fill="${IRON}" stroke="${INK}" stroke-width="1.2"/><path d="M32 14 V19 M32 45 V50 M14 32 H19 M45 32 H50 M19.3 19.3 L22.8 22.8 M41.2 41.2 L44.7 44.7 M19.3 44.7 L22.8 41.2 M41.2 22.8 L44.7 19.3" stroke="${IRON}" stroke-width="5"/><circle cx="32" cy="32" r="5" fill="${PLATE}" stroke="${INK}" stroke-width="1"/>
+    <path d="M8 12 L22 24 M56 12 L42 24 M8 52 L22 40 M56 52 L42 40" stroke="${SAND}" stroke-width="5" stroke-linecap="round"/><path d="M8 12 L14 17 M56 12 L50 17 M8 52 L14 47 M56 52 L50 47" stroke="#b0532c" stroke-width="6" stroke-linecap="round"/>`,
+  // A converter blowing sparks over a beam
+  steel: `<path d="M20 20 L26 14 H36 L42 20 Q46 34 40 42 H22 Q16 34 20 20 Z" fill="${DARK}" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 30 H18 M44 30 H52" stroke="${IRON}" stroke-width="3.6"/><path d="M27 14 Q24 8 29 4 Q30 8 32 3 Q38 8 35 14 Z" fill="${FIRE}" stroke="${GOLD}" stroke-width="0.7"/>
+    <path d="M42 8 L45 6 M44 13 L49 11 M20 9 L17 6 M18 14 L13 12" stroke="${GOLD}" stroke-width="1.4" stroke-linecap="round"/><path d="M12 46 H52 V48.4 H34 V52 H52 V54.4 H12 V52 H30 V48.4 H12 Z" fill="${IRON}" stroke="${INK}" stroke-width="0.8"/>`,
 };
 
 /** The advance's picture as an SVG of `size` pixels: its object on the round plate. */

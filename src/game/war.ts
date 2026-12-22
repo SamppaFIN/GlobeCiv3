@@ -5,7 +5,8 @@
  *  - attack units (data/civ1/units.ruleset): Cavalry (own name Ratsumies) 20 shields, attack 2,
  *    Horseback Riding; Legion (Miekkamies) 20, attack 3, Iron Working; Chariot (Sotavaunut)
  *    40, attack 4, The Wheel; Catapult (Katapultti) 40, attack 6, Mathematics; all of them
- *    defense 1; Knights (Ritari, STORY-124) 40, attack 4, Chivalry, in the Chariot's place
+ *    defense 1; Knights (Ritari, STORY-124) 40, attack 4, Chivalry, in the Chariot's place; Cannon
+ *    (Tykki, STORY-122) 40, attack 8, Metallurgy, in the Catapult's place
  *  - every unit has 10 hit points and firepower 10, so one round decides a fight, and the
  *    attacker wins it with A / (A + D): the defender's defense with its terrain's bonus and
  *    +50 % fortified, or +200 % behind walls (defencePower)
@@ -22,14 +23,15 @@ import { hash } from '../globe/terrain';
 import { neighbors } from '../globe/hexTiles';
 import { defencePower } from './raids';
 import type { Terrain } from './terrainTypes';
+import { SHIPS, isShip } from './ships';
 import type { Unit } from './units';
 
-export type Attacker = 'horseman' | 'swordsman' | 'chariot' | 'knight' | 'catapult';
-/** Weakest first; the knight is as strong as the chariot it replaces, and the catapult stronger. */
-export const ATTACKERS: readonly Attacker[] = ['horseman', 'swordsman', 'chariot', 'knight', 'catapult'];
+export type Attacker = 'horseman' | 'swordsman' | 'chariot' | 'knight' | 'catapult' | 'cannon';
+/** Weakest first; the knight is as strong as the chariot it replaces, and the catapult and the cannon stronger. */
+export const ATTACKERS: readonly Attacker[] = ['horseman', 'swordsman', 'chariot', 'knight', 'catapult', 'cannon'];
 export const isAttacker = (kind: string): kind is Attacker => (ATTACKERS as readonly string[]).includes(kind);
-export const ATTACK: Record<Attacker, number> = { horseman: 2, swordsman: 3, chariot: 4, knight: 4, catapult: 6 };
-export const ATTACKER_NAMES: Record<Attacker, string> = { horseman: 'Ratsumies', swordsman: 'Miekkamies', chariot: 'Sotavaunut', knight: 'Ritari', catapult: 'Katapultti' };
+export const ATTACK: Record<Attacker, number> = { horseman: 2, swordsman: 3, chariot: 4, knight: 4, catapult: 6, cannon: 8 };
+export const ATTACKER_NAMES: Record<Attacker, string> = { horseman: 'Ratsumies', swordsman: 'Miekkamies', chariot: 'Sotavaunut', knight: 'Ritari', catapult: 'Katapultti', cannon: 'Tykki' };
 export const DEFENDER_RECOVERY_DAYS = 10;
 /** The most attackers an army waits for. */
 export const MAX_ARMY = 10;
@@ -117,6 +119,34 @@ export class War {
   /** Defenders the city-state on a tile has today. */
   left(tile: number, full: number, day: number): number {
     return defendersLeft(full, this.losses.get(tile), day);
+  }
+
+  /**
+   * The warships next to the target fight its defenders before the army does (STORY-122): one
+   * fight each a day by their attack, against the same defence and walls as the army (Freeciv civ1
+   * effects.ruleset: only Artillery and Bombers pass the walls). They take no city.
+   */
+  bombard<T extends Soldier>(ships: readonly T[], world: WarWorld<T>, day: number): WarEvent[] {
+    const target = this.target;
+    if (target === null || !this.marching) return [];
+    const events: WarEvent[] = [];
+    const around = neighbors(target);
+    for (const u of ships) {
+      if (!isShip(u.kind) || !SHIPS[u.kind].attack || !around.includes(u.tile) || u.path.length) continue;
+      const d = world.defence(target);
+      const left = d.live ? d.full : this.left(target, d.full, day);
+      if (left === 0) break;
+      // Rolls of their own, apart from the army's
+      if (world.roll(1000 + events.length) < attackWins(SHIPS[u.kind].attack, d.terrain, d.walls, d.defense)) {
+        if (d.live) world.defeat?.(target);
+        else this.losses.set(target, { lost: d.full - left + 1, day });
+        events.push('won');
+      } else {
+        world.lose(u);
+        events.push('lost');
+      }
+    }
+    return events;
   }
 
   /**

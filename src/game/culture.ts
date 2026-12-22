@@ -30,7 +30,9 @@ export const HISTORY: Partial<Record<Building, number>> = { temple: 1, library: 
   greatlibrary: 3, observatory: 3, oracle: 2,
   // STORY-124 (commit 731ae24): Cathedral 3, University 2, Michelangelo's Chapel 4 and J.S. Bach's
   // Cathedral 4 and Shakespeare's Theatre 3
-  cathedral: 3, university: 2, chapel: 4, bach: 4, theatre: 3 };
+  cathedral: 3, university: 2, chapel: 4, bach: 4, theatre: 3,
+  // STORY-122: Magellan's Expedition 4, Isaac Newton's College 4, Darwin's Voyage 4, Women's Suffrage 6, United Nations 6
+  magellan: 4, newton: 4, darwin: 4, suffrage: 6, nations: 6 };
 /** The capital's palace (Freeciv civ2civ3 effects.ruleset, History 1 with Palace). */
 export const PALACE_HISTORY = 1;
 /** Freeciv civ2civ3 game.ruleset [borders]. */

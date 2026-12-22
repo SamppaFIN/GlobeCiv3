@@ -25,29 +25,35 @@
  * 1 times uk_happy 1; common/unit.c unit_being_aggressive with civ1's borders off, game.ruleset).
  * Left out, as for every government: waste (Output_Waste), celebration (Rapture_Grow) and civil
  * war. Own: no senate (Sami 2026-11-26; civ1's Has_Senate would keep a peace from being broken).
+ * Democracy (STORY-122, commit 731ae24): the trade and the settler's food of the Republic, a base
+ * of 14 cities, two unhappy for each unit away (Unhappy_Factor 2), and it falls into anarchy once
+ * a city has been in disorder more than 2 days in a row (Revolution_Unhappiness 2; own: there at most half the citizens may entertain, sim/game.ts). Communism: no
+ * penalty, base 12, any number of soldiers calms (Martial_Law_Max 100), no free units.
  * One turn is one game day.
  */
 import { hash } from '../globe/terrain';
 import type { Yield } from './terrainTypes';
 
-export type Government = 'anarchy' | 'despotism' | 'monarchy' | 'republic';
-export const GOVERNMENT_LIST: readonly Government[] = ['anarchy', 'despotism', 'monarchy', 'republic'];
+export type Government = 'anarchy' | 'despotism' | 'monarchy' | 'republic' | 'democracy' | 'communism';
+export const GOVERNMENT_LIST: readonly Government[] = ['anarchy', 'despotism', 'monarchy', 'republic', 'democracy', 'communism'];
 
-/** What a government does: the penalty and the trade over a tile, the free units, the settler's food, the empire's base, martial law and units away. */
-export interface GovernmentRules { name: string; penalty: boolean; trade: number; freeUnits: number; settlerFood: number; empireBase: number; martialLaw: number; awayUnhappy: number }
+/** What a government does: the penalty and the trade over a tile, the free units, the settler's food, the empire's base, martial law, units away, and the days of disorder it stands (none: any). */
+export interface GovernmentRules { name: string; penalty: boolean; trade: number; freeUnits: number; settlerFood: number; empireBase: number; martialLaw: number; awayUnhappy: number; falls?: number }
 
 export const GOVERNMENTS: Record<Government, GovernmentRules> = {
   anarchy: { name: 'Anarkia', penalty: true, trade: 0, freeUnits: 3, settlerFood: 1, empireBase: 9, martialLaw: 100, awayUnhappy: 0 },
   despotism: { name: 'Itsevaltius', penalty: true, trade: 0, freeUnits: 3, settlerFood: 1, empireBase: 10, martialLaw: 100, awayUnhappy: 0 },
   monarchy: { name: 'Monarkia', penalty: false, trade: 0, freeUnits: 0, settlerFood: 1, empireBase: 11, martialLaw: 3, awayUnhappy: 0 },
   republic: { name: 'Tasavalta', penalty: false, trade: 1, freeUnits: 0, settlerFood: 2, empireBase: 13, martialLaw: 0, awayUnhappy: 1 },
+  democracy: { name: 'Demokratia', penalty: false, trade: 1, freeUnits: 0, settlerFood: 2, empireBase: 14, martialLaw: 0, awayUnhappy: 2, falls: 2 },
+  communism: { name: 'Kommunismi', penalty: false, trade: 0, freeUnits: 0, settlerFood: 1, empireBase: 12, martialLaw: 100, awayUnhappy: 0 },
 };
 
 /** Governments a revolution can lead to; each needs the advance of its own name. */
-export const REVOLUTION_TARGETS = ['monarchy', 'republic'] as const;
+export const REVOLUTION_TARGETS = ['monarchy', 'republic', 'democracy', 'communism'] as const;
 export type RevolutionTarget = (typeof REVOLUTION_TARGETS)[number];
 /** "To Monarchy", "to the Republic". */
-export const REVOLUTION_TO: Record<RevolutionTarget, string> = { monarchy: 'Monarkiaan', republic: 'Tasavaltaan' };
+export const REVOLUTION_TO: Record<RevolutionTarget, string> = { monarchy: 'Monarkiaan', republic: 'Tasavaltaan', democracy: 'Demokratiaan', communism: 'Kommunismiin' };
 
 const cut = (v: number) => (v > 2 ? v - 1 : v);
 

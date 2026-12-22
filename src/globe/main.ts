@@ -74,9 +74,10 @@ import { validateSave, type SaveData } from '../game/save';
 import { pending, type GameState } from '../sim/state';
 import type { SimEvents } from '../sim/events';
 import { DETAIL, RADIUS } from '../sim/world';
-import { strategyOutlook, advisorsAnswer, awayOf, caravanFree, revolutionTargets, dayBegun, wonderCities, daysFinishedAtOnce, firstChoices, firstScopes, suggestedStudy, dayRunning, opponentsNow, saveState, startDay, stepDay, CITY_LEVEL_RINGS, bind, startGame, game, levelState, prepareDay, raidPlan, rise, riseCheck, roadBuilt, setGame, setSwitches, simulateDay, NO_YIELD, TILE_ANGLE, type TribeNow, UNIT_BUILDS, weighTrade, areaShare, army, bordersNow, canSail, chosenAdvisor, cityDetail, cityYields, coastal, conquestNow, dispatch, eraNow, foundAt, foundKinds, ground, hasWonder, homeState, idleSettler, joinedShields, joiningOf, joinsNow, kindAt, kindMask, knownKind, knownRivalCities, moodOf, nameOf, nativeAt, nativeMs, nativeSyncMs, natives, nearCitiesOf, nearForeign, peopleStudy, provinceHasLand, provinceOfTile, provinceShare, provinceStage, rates, resourceNear, reveal, rivalCityAt, rivalStartStates, scanNatives, sendTribe, setTargetState, shieldless, soldiersIn, startRaid, stateNameOf, stateShare, stateStage, supportOf, terrainNear, terrainOf, tilesOfArea, tilesOfState, tribeAt, tribesNow, unitsOpen, unreachable, visibleNatives, visibleRivalCities, visibleTribes, warNeed, workedByCity, workerBuilders, world, yieldOf } from '../sim/game';
+import { boardable, voyageDays, strategyOutlook, advisorsAnswer, awayOf, caravanFree, revolutionTargets, dayBegun, wonderCities, daysFinishedAtOnce, firstChoices, firstScopes, suggestedStudy, dayRunning, opponentsNow, saveState, startDay, stepDay, CITY_LEVEL_RINGS, bind, startGame, game, levelState, prepareDay, raidPlan, rise, riseCheck, roadBuilt, setGame, setSwitches, simulateDay, NO_YIELD, TILE_ANGLE, type TribeNow, UNIT_BUILDS, weighTrade, areaShare, army, bordersNow, canSail, chosenAdvisor, cityDetail, cityYields, coastal, conquestNow, dispatch, eraNow, foundAt, foundKinds, ground, hasWonder, homeState, idleSettler, joinedShields, joiningOf, joinsNow, kindAt, kindMask, knownKind, knownRivalCities, moodOf, nameOf, nativeAt, nativeMs, nativeSyncMs, natives, nearCitiesOf, nearForeign, peopleStudy, provinceHasLand, provinceOfTile, provinceShare, provinceStage, rates, resourceNear, reveal, rivalCityAt, rivalStartStates, scanNatives, sendTribe, setTargetState, shieldless, soldiersIn, startRaid, stateNameOf, stateShare, stateStage, supportOf, terrainNear, terrainOf, tilesOfArea, tilesOfState, tribeAt, tribesNow, unitsOpen, unreachable, visibleNatives, visibleRivalCities, visibleTribes, warNeed, workedByCity, workerBuilders, world, yieldOf } from '../sim/game';
 import { clearSave, loadSave, storeSave } from '../game/saveStore';
-import { createGameHud, type AdvisorButton, type GameHudState } from '../ui/gameHud';
+import { cargoOf, isShip, SHIP_LIST, SHIPS } from '../game/ships';
+import { createGameHud, type AdvisorButton, type GameHudState, type ShipView } from '../ui/gameHud';
 import { advance } from '../game/progress';
 import { AREA_PLAN_NAMES, type AreaPlan, type StateLine } from '../game/units';
 import { createChips, createLevelPanels, createUnlockCard, type Chip, type ScreenRect } from '../ui/levelUi';
@@ -623,6 +624,8 @@ const moment = (kind: PulseKind, tile: number) => pulses.add(kind, tile, perform
 interface Play extends GameState {
   selected: number;
   flagTool: boolean;
+  /** The units chosen for the selected ship's order, or null when none is being given (STORY-122). */
+  voyage: number[] | null;
   /** The city whose card is open. */
   openCity: number | null;
   /** The tapped hex whose card is open (STORY-055). */
@@ -655,12 +658,16 @@ function startPlay(startCity: number, saved?: SaveData) {
     setMode: (mode: Mode) => { const u = play?.units.units[play.selected]; if (u) dispatch({ kind: 'mode', unit: u.id, mode }, 'player'); },
     setTask: (task: SettlerTask) => { const u = play?.units.units[play.selected]; if (u) dispatch({ kind: 'task', unit: u.id, task }, 'player'); },
     helpWonder: () => { const u = play?.units.units[play.selected]; const to = u?.kind === 'caravan' ? wonderCities(u)[0] : undefined; if (u && to) dispatch({ kind: 'help', unit: u.id, city: to.tile }, 'player'); },
+    toggleVoyage: () => { if (play) play.voyage = play.voyage ? null : []; },
+    toggleBoard: (unit: number) => { if (play?.voyage) play.voyage = play.voyage.includes(unit) ? play.voyage.filter(id => id !== unit) : [...play.voyage, unit]; },
+    exploreShip: () => { const u = play?.units.units[play.selected]; if (u) dispatch({ kind: 'mode', unit: u.id, mode: u.mode === 'explore' ? 'defend' : 'explore' }, 'player'); },
     toggleFlagTool: () => { if (play) play.flagTool = !play.flagTool; },
     found: () => { const site = play?.units.currentSite(); if (site !== null && site !== undefined) dispatch({ kind: 'found', tile: site }, 'player'); },
     nextSite: () => { dispatch({ kind: 'skip' }, 'player'); },
     nextUnit: () => {
       if (!play) return;
       play.selected = (play.selected + 1) % play.units.units.length;
+      play.voyage = null;
       // Bring it into view at the current distance
       rig.flyTo(tileCenter(play.units.units[play.selected].tile), rig.dist, reduceMotion() ? 0 : 0.5);
     },
@@ -690,7 +697,7 @@ function startPlay(startCity: number, saved?: SaveData) {
   });
   // The first scout is selected, as in the design
   play = startGame(startCity, saved, {
-    selected: 1, flagTool: false, openCity: null, tileOpen: null, moving: null, diplomacyOpen: null, tradeOpen: null, advisorOpen: false,
+    selected: 1, flagTool: false, voyage: null, openCity: null, tileOpen: null, moving: null, diplomacyOpen: null, tradeOpen: null, advisorOpen: false,
     researchOpen: false, scienceOpen: false, scienceSelected: null, listOpen: false, listTab: 'cities' as ListTab, hud,
     area: createAreaPanel(hud.element.querySelector<HTMLElement>('.hud-meter-row')!, hud.element.querySelector<HTMLElement>('.hud-top')!, areaAction),
   });
@@ -974,7 +981,7 @@ function cityLines(c: City, y: CityYield): string[] {
   return [
     `Koko ${c.size} · ruokaa ${signed(y.surplus)}/pv, ${growth}`,
     build,
-    `Tuotantoa +${Math.max(0, y.shield)} · kauppaa +${y.trade} · tiedettä +${cityScience(c, y, rates().tax, rates().lux)}`,
+    `Tuotantoa +${Math.max(0, y.shield)} · kauppaa +${y.trade} · tiedettä +${cityScience(c, y, rates().tax, rates().lux, hasWonder('newton'))}`,
     `${y.disorder ? 'Levottomuutta' : `${mood.happy + mood.content} tyytyväistä, ${mood.unhappy} tyytymätöntä`} · ${soldiers ? `puolustajia ${soldiers}` : 'ei puolustajia'}`,
     ...(c.buildings.length ? [`Rakennukset: ${c.buildings.map(b => BUILDS[b].name).join(', ')}`] : []),
   ];
@@ -1022,7 +1029,7 @@ function areaStats(cities: City[]): AreaStat[] {
     people += c.size;
     shield += Math.max(0, y.shield);
     trade += y.trade;
-    science += cityScience(c, y, rates().tax, rates().lux);
+    science += cityScience(c, y, rates().tax, rates().lux, hasWonder('newton'));
   }
   return [
     { label: 'Asukkaita', value: String(people) },
@@ -1310,6 +1317,27 @@ const cityLevel = (() => {
       add(new THREE.TorusGeometry(0.13 * s, 0.025 * s, 5, 12).rotateX(Math.PI / 2).translate(0, 0.13 * s, 0), 0x8a6a3a);
       add(box(0.008, 0.12, 0.008), 0x5d4a3a, 0, 0.13 * s, -0.13 * s);
       add(box(0.06, 0.035, 0.006), 0xb0532c, 0.03 * s, 0.21 * s, -0.13 * s);
+    } else if (kind === 'factory' || kind === 'powerplant') {
+      // A brick hall (STORY-122): a saw-tooth roof and a stack, or two great stacks for the power plant
+      add(box(0.26, 0.1, 0.16), kind === 'factory' ? 0xa65a3c : 0x8d8f96);
+      if (kind === 'factory') for (const x of [-0.085, 0, 0.085]) add(roof(0.055, 0.05), 0x5a6478, x * s, 0.1 * s, 0);
+      for (const x of kind === 'factory' ? [0.1] : [-0.07, 0.07]) add(new THREE.CylinderGeometry(0.02 * s, 0.028 * s, 0.26 * s, 8).translate(0, 0.13 * s, 0), kind === 'factory' ? 0x8c3b2a : 0xd8d2c4, x * s, 0, -0.1 * s);
+    } else if (kind === 'magellan' || kind === 'darwin') {
+      // A ship on its stand (STORY-122): three masts for Magalhães, two for the Beagle
+      add(box(0.3, 0.03, 0.12), 0xb7ab98);
+      add(box(0.24, 0.05, 0.07), 0x6b4a2f, 0, 0.03 * s, 0);
+      for (const x of kind === 'magellan' ? [-0.08, 0, 0.08] : [-0.05, 0.05]) { add(box(0.01, 0.2, 0.01), 0x5d4a3a, x * s, 0.08 * s, 0); add(box(0.055, 0.1, 0.008), kind === 'magellan' ? 0xf2efe6 : 0xd9c38a, x * s, 0.14 * s, 0.01 * s); }
+    } else if (kind === 'newton') {
+      // A college with an observatory's dome
+      add(box(0.26, 0.1, 0.12), 0xd8cdb4);
+      add(box(0.09, 0.17, 0.09), 0xe6dcc4);
+      add(new THREE.SphereGeometry(0.055 * s, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.17 * s, 0), 0x3f7f72);
+    } else if (kind === 'suffrage' || kind === 'nations') {
+      // A hall of assembly: a pediment for the vote, a ring of flags for the league
+      add(box(0.26, 0.11, 0.16), 0xf2efe6);
+      for (const x of [-0.1, -0.035, 0.035, 0.1]) add(box(0.022, 0.11, 0.022), 0xffffff, x * s, 0, 0.095 * s);
+      if (kind === 'suffrage') add(roof(0.17, 0.07), 0x7a5a9e, 0, 0.11 * s, 0.01 * s);
+      else for (const [x, c] of [[-0.12, 0x3d5a9e], [-0.04, 0xb0532c], [0.04, 0x4f8f3a], [0.12, 0xc9a227]] as const) { add(box(0.007, 0.13, 0.007), 0x5d4a3a, x * s, 0.11 * s, 0); add(box(0.045, 0.028, 0.005), c, (x + 0.024) * s, 0.21 * s, 0); }
     } else if (kind === 'fishery') {
       // A hut by the shore and a boat with a sail (STORY-070)
       add(box(0.1, 0.07, 0.09), 0x8a6a48);
@@ -1672,7 +1700,9 @@ function cityView(c: City, y: CityYield): CityView {
       return {
         moodText: `Asukkaat: ${m.happy ? `${m.happy} ${m.happy === 1 ? 'onnellinen' : 'onnellista'} · ` : ''}${m.content} ${m.content === 1 ? 'tyytyväinen' : 'tyytyväistä'}${m.unhappy ? ` · ${m.unhappy} ${m.unhappy === 1 ? 'tyytymätön' : 'tyytymätöntä'}` : ''}${m.calmed ? ` (${m.calmed} rauhoitettu)` : ''}${c.entertainers ? ` · ${c.entertainers} ${c.entertainers === 1 ? 'viihdyttäjä' : 'viihdyttäjää'}` : ''}${away ? ` · ${away} ${away === 1 ? 'yksikkö' : 'yksikköä'} poissa kaupungista tekee tyytymättömiä` : ''}`,
         disorder: m.disorder
-          ? play!.gov === 'republic'
+          ? play!.gov === 'democracy'
+            ? 'Levottomuuksia: ei kasvua, tuotantoa, kultaa eikä tiedettä, ja yli kaksi päivää kestävä levottomuus kaataa Demokratian anarkiaan. Temppeli rauhoittaa, ylellisyys (Tutkimus-kortissa) tekee asukkaista onnellisia, ja kaupunkiin palaavat sotilaat eivät enää tee tyytymättömiä.'
+            : play!.gov === 'republic'
             ? 'Levottomuuksia: ei kasvua, tuotantoa, kultaa eikä tiedettä. Tasavallassa sotilaat eivät rauhoita, ja jokainen kaupungin hyökkäyskykyinen yksikkö kaupungin ulkopuolella tekee tyytymättömän; temppeli rauhoittaa, ja ylellisyys (Tutkimus-kortissa) tekee asukkaista onnellisia.'
             : 'Levottomuuksia: ei kasvua, tuotantoa, kultaa eikä tiedettä. Neljä asukasta on tyytyväisiä; jokainen kaupungissa oleva sotilas ja temppeli rauhoittavat yhden lisää, ja ylellisyys (Tutkimus-kortissa) tekee asukkaista onnellisia.'
           : null,
@@ -1832,7 +1862,7 @@ function updateAdvisorCard() {
 }
 
 // ─── The list of cities and units (STORY-042) ─────
-const KIND_NAMES: Record<string, string> = { scout: 'tiedustelija', settler: 'uudisasukas', warrior: 'soturi', phalanx: 'falangi', musketeer: 'muskettisoturi', knight: 'ritari', horseman: 'ratsumies', swordsman: 'miekkamies', chariot: 'sotavaunut', catapult: 'katapultti' };
+const KIND_NAMES: Record<string, string> = { scout: 'tiedustelija', settler: 'uudisasukas', warrior: 'soturi', phalanx: 'falangi', musketeer: 'muskettisoturi', knight: 'ritari', horseman: 'ratsumies', swordsman: 'miekkamies', chariot: 'sotavaunut', catapult: 'katapultti', rifleman: 'kiväärimies', cannon: 'tykki', ...Object.fromEntries(SHIP_LIST.map(s => [s, SHIPS[s].name.toLowerCase()])) };
 
 const listCard = createListCard(hud_root, {
   close: () => { if (play) play.listOpen = false; },
@@ -1894,7 +1924,7 @@ function economyRows(yields: CityYield[]): ListView['economy'] {
     return {
       food: y.food, surplus: y.surplus, shield: Math.max(0, y.shield) + unitUpkeep, unitUpkeep, trade: y.trade,
       gold: cityGold(c, y, rates().tax, rates().lux), coinage: c.build === 'coinage' && !y.disorder ? Math.max(0, y.shield) : 0,
-      science: cityScience(c, y, rates().tax, rates().lux), luxury: cityLuxury(c, y, rates().tax, rates().lux),
+      science: cityScience(c, y, rates().tax, rates().lux, hasWonder('newton')), luxury: cityLuxury(c, y, rates().tax, rates().lux),
       buildingUpkeep: c.buildings.reduce((sum, b) => sum + UPKEEP[b], 0),
       resources: worked[i].filter(t => tileTypes.codes[t] & 16 && knownKind(TERRAIN_RULES[terrainOf(t)].resource)).map(t => RESOURCES[TERRAIN_RULES[terrainOf(t)].resource].name),
     };
@@ -1944,7 +1974,7 @@ function scienceRates() {
   const yields = cityYields();
   return {
     hired,
-    science: hired + play.cities.reduce((sum, c, i) => sum + cityScience(c, yields[i], rates().tax, rates().lux), 0),
+    science: hired + play.cities.reduce((sum, c, i) => sum + cityScience(c, yields[i], rates().tax, rates().lux, hasWonder('newton')), 0),
     luxury: play.cities.reduce((sum, c, i) => sum + cityLuxury(c, yields[i], rates().tax, rates().lux), 0),
     gold: -hired * SCHOLAR_GOLD + play.cities.reduce((sum, c, i) => sum + cityGold(c, yields[i], rates().tax, rates().lux) - c.buildings.reduce((u, b) => u + UPKEEP[b], 0), 0),
   };
@@ -2016,6 +2046,8 @@ function governmentLine(): string {
   const p = play!;
   if (p.gov === 'anarchy') return `Hallitus: Anarkia vielä ${Math.max(1, p.anarchyUntil - clock.day)} pv, sitten ${GOVERNMENTS[p.revolutionTo ?? 'monarchy'].name} · ei veroja eikä tiedettä, kaikki kauppa ylellisyyteen`;
   if (p.gov === 'monarchy') return 'Hallitus: Monarkia · ruudut tuottavat täysin, ei ilmaisia yksiköitä, sotilaat rauhoittavat enintään kolme';
+  if (p.gov === 'democracy') return `Hallitus: Demokratia · +1 kauppaa ruutuun, jolla on kauppaa, ei ilmaisia yksiköitä, uudisasukas syö 2 ruokaa, sotilaat eivät rauhoita, jokainen hyökkäyskykyinen yksikkö kaupungin ulkopuolella tekee kotikaupunkiinsa ${hasWonder('suffrage') ? 'yhden tyytymättömän' : 'kaksi tyytymätöntä'}${hasWonder('nations') ? '' : ', ja yli kaksi päivää kestävä levottomuus kaataa hallituksen'}`;
+  if (p.gov === 'communism') return 'Hallitus: Kommunismi · ruudut tuottavat täysin, ei ilmaisia yksiköitä, jokainen kaupungissa oleva sotilas rauhoittaa';
   if (p.gov === 'republic') return 'Hallitus: Tasavalta · +1 kauppaa ruutuun, jolla on kauppaa, ei ilmaisia yksiköitä, uudisasukas syö 2 ruokaa, sotilaat eivät rauhoita, ja jokainen hyökkäyskykyinen yksikkö kaupungin ulkopuolella tekee kotikaupunkiinsa tyytymättömän';
   return `Hallitus: ${GOVERNMENTS.despotism.name} · ruudun yli kahden tuotosta menee yksi hukkaan${p.research.known.has('monarchy') || p.research.known.has('republic') ? '' : '. Monarkia- tai Tasavalta-tutkimus avaa paremman.'}`;
 }
@@ -2029,6 +2061,9 @@ function studyOptions(): { advance: Study; name: string; cost: string; opens: st
     ...(Object.keys(ADVANCES) as Advance[]).filter(n => ADVANCES[n].needs.includes(a)).map(n => `tutkimuksen ${ADVANCES[n].name}`),
     ...(a === 'monarchy' ? ['hallitusmuodon Monarkia'] : []),
     ...(a === 'republic' ? ['hallitusmuodon Tasavalta'] : []),
+    ...(a === 'democracy' ? ['hallitusmuodon Demokratia'] : []),
+    ...(a === 'communism' ? ['hallitusmuodon Kommunismi'] : []),
+    ...(a === 'railroad' ? ['rautatiet'] : []),
     ...(a === 'mapmaking' ? ['kulun rannikkovesillä'] : []),
   ];
   return r.available(foundKinds).map(a => ({
@@ -2050,6 +2085,18 @@ const advanceCard = createAdvanceCard(hud_root, {
   },
   links: richLinks,
 });
+
+/** The selected ship's order for the HUD (STORY-122): the nearest units that could come along. */
+function shipView(u: Unit): ShipView | null {
+  const p = play!;
+  if (!isShip(u.kind)) return null;
+  const aboard = cargoOf(p.units.units, u);
+  const carries = SHIPS[u.kind].carries;
+  const chosen = p.voyage ?? [];
+  // Eight nearest, and those chosen
+  const near = p.voyage && carries ? boardable(u).filter((x, i) => i < 8 || chosen.includes(x.id)) : [];
+  return { carries, choosing: p.voyage !== null, taken: aboard.length + chosen.length, units: near.map(x => ({ id: x.id, name: x.name, chosen: chosen.includes(x.id) })) };
+}
 
 function updateAdvanceCard() {
   const p = play;
@@ -2515,6 +2562,17 @@ window.addEventListener('keydown', e => {
 /** A tap at the city-area level: a unit, or the flag's tile with the flag tool. Returns true if used. */
 function tapPlay(x: number, y: number, width: number, height: number, hit: THREE.Vector3 | null): boolean {
   if (!play) return false;
+  // A ship's order (STORY-122): the tap is its target
+  const ship = play.units.units[play.selected];
+  if (play.voyage && ship && isShip(ship.kind) && hit) {
+    const to = pointToTile(hit);
+    const days = voyageDays(ship, to);
+    if (dispatch({ kind: 'voyage', ship: ship.id, units: play.voyage, to }, 'player')) {
+      discoveryCard.notice([unitRef(ship.id, ship.name), play.voyage.length ? ' hakee yksiköt ja lähtee matkaan' : ` lähti matkaan${days ? ` · ${days} pv` : ''}`]);
+      play.voyage = null;
+    } else discoveryCard.notice('Laiva ei pääse sinne, tai joku kyytiin valituista ei pääse rantaan.');
+    return true;
+  }
   if (play.flagTool && hit) {
     // The exploring scouts toward it, on land in an open state (Units.sendTo)
     dispatch({ kind: 'flag', tile: pointToTile(hit) }, 'player');
@@ -2688,7 +2746,7 @@ function tileView(id: number): TileView {
   const found = tileTypes.codes[id] & 16 ? TERRAIN_RULES[terrain].resource : null;
   const kind = found && knownKind(found) ? found : null;
   const { city, owner, worked, y } = tileYieldNow(id);
-  const done = (['irrigation', 'mine', 'road'] as const).filter(k => p.improvements.has(id, k)).map(k => IMPROVEMENT_NAMES[k]);
+  const done = (['irrigation', 'mine', 'road', 'rail'] as const).filter(k => p.improvements.has(id, k)).map(k => IMPROVEMENT_NAMES[k]);
   // The units here, each a link that selects it (STORY-103)
   const units = p.units.units.filter(u => u.tile === id).flatMap((u, i): Rich => (i ? [', ', unitRef(u.id, u.name)] : [unitRef(u.id, u.name)]));
   const bonus = p.bonuses.get(id);
@@ -3155,13 +3213,16 @@ function updatePlay(dt: number) {
   updateDiplomacyCard();
   updateTradeCard();
   const u = play.units.units[play.selected];
+  // Another unit selected, or one of those chosen gone (STORY-122)
+  if (play.voyage && (!u || !isShip(u.kind))) play.voyage = null;
+  if (play.voyage?.some(id => !play!.units.units.some(x => x.id === id))) play.voyage = play.voyage.filter(id => play!.units.units.some(x => x.id === id));
   const state: GameHudState = {
     day: clock.day,
     speed: clock.speed,
     paused: clock.paused,
     ...meterOf(),
     level: viewLevel,
-    unit: u && ownHand() ? { name: u.name, status: unitStatus(play.units, u, world, id => TERRAIN_RULES[terrainOf(id)].name), kind: u.kind === 'settler' && u !== play.units.settler ? 'waiting' : u.kind, mode: u.mode, task: u.kind === 'settler' ? u.task : null, wonder: caravanFree(u) ? wonderCities(u)[0]?.name ?? null : null } : null,
+    unit: u && ownHand() ? { name: u.name, status: unitStatus(play.units, u, world, id => TERRAIN_RULES[terrainOf(id)].name), kind: u.kind === 'settler' && u !== play.units.settler ? 'waiting' : u.kind, mode: u.mode, task: u.kind === 'settler' ? u.task : null, wonder: caravanFree(u) ? wonderCities(u)[0]?.name ?? null : null, ship: shipView(u) } : null,
     flagTool: play.flagTool,
     city: play.cities[0]?.name ?? null,
     goal: (g => g && { text: g.text, reward: g.reward })(levelGoal(play.progress.openLevel)),

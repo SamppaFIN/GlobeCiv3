@@ -23,7 +23,7 @@ describe('Tietokirja (STORY-104)', () => {
     ];
     expect(codexKeys()).toEqual(['index', ...keys]);
     // Seven eras since STORY-120; three wonders, the caravan and six advances more since STORY-121; six buildings, two units and nine advances more since STORY-124
-    expect(keys.length).toBe(37 + 12 + 31 + 11 + 7 + 15 + 7);
+    expect(keys.length).toBe(44 + 19 + 48 + 11 + 7 + 15 + 7);
     for (const key of codexKeys()) {
       const p = codexPage(key)!;
       expect(p.key, key).toBe(key);
@@ -121,7 +121,10 @@ describe('the eras in the Tietokirja (STORY-120)', () => {
     // An era whose key is not in the game yet says so, and lists no advances
     expect(words(codexPage('era/medieval')!.text)).toMatch(/^Alkaa, kun kansa keksii Ruuti\./);
     expect(facts('era/medieval').Keksinnöt).toBe('Insinööritaito, Feodalismi, Uskonto, Yliopistolaitos, Pankkitoiminta, Lääketiede, Ritarilaitos, Keksiminen ja Ruuti');
-    for (const e of ['renaissance', 'industrial', 'modern', 'atomic']) {
+    expect(words(codexPage('era/renaissance')!.text)).toMatch(/^Alkaa, kun kansa keksii Metallurgia\./);
+    expect(words(codexPage('era/industrial')!.text)).toMatch(/^Alkaa, kun kansa keksii Teräs\./);
+    expect(facts('era/renaissance').Keksinnöt).toBe('Demokratia, Merenkulku, Fysiikka, Magnetismi, Painovoimateoria, Kemia ja Metallurgia');
+    for (const e of ['modern', 'atomic']) {
       expect(words(codexPage(`era/${e}`)!.text), e).toMatch(/^Aikakauden keksinnöt tulevat peliin myöhemmin\./);
       expect(facts(`era/${e}`).Keksinnöt, e).toBeUndefined();
     }
@@ -135,7 +138,7 @@ describe('the eras in the Tietokirja (STORY-120)', () => {
     expect(facts('unit/chariot').Korvautuu).toBe('Ritari, jo rakennetut pysyvät');
     expect(facts('advance/gunpowder')).toMatchObject({ Korvaa: 'Soturi, Falangi, Miekkamies ja Ratsumies: niitä ei voi enää rakentaa, ja jo rakennetut pysyvät', Aikakausi: 'Keskiaika alkaa, ja neuvonantajiksi tulevat uudet henkilöt omine bonuksineen' });
     // The three that open only the next advances say where they lead (Sami 2026-12-21)
-    expect(facts('advance/invention').Johtaa).toBe('Ruuti');
+    expect(facts('advance/invention').Johtaa).toBe('Ruuti ja Höyryvoima');
     expect(facts('advance/engineering').Johtaa).toBe('Keksiminen');
     expect(facts('advance/feudalism').Johtaa).toBe('Ritarilaitos');
     // A wonder does not grow obsolete: nothing tells a loss
@@ -145,5 +148,16 @@ describe('the eras in the Tietokirja (STORY-120)', () => {
   it('tells the era an advance opens from the era keys, on its page and among its effects', () => {
     expect(facts('advance/iron').Aikakausi).toBe('Rauta-aika alkaa, ja neuvonantajiksi tulevat uudet henkilöt omine bonuksineen');
     expect(facts('advance/bronze').Aikakausi).toBeUndefined();
+  });
+
+  it('tells the renaissance and the industrial age with their numbers: the ships, the power plant, the railroad and the governments (STORY-122)', () => {
+    expect(facts('unit/transport')).toMatchObject({ Hinta: '50 tuotantoa', Hyökkäys: '0', Puolustus: '3', Kulkee: '4 ruutua päivässä', Kantaa: '8 yksikköä', Korvaa: 'Fregatti' });
+    expect(facts('unit/battleship').Kantaa).toBeUndefined();
+    expect(facts('building/powerplant')).toMatchObject({ Hinta: '160 tuotantoa', Ylläpito: '4 kultaa päivässä', Vaatii: 'Jalostus ja Tehdas' });
+    expect(facts('advance/railroad').Rautatie).toMatch(/3 päivässä/);
+    expect(facts('advance/democracy').Hallitus).toMatch(/kaksi tyytymätöntä/);
+    expect(facts('advance/communism').Hallitus).toMatch(/^Vallankumous Kommunismiin/);
+    // Those that open nothing themselves say where they lead (Sami 2026-12-22)
+    for (const a of ['physics', 'chemistry', 'electricity', 'corporation', 'explosives']) expect(words(codexPage(`advance/${a}`)!.text), a).toMatch(/askel kohti seuraavia/);
   });
 });

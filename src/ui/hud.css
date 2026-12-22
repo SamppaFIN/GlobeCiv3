@@ -167,6 +167,10 @@
 .hud-found { flex: 1; min-height: var(--touch-target); }
 .hud-next-site { flex: none; min-height: var(--touch-target); }
 .hud-help { flex: 1; min-height: var(--touch-target); }
+.hud-voyage-plan[hidden] { display: none; }
+.hud-voyage-hint { margin: 6px 0; font-size: 13px; }
+.hud-board { display: flex; flex-wrap: wrap; gap: 6px; max-height: 148px; overflow-y: auto; }
+.hud-board-unit { min-height: 44px; font-size: 13px; }
 .hud-active { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
 
 /* Province and state levels (STORY-026, design 5a, 6a, 7a) */

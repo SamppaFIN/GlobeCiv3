@@ -30,7 +30,7 @@ import { connectedKinds, connectedShields, roadNetwork, strategicTiles, unconnec
 import { directionOf, EXPAND_SIZE, mayAsk, recommend, strategyAdvice, STRATEGY_NAMES, type Outlook, type Strategy } from '../game/strategy';
 import { FAIR_SITE, feedsCity, goodSite, OFFER_EVERY_DAYS, QUIET_DAYS, SITE_SPACING } from '../game/sites';
 import { ADVANCES, LUX_RATES, NEEDS, RESOURCE_KINDS, isKind, opensFrom, studyName, type Advance, type Study, type LuxRate, type TaxRate } from '../game/science';
-import { GOVERNMENTS, REVOLUTION_TO, revolutionDays, type RevolutionTarget } from '../game/government';
+import { GOVERNMENTS, REVOLUTION_TARGETS, REVOLUTION_TO, revolutionDays, type RevolutionTarget } from '../game/government';
 import { conquest, heldIn, type Conquest } from '../game/conquest';
 import { nativeCities, nativeStrength, NATIVE_CLEARANCE, NATIVE_SPACING, type NativeCity } from '../game/cityStates';
 import { Rival, rivalStarts, type RivalUnit, type RivalWorld } from '../game/rivals';
@@ -46,7 +46,7 @@ import { marksPassed, record } from '../game/history';
 import { defenseBonus, goldBonus, goodsBonus, scienceBonus, settleBonus, sightBonus, yieldBonus, type ActiveBonuses } from '../game/bonuses';
 import { TERRAINS, TERRAIN_RULES, RESOURCES, type ResourceKind, type Terrain } from '../game/terrainTypes';
 import { directionName, travel, type AreaPlan, type Mode, type SettlerTask, type StateLine, type Unit, type World } from '../game/units';
-import { bestJob, IMPROVEMENT_NAMES, workDays, type Job } from '../game/improvements';
+import { bestJob, IMPROVEMENT_NAMES, railBonus, workDays, type Job } from '../game/improvements';
 import { defenseOf, holdChance, raidRoll, raidStart, uprising, type RaidEvent, type RaidWorld } from '../game/raids';
 import { type FirstKind } from '../game/save';
 import { type GameState } from '../sim/state';
@@ -66,6 +66,7 @@ import { startProgress } from '../game/progress';
 import { Improvements } from '../game/improvements';
 import { Raids } from '../game/raids';
 import { War } from '../game/war';
+import { cargoOf, CARRIERS, dockOf, isShip, SEA_MIN, SHIP_LIST, SHIPS, shipsDay, WARSHIPS, type SeaEvent, type SeaWorld, type Ship } from '../game/ships';
 import { RIVALS } from '../game/rivals';
 import { Research } from '../game/science';
 import { CommandLog } from '../game/commands';
@@ -225,7 +226,11 @@ export function yieldOf(id: number, centre: boolean) {
   const b = play?.bonuses.get(id) ?? NO_YIELD;
   const imp = play?.improvements.yieldOf(id, terrain) ?? NO_YIELD;
   // The centre's irrigation and road are counted already
-  return { food: y.food + b.food + (centre ? 0 : imp.food), shield: y.shield + b.shield + imp.shield, trade: y.trade + b.trade + (centre ? 0 : imp.trade) };
+  const all = { food: y.food + b.food + (centre ? 0 : imp.food), shield: y.shield + b.shield + imp.shield, trade: y.trade + b.trade + (centre ? 0 : imp.trade) };
+  // A railroad's half more (STORY-122); none is laid on a city's centre, as in Freeciv
+  if (centre || !play?.improvements.has(id, 'rail')) return all;
+  const rail = railBonus(all);
+  return { food: all.food + rail.food, shield: all.shield + rail.shield, trade: all.trade + rail.trade };
 }
 
 /** Units a city built and still supports; a caravan costs nothing (Freeciv civ1 units.ruleset Caravan uk_shield 0, STORY-121). */
@@ -258,14 +263,14 @@ export const moodOf = (c: City, y: CityYield) =>
 export function awayOf(c: City): number {
   if (!play || !GOVERNMENTS[play.gov].awayUnhappy) return 0;
   const cities = new Set(play.cities.map(x => x.tile));
-  return play.units.units.filter(u => u.home === c.id && (isSoldier(u.kind) || isAttacker(u.kind)) && !cities.has(u.tile)).length;
+  return play.units.units.filter(u => u.home === c.id && (isSoldier(u.kind) || isAttacker(u.kind) || (isShip(u.kind) && SHIPS[u.kind].attack > 0)) && !cities.has(u.tile)).length;
 }
 /** The tax and luxury rates in force: in anarchy all trade is luxury (STORY-047). */
 export const rates = () => (!play ? { tax: 50, lux: 0 } : play.gov === 'anarchy' ? { tax: 0, lux: 100 } : { tax: play.tax, lux: play.lux });
 /** A wonder is in one of the cities (STORY-045). */
 export const hasWonder = (w: Build) => play?.cities.some(c => c.buildings.includes(w as never)) ?? false;
 /** What every city's mood feels from the player's wonders and advances (STORY-121). */
-const faith = (): Faith => ({ gardens: hasWonder('gardens'), oracle: hasWonder('oracle'), chapel: hasWonder('chapel'), bach: hasWonder('bach'), mysticism: play?.research.known.has('mysticism') ?? false });
+const faith = (): Faith => ({ gardens: hasWonder('gardens'), oracle: hasWonder('oracle'), chapel: hasWonder('chapel'), bach: hasWonder('bach'), suffrage: hasWonder('suffrage'), mysticism: play?.research.known.has('mysticism') ?? false });
 /** A city's walls, or the Great Wall's in every city. */
 export const hasWalls = (c: City) => c.buildings.includes('walls') || hasWonder('greatwall');
 /** Cities told that they need an aqueduct to grow. */
@@ -294,7 +299,7 @@ function nextJob(u: Unit) {
   const nearest = play.cities.reduce((a, b) => (tileCenter(b.tile).angleTo(at) < tileCenter(a.tile).angleTo(at) ? b : a));
   const city = play.cities.find(c => c.id === u.home) ?? nearest;
   const busy = new Set(play.units.units.flatMap(o => (o !== u && o.job ? [o.job.tile] : [])));
-  const jobIn = (tiles: number[]) => bestJob(tiles.filter(t => t !== city.tile && !busy.has(t)), play!.improvements, terrainOf, neighbors, id => terrainOf(id) === 'ocean', play!.research.known.has('bridges'));
+  const jobIn = (tiles: number[]) => bestJob(tiles.filter(t => t !== city.tile && !busy.has(t)), play!.improvements, terrainOf, neighbors, id => terrainOf(id) === 'ocean', play!.research.known.has('bridges'), play!.research.known.has('railroad') ? t => yieldOf(t, false) : undefined);
   const i = play.cities.indexOf(city);
   return jobIn(workedByCity()[i]) ?? jobIn(workedByCity(2)[i]);
 }
@@ -370,6 +375,10 @@ export function chronicleEraDay() {
  * disorder, as Freeciv's city governor does (STORY-061: in a long game the empire size put
  * more and more cities in disorder, which makes no shields, gold or science). If none helps,
  * all work.
+ *
+ * Where disorder brings the government down (Democracy, STORY-122) at most half the citizens may
+ * entertain (own): with everyone off the tiles no city would ever be in disorder. In peace half is
+ * always enough, so only the units away can bring the third day of disorder.
  */
 function arrangeEntertainers() {
   const p = play!;
@@ -377,7 +386,8 @@ function arrangeEntertainers() {
   const taken = new Set<number>();
   for (const c of p.cities) {
     let best = 0;
-    for (let e = 0; e <= c.size; e++) {
+    const most = GOVERNMENTS[p.gov].falls === undefined ? c.size : Math.ceil(c.size / 2);
+    for (let e = 0; e <= most; e++) {
       c.entertainers = e;
       const y = withBonus(cityYield(c, yieldOf, taken, supportOf(c), p.gov), c, active);
       if (!moodOf(c, y).disorder) { best = e; break; }
@@ -434,6 +444,7 @@ export function cityDays() {
       view.notice(`${c.name} rauhoittui`);
     }
   });
+  if (fallsToday(yields)) yields = cityYields();
   play.cities.forEach((c, i) => {
     for (let short = shortfall(c, yields[i], supportOf(c)); short; short = shortfall(c, yields[i], supportOf(c))) {
       // A caravan costs no upkeep (uk_shield 0), so cutting it would not help (review by Utu)
@@ -475,9 +486,10 @@ export function cityDays() {
       record(c, { kind: 'built', day: today(), building: done });
     }
     // A unit is named, a building a building (STORY-102, STORY-103)
-    const made = !isBuilding(done) && (isSoldier(done) || isAttacker(done) || done === 'settler' || done === 'scout' || done === 'worker' || done === 'caravan') ? play!.units.spawn(done, c.tile, world, c.id) : null;
+    const made = !isBuilding(done) && (isSoldier(done) || isAttacker(done) || isShip(done) || done === 'settler' || done === 'scout' || done === 'worker' || done === 'caravan') ? play!.units.spawn(done, c.tile, world, c.id) : null;
     view.notice([cityRef(c.tile, c.name), ` rakensi${isWonder(done) ? ' ihmeen' : ''}: `, made ? unitRef(made.id, made.name) : buildRef(done)]);
     if (isResourceBuilding(done)) rewardOf(c, done);
+    if (done === 'darwin') darwinsVoyage();
     if (c.first === done) delete c.first;
     // The settler of a waiting site is one: the city goes on to gold, and its advisor orders
     // more if it wants them (STORY-113, own rule; Utu's review: else every city that built one
@@ -489,7 +501,7 @@ export function cityDays() {
   // The cities' science; an advance learned opens what needs it (STORY-040)
   // The state's advisor adds gold to the treasury (STORY-107)
   if (play.cities.length) play.gold += goldBonus(activeBonuses());
-  const learned = play.research.add(peopleStudy() + scienceBonus(activeBonuses()) + play.cities.reduce((sum, c, i) => sum + cityScience(c, yields[i], rates().tax, rates().lux), 0));
+  const learned = play.research.add(peopleStudy() + scienceBonus(activeBonuses()) + play.cities.reduce((sum, c, i) => sum + cityScience(c, yields[i], rates().tax, rates().lux, hasWonder('newton')), 0));
   if (learned && isKind(learned)) {
     const opens = opensFrom(learned).map(a => ADVANCES[a].name);
     view.notice(`Tutkittu: ${studyName(learned).toLowerCase()} on ${RESOURCES[learned].name} · näkyy kartalla ja tuottaa${opens.length ? ` · ${opens.join(' ja ')} avautui tutkittavaksi` : ''}`);
@@ -536,7 +548,7 @@ function finderOf(tile: number): number {
   const at = tileCenter(tile);
   let finder = 0, best = Infinity;
   for (const u of play!.units.units) {
-    const a = u.kind === 'scout' ? tileCenter(u.tile).angleTo(at) : Infinity;
+    const a = u.kind === 'scout' || isShip(u.kind) ? tileCenter(u.tile).angleTo(at) : Infinity;
     if (a < best) { best = a; finder = u.id; }
   }
   return finder;
@@ -710,7 +722,7 @@ function targetAt(province: number): boolean {
 /** What the commands act on (STORY-086). */
 const commandWorld = (): CommandWorld => ({
   cities: play!.cities, research: play!.research, kindsFound: foundKinds, ground, settle: settleAt, found: foundSite, advise: setAdvisor, buy: buyAt, target: targetAt, answerSite, answerRaid, answerTreaty, answerLearned,
-  setMode: modeOf, setTask: taskOf, setStrategy, help: helpAt, pickSite, skipSite, sendTo: tile => play!.units.sendTo(tile, world), setTax, setLux, revolution: startRevolution, setPlan, setLine, aim: aimAt, pact: pactWith, trade: tradeWith,
+  setMode: modeOf, setTask: taskOf, setStrategy, help: helpAt, voyage: voyageAt, harbour, pickSite, skipSite, sendTo: tile => play!.units.sendTo(tile, world), setTax, setLux, revolution: startRevolution, setPlan, setLine, aim: aimAt, pact: pactWith, trade: tradeWith,
 });
 export function dispatch(cmd: Command, by: Actor): boolean {
   if (!play) return false;
@@ -830,6 +842,271 @@ function caravansDay() {
     view.notice([unitRef(u.id, u.name), ` toi ${c.shields - before} tuotantoa ihmeeseen `, buildRef(c.build), ' · ', cityRef(c.tile, c.name)]);
     moment('unlock', c.tile);
   }
+}
+
+// ─── Ships (STORY-122, ships.ts) ──────────────────
+// Sami 2026-12-22: real ships. A coastal city builds them, and a voyage is one order: the units
+// and the target. The advisors use the same order: a settler over the sea when home has no good
+// site left, and the Kenraali's army when its target is behind the sea. The rivals do not sail yet.
+
+/** Seas by a tile big enough for a ship, worked out once (the terrain follows from the seed). */
+const seaBy = new Map<string, boolean>();
+/** Whether a sea of SEA_MIN tiles or more lies next to a tile of land: a ship may be built in a city there. */
+export function harbour(tile: number): boolean {
+  const key = `${game?.seed}:${tile}`;
+  let big = seaBy.get(key);
+  if (big === undefined) {
+    big = false;
+    const seen = new Set<number>();
+    for (const start of neighbors(tile)) {
+      if (big || seen.has(start) || terrainOf(start) !== 'ocean') continue;
+      const queue = [start];
+      seen.add(start);
+      const from = seen.size;
+      for (let i = 0; i < queue.length && !big; i++) {
+        for (const n of neighbors(queue[i])) if (!seen.has(n) && terrainOf(n) === 'ocean') { seen.add(n); queue.push(n); }
+        big = seen.size - from + 1 >= SEA_MIN;
+      }
+    }
+    seaBy.set(key, big);
+  }
+  return big;
+}
+
+/** Sea ways found not to exist, as noWay for the land (not saved): the search covers up to SEA_SEARCH tiles. */
+const noSea = new Set<string>();
+const SEA_SEARCH = 40_000;
+const isPort = (id: number) => (play?.cities.some(c => c.tile === id) ?? false) && harbour(id);
+function sail(from: number, to: number): number[] | null {
+  const key = `${game?.seed}>${from}>${to}`;
+  if (noSea.has(key)) return null;
+  const path = findPath(from, to, id => (terrainOf(id) === 'ocean' || isPort(id) ? 1 : Infinity), SEA_SEARCH);
+  if (!path) noSea.add(key);
+  return path;
+}
+
+const seaWorld: SeaWorld = {
+  ocean: id => terrainOf(id) === 'ocean',
+  port: isPort,
+  landing: id => Number.isFinite(world.cost(id)) && !nativeAt(id) && !rivalCityAt(id) && !tribeAt(id),
+  sail,
+  walk: (from, to) => (from === to ? [] : reachable(from, to) ? unitPath(from, to) : null),
+  reveal: ids => world.reveal(ids),
+  // Magalhãesin matka (Freeciv civ1 effect_magellans_expedition Move_Bonus 1)
+  get extraMove() { return hasWonder('magellan') ? 1 : 0; },
+};
+
+/** A tile of a shore where units may board or land. */
+const isShore = (t: number) => harbour(t) && (isPort(t) || seaWorld.landing(t));
+/** The shore for a tile: itself, or the nearest one by land. */
+const shoreOf = (t: number) => (isShore(t) ? t : nearestTile(t, landCost, isShore));
+
+/**
+ * A ship's order (the voyage command): the units go to the nearest shore and it fetches them
+ * there, or it only sails when none are given. Those aboard come along. A target inland means the
+ * shore nearest to it. False when it cannot carry them, or a way is missing.
+ */
+function voyageAt(id: number, unitIds: readonly number[], to: number): boolean {
+  const p = play!;
+  const ship = unitById(id);
+  if (!ship || !isShip(ship.kind)) return false;
+  const cargo = cargoOf(p.units.units, ship);
+  const ids = [...new Set([...cargo.map(u => u.id), ...unitIds])];
+  const party = ids.map(unitById);
+  if (ids.length > SHIPS[ship.kind].carries) return false;
+  const others = new Set(p.units.units.flatMap(u => (u !== ship && u.voyage ? u.voyage.units : [])));
+  if (party.some(u => !u || isShip(u.kind) || others.has(u.id) || (u.aboard !== undefined && u.aboard !== ship.id))) return false;
+  const target = terrainOf(to) === 'ocean' ? to : shoreOf(to);
+  if (target === null) return false;
+  const ashoreNow = party.filter(u => u!.aboard === undefined) as Unit[];
+  let from: number | null = null;
+  if (ashoreNow.length) {
+    // The nearest shore to the first of them, else the player's nearest port, that the ship reaches
+    const at = tileCenter(ashoreNow[0].tile);
+    const near = shoreOf(ashoreNow[0].tile);
+    const ports = p.cities.filter(c => harbour(c.tile)).sort((a, b) => at.angleTo(tileCenter(a.tile)) - at.angleTo(tileCenter(b.tile))).slice(0, 2).map(c => c.tile);
+    from = [...(near === null ? [] : [near]), ...ports].find(t => dockOf(t, ship.tile, seaWorld) && ashoreNow.every(u => seaWorld.walk(u.tile, t))) ?? null;
+    if (from === null) return false;
+  }
+  const start = from === null ? ship.tile : dockOf(from, ship.tile, seaWorld)!.dock;
+  const way = dockOf(target, start, seaWorld);
+  if (!way || (!ids.length && !way.path.length)) return false;
+  ship.voyage = { units: ids, from, to: target };
+  ship.path = [];
+  ship.mode = 'defend';
+  for (const u of ashoreNow) {
+    u.path = seaWorld.walk(u.tile, from!)!;
+    u.job = null;
+  }
+  return true;
+}
+
+/** Days a voyage takes from where the ship is, or null when no way leads there (the ship's card). */
+export function voyageDays(ship: Unit, to: number): number | null {
+  if (!isShip(ship.kind)) return null;
+  const target = terrainOf(to) === 'ocean' ? to : shoreOf(to);
+  const way = target === null ? null : dockOf(target, ship.tile, seaWorld);
+  return way && Math.ceil(way.path.length / (SHIPS[ship.kind].move + seaWorld.extraMove));
+}
+
+/** Units a ship could be sent to fetch: on land, booked by no ship, and one that leaves its city without a use for it is the player's choice. */
+export function boardable(ship: Unit): Unit[] {
+  const p = play!;
+  const booked = p.units.booked();
+  const at = tileCenter(ship.tile);
+  return p.units.units.filter(u => !isShip(u.kind) && u.aboard === undefined && !booked.has(u.id))
+    .sort((a, b) => at.angleTo(tileCenter(a.tile)) - at.angleTo(tileCenter(b.tile)) || a.id - b.id);
+}
+
+/** Ships that carry, with no order and nothing aboard, the roomiest first. */
+const idleCarriers = () => play!.units.units.filter(u => isShip(u.kind) && SHIPS[u.kind].carries > 0 && !u.voyage && !cargoOf(play!.units.units, u).length)
+  .sort((a, b) => SHIPS[b.kind as Ship].carries - SHIPS[a.kind as Ship].carries || a.id - b.id);
+
+/** The settler on its way to a site no way by land leads to waits for a ship (STORY-122). */
+function strandedSettler(): { settler: Unit; site: number } | null {
+  const p = play!;
+  const settler = p.units.settler;
+  const site = p.units.currentSite();
+  if (!p.units.founding || !settler || site === null || settler.aboard !== undefined || settler.path.length || settler.tile === site || p.units.booked().has(settler.id)) return null;
+  return reachable(settler.tile, site) ? null : { settler, site };
+}
+
+/** Voyages refused, not asked for again from the same tiles (not saved). */
+const refused = new Set<string>();
+function sendShip(ship: Unit, units: readonly Unit[], to: number, by: Actor): boolean {
+  const key = `${game?.seed}>${ship.tile}>${units.map(u => u.tile).join('.')}>${to}>${play!.cities.length}`;
+  if (refused.has(key)) return false;
+  if (dispatch({ kind: 'voyage', ship: ship.id, units: units.map(u => u.id), to }, by)) return true;
+  refused.add(key);
+  return false;
+}
+
+/** The ships' day, after the units have walked (ships.ts). */
+function seaDay() {
+  const p = play!;
+  if (!p.units.units.some(u => isShip(u.kind))) return;
+  exploreSea();
+  for (const e of shipsDay(p.units.units, seaWorld)) seaNotice(e);
+  // A settler put ashore goes on to its site
+  const s = p.units.settler, site = p.units.currentSite();
+  if (p.units.founding && s && site !== null && s.aboard === undefined && !s.path.length && s.tile !== site && !p.units.booked().has(s.id)) s.path = seaWorld.walk(s.tile, site) ?? [];
+  // One that needs a ship takes an idle one, whoever runs the cities
+  const stranded = strandedSettler();
+  const idle = stranded ? idleCarriers() : [];
+  if (stranded && idle.length && !idle.some(ship => sendShip(ship, [stranded.settler], stranded.site, 'people'))) {
+    // No ship can take it there: the site is given up, so that the settler is free again
+    p.units.founding = false;
+    view.notice([unitRef(stranded.settler.id, stranded.settler.name), ' ei pääse kaupunkipaikalle meritsekään']);
+  }
+}
+
+function seaNotice(e: SeaEvent) {
+  const name = unitRef(e.ship.id, e.ship.name);
+  if (e.kind === 'sailed') view.notice([name, ` lähti merelle · ${e.units.length} kyydissä`]);
+  else if (e.kind === 'landed') view.notice([name, ` toi maihin: ${e.units.map(u => u.name).join(', ')}`]);
+  else if (e.kind === 'stopped') view.notice([name, ' ei pääse perille ja odottaa uutta määränpäätä']);
+}
+
+/** A ship set to Tutki maps the nearest unmapped sea of the open states, on its own as a scout does. */
+function exploreSea() {
+  const p = play!;
+  for (const ship of p.units.units) {
+    if (!isShip(ship.kind) || ship.mode !== 'explore' || ship.voyage) continue;
+    if (!ship.path.length) {
+      const goal = nearestTile(ship.tile, id => (seaWorld.ocean(id) || isPort(id) ? 1 : Infinity), id => seaWorld.ocean(id) && !mapState.isMapped(id) && p.units.isOpen(id, world));
+      if (goal !== null) ship.path = sail(ship.tile, goal) ?? [];
+    }
+    for (let k = SHIPS[ship.kind].move + seaWorld.extraMove; k > 0 && ship.path.length; k--) {
+      ship.tile = ship.path.shift()!;
+      world.reveal(tilesInRings(ship.tile, SHIPS[ship.kind].sight));
+    }
+    for (const u of cargoOf(p.units.units, ship)) u.tile = ship.tile;
+  }
+}
+
+/** Whether the advisors settle over the sea: the city area's or the province's runs, and the people can build a ship that carries. */
+const settlesOverseas = () => !cityStage() && (play!.cityAdvisor !== 'none' || play!.provinceAdvisor !== 'none') && play!.research.known.has('navigation');
+
+/** An explorer runs a level: the city area's, the province's or the planet's. */
+const explorers = () => play!.cityAdvisor === 'explore' || play!.provinceAdvisor === 'explore' || play!.planetAdvisor === 'explore';
+
+/**
+ * The first port (own, STORY-122): most cities stand inland, so once the people know ships and
+ * have no city by the sea, the advisors found one on the nearest fair shore they know by land.
+ */
+function portSite(): number | null {
+  const p = play!;
+  if (p.cities.some(c => harbour(c.tile))) return null;
+  const near = new Set(p.cities.flatMap(c => tilesInRings(c.tile, SITE_SPACING - 1)));
+  return nearestTile(p.cities[0].tile, id => (mapState.isMapped(id) ? world.cost(id) : Infinity),
+    id => mapState.isMapped(id) && Number.isFinite(world.cost(id)) && neighbors(id).some(seaWorld.ocean) && !near.has(id) && p.units.isOpen(id, world) && !nearForeign(id) && harbour(id) && world.siteScore(id) >= FAIR_SITE, 20_000);
+}
+
+/**
+ * The advisors' ship for a new land (own, Sami 2026-12-22): with no good site left at home and a
+ * ship idle, a settler for the nearest fair site on a mapped shore, as often as sites are offered;
+ * with none known, the ship explores.
+ */
+function overseasDay() {
+  const p = play!;
+  if (!settlesOverseas() || !p.cities.length) return;
+  const ship = idleCarriers()[0];
+  // An explorer's ship maps the seas while it has nothing to carry
+  if (ship && explorers() && ship.mode !== 'explore' && !strandedSettler()) {
+    p.units.setMode(ship, 'explore');
+    advise([unitRef(ship.id, ship.name), ' lähtee tutkimaan merta']);
+  }
+  if (p.pendingSite !== null || p.offers.length || p.units.founding || clock.day - p.lastOfferDay < OFFER_EVERY_DAYS) return;
+  const port = portSite();
+  if (port !== null) {
+    p.lastOfferDay = clock.day;
+    p.offered.push(port);
+    if (dispatch({ kind: 'settle', tile: port }, 'city')) advise(`satamakaupungin paikka: ${nameOf(2, regions.tileTable()[port]).name}`);
+    return;
+  }
+  if (!ship || openSite() !== undefined) return;
+  p.lastOfferDay = clock.day;
+  const near = new Set(p.cities.flatMap(c => tilesInRings(c.tile, SITE_SPACING - 1)));
+  const site = nearestTile(ship.tile, id => (isPort(id) || (seaWorld.ocean(id) && mapState.isMapped(id)) ? 1 : Infinity),
+    id => !seaWorld.ocean(id) && mapState.isMapped(id) && !near.has(id) && Number.isFinite(world.cost(id)) && p.units.isOpen(id, world) && !nearForeign(id) && harbour(id) && world.siteScore(id) >= FAIR_SITE, 20_000);
+  if (site === null) {
+    if (ship.mode !== 'explore') {
+      p.units.setMode(ship, 'explore');
+      advise([unitRef(ship.id, ship.name), ' etsii uutta maata meren yli']);
+    }
+    return;
+  }
+  p.offered.push(site);
+  if (dispatch({ kind: 'settle', tile: site }, 'city')) advise(`uusi kaupunkipaikka meren takana: ${nameOf(2, regions.tileTable()[site]).name}`);
+}
+
+/**
+ * The city that builds a ship for the advisors, one at a time: a carrier for a settler or an army
+ * that waits for one or for new land when home has no site left, or a warship for a campaign
+ * against a city on the shore (own).
+ */
+function shipBuilder(): { city: City; ship: Ship; war: boolean } | null {
+  const p = play!;
+  if (!p.research.known.has('navigation') && !p.research.known.has('steam')) return null;
+  const ports = p.cities.filter(c => harbour(c.tile));
+  if (!ports.length) return null;
+  const nearest = (tile: number) => ports.reduce((a, b) => (tileCenter(b.tile).angleTo(tileCenter(tile)) < tileCenter(a.tile).angleTo(tileCenter(tile)) ? b : a));
+  const best = (list: readonly Ship[], c: City) => [...list].reverse().find(s => !buildLock(c, s, p.research.known, p.cities)) ?? null;
+  const target = p.stateAdvisor === 'war' ? p.war.target : null;
+  const sea = target === null ? null : campaignSea(target);
+  const has = (list: readonly Ship[]) => p.units.units.some(u => (list as readonly string[]).includes(u.kind));
+  if (!has(CARRIERS)) {
+    const stranded = strandedSettler();
+    const city = sea ? p.cities.find(c => c.tile === sea.port)! : stranded && settlesOverseas() ? nearest(stranded.settler.tile) : settlesOverseas() && (explorers() || openSite() === undefined) ? nearest(p.cities[0].tile) : null;
+    const ship = city && best(CARRIERS, city);
+    if (ship) return { city: city!, ship, war: sea !== null };
+  }
+  if (target !== null && harbour(target) && !has(WARSHIPS)) {
+    const city = nearest(target);
+    const ship = best(WARSHIPS, city);
+    if (ship && dockOf(target, city.tile, seaWorld)) return { city, ship, war: true };
+  }
+  return null;
 }
 
 function skipSite(): boolean {
@@ -1254,15 +1531,34 @@ function gained(a: Advance) {
 function philosophersStone() {
   const p = play!;
   if (p.rivals.some(r => r.research.known.has('philosophy'))) return;
+  const free = freeAdvance();
+  if (free) {
+    view.notice(['Filosofia, ensimmäisenä: ', advanceRef(free), ' ilmaiseksi']);
+    gained(free);
+  }
+}
+
+/** Darwin's Voyage (STORY-122, Freeciv civ1 effects.ruleset Give_Imm_Tech 2): two advances the day it is done. */
+function darwinsVoyage() {
+  for (let k = 0; k < 2; k++) {
+    const free = freeAdvance();
+    if (!free) return;
+    view.notice([`${BUILDS.darwin.name}: `, advanceRef(free), ' ilmaiseksi']);
+    gained(free);
+  }
+}
+
+/** An advance for nothing: the study under way, else the state's advisor's next one, else the first open; null when none is. */
+function freeAdvance(): Advance | null {
+  const p = play!;
   const open = p.research.available().filter((s): s is Advance => !isKind(s));
   const t = p.research.target;
   const free = t !== null && !isKind(t) && open.includes(t) ? t
     : (p.stateAdvisor === 'none' ? null : nextAdvance(STATE_PLANS[p.stateAdvisor].order, open)) ?? open[0];
-  if (!free) return;
+  if (!free) return null;
   p.research.known.add(free);
   if (p.research.target === free) p.research.target = null;
-  view.notice(['Filosofia, ensimmäisenä: ', advanceRef(free), ' ilmaiseksi']);
-  gained(free);
+  return free;
 }
 
 /**
@@ -1358,9 +1654,9 @@ export const shieldless = (c: City, kind: Build) => (c.chain ? isChainBuilding(k
 /** Builds a city may start: known, not built, and no wonder another city has. */
 const startable = (c: City) => (Object.keys(BUILDS) as Build[]).filter(kind =>
   !shieldless(c, kind) && !buildLock(c, kind, play!.research.known, play!.cities)
-  && (!isTerrainBuilding(kind) || terrainNear(c, kind)) && (!isResourceBuilding(kind) || resourceNear(c, kind)) && (!UNIT_BUILDS.has(kind) || unitsOpen()) && !(kind === 'settler' && cityStage()) && !(kind === 'worker' && !provinceStage()));
+  && (!isTerrainBuilding(kind) || terrainNear(c, kind)) && (!isResourceBuilding(kind) || resourceNear(c, kind)) && (!isShip(kind) || harbour(c.tile)) && (!UNIT_BUILDS.has(kind) || unitsOpen()) && !(kind === 'settler' && cityStage()) && !(kind === 'worker' && !provinceStage()));
 /** Units the cities build: once the city area is open; a new game's city level has none (STORY-089, Sami 2026-11-22). */
-export const UNIT_BUILDS = new Set<Build>([...DEFENDERS, 'settler', 'scout', 'caravan', ...ATTACKERS]);
+export const UNIT_BUILDS = new Set<Build>([...DEFENDERS, 'settler', 'scout', 'caravan', ...ATTACKERS, ...SHIP_LIST]);
 export const unitsOpen = () => !play || play.progress.openLevel < 4;
 /** A new game's first level, the city alone: the city area's systems wait for the scout (STORY-017, Sami 2026-11-20). */
 const cityStage = () => !!play && !classic && play.progress.openLevel === 4;
@@ -1463,6 +1759,8 @@ export function workerBuilders(): Set<number> {
   const p = play!;
   const out = new Set<number>();
   if (!provinceStage()) return out;
+  // With Railroad known every province gets one, for its railroads (STORY-122, own)
+  const rails = p.research.known.has('railroad');
   const waiting = new Set(joinsNow().waiting.filter(r => !unreachable.has(r.tile)).map(r => r.province));
   const homeProvince = (u: Unit) => {
     const home = p.cities.find(c => c.id === u.home);
@@ -1471,7 +1769,7 @@ export function workerBuilders(): Set<number> {
   const served = new Set(p.units.units.filter(u => u.kind === 'worker').map(homeProvince));
   for (const c of p.cities) {
     const prov = provinceOfTile(c.tile);
-    if (!waiting.has(prov) || served.has(prov)) continue;
+    if ((!waiting.has(prov) && !rails) || served.has(prov)) continue;
     served.add(prov);
     out.add(c.id);
   }
@@ -1494,13 +1792,13 @@ export function advise(text: string | Rich, level: AdvisorLevel = 'city') {
  * (STORY-124, own): thirty gold in store, and a day's income without the cities' Kultaa that
  * covers it.
  */
-function affordsUpkeep(yields: CityYield[]): boolean {
+function affordsUpkeep(yields: CityYield[], upkeep = UPKEEP.university): boolean {
   const p = play!;
-  if (p.gold < 10 * UPKEEP.university) return false;
+  if (p.gold < 10 * upkeep) return false;
   // A hundred days of it in store is enough whatever comes in
-  if (p.gold >= 100 * UPKEEP.university) return true;
+  if (p.gold >= 100 * upkeep) return true;
   const income = p.cities.reduce((sum, c, i) => sum + cityGold({ ...c, build: 'warrior' }, yields[i], rates().tax, rates().lux) - c.buildings.reduce((s, b) => s + UPKEEP[b], 0), 0);
-  return income >= UPKEEP.university;
+  return income >= upkeep;
 }
 
 /** The best city site among the mapped land of an area (STORY-050). */
@@ -1602,6 +1900,9 @@ function* advisorDay(): Generator<void, void, void> {
   // The cities that build their province's worker (STORY-093)
   const builders = workerBuilders();
   const affords = affordsUpkeep(yields);
+  // A factory or a power plant only when the treasury keeps its 4 a day (STORY-122)
+  const affordsFactory = affords && affordsUpkeep(yields, UPKEEP.factory);
+  const shipCity = shipBuilder();
   /** Cities whose builds are done today (STORY-128). */
   const idle: City[] = [];
   // As forEach went: the cities there at the start, by index
@@ -1610,7 +1911,8 @@ function* advisorDay(): Generator<void, void, void> {
     if (!(i in p.cities)) continue;
     const c = p.cities[i];
     const soldiers = soldiersIn(c.tile).length;
-    const available = startable(c);
+    const all = startable(c);
+    const available = affordsFactory ? all : all.filter(b => b !== 'factory' && b !== 'powerplant');
     const luxury = cityLuxury(c, yields[i], rates().tax, rates().lux);
     const bigger = cityMood({ ...c, size: c.size + 1 }, soldiers, p.cities.length, faith(), luxury, p.gov, awayOf(c));
     // At the city stage the city level's advisor sets the way to the ready settlement (STORY-105, STORY-089)
@@ -1639,11 +1941,12 @@ function* advisorDay(): Generator<void, void, void> {
     const caravan = caravanBuild(c, available, advice?.build ?? null);
     // The state's university or bank in a city with nothing better than gold (STORY-124)
     const state = c.build === 'coinage' && !town ? stateBuild(p.stateAdvisor, available, affords) : null;
-    const build = war ?? first ?? ordered ?? caravan ?? advice?.build ?? state;
+    const ship = shipCity?.city === c && available.includes(shipCity.ship) ? shipCity.ship : null;
+    const build = war ?? first ?? ordered ?? ship ?? caravan ?? advice?.build ?? state;
     // The settler for a waiting city site is not changed in the city that builds it (STORY-113:
     // only there, or every city that ever built one kept building them, Utu's review)
     if (build && build !== c.build && !(c.build === 'settler' && p.pendingSite !== null && c === settlerBuilder(p.pendingSite))) {
-      const by = war || (caravan !== null && build === caravan) || (state !== null && build === state) ? 'state' : ordered ? 'province' : town ? 'town' : 'city';
+      const by = war || (caravan !== null && build === caravan) || (state !== null && build === state) || (ship !== null && build === ship && shipCity!.war) ? 'state' : ordered ? 'province' : town ? 'town' : 'city';
       if (dispatch({ kind: 'build', city: c.tile, build }, by)) advise([cityRef(c.tile, c.name), ' rakentaa: ', buildRef(build)], by);
     }
     if (!build && c.build === 'coinage' && !yields[i].disorder && !town) idle.push(c);
@@ -1657,6 +1960,7 @@ function* advisorDay(): Generator<void, void, void> {
     }
     yield;
   }
+  overseasDay();
   if (p.cityAdvisor !== 'none' && !cityStage()) {
     expandDay();
     suggestStrategy(idle);
@@ -1839,9 +2143,10 @@ function stateAdvisorDay(a: Exclude<StateAdvisor, 'none'>, yields: CityYield[]) 
   }
   // Laajentaja and Oppinut wait for the Republic and turn to it once it is known, also from
   // Monarchy (Sami 2026-11-26: one anarchy), and Kenraali to Monarchy from Despotism only, never
-  // back from the Republic (STORY-125, own)
+  // back from the Republic (STORY-125, own). Democracy and Communism are the player's to choose
+  // (STORY-122, own), and no advisor turns back from them
   const targets = revolutionTargets();
-  const to = a !== 'war' ? (targets.includes('republic') ? 'republic' : null) : p.gov === 'despotism' && targets.includes('monarchy') ? 'monarchy' : null;
+  const to = a !== 'war' ? (targets.includes('republic') && (p.gov === 'despotism' || p.gov === 'monarchy') ? 'republic' : null) : p.gov === 'despotism' && targets.includes('monarchy') ? 'monarchy' : null;
   if (to && dispatch({ kind: 'revolution', to }, 'state')) advise(`vallankumous ${REVOLUTION_TO[to]}`, 'state');
   // Luxury a step up while a city is in disorder, a step down after calm days
   const disorder = yields.some(y => y.disorder);
@@ -1920,7 +2225,8 @@ function setAdvisor(level: AdvisorLevel, id: string): boolean {
 export function revolutionTargets(): RevolutionTarget[] {
   const p = play;
   if (!p || p.gov === 'anarchy') return [];
-  return (['monarchy', 'republic'] as const).filter(t => t !== p.gov && p.research.known.has(t));
+  // With Kansojen liitto any of them, known or not (Freeciv civ1 effect_united_nations Any_Government)
+  return REVOLUTION_TARGETS.filter(t => t !== p.gov && (p.research.known.has(t) || hasWonder('nations')));
 }
 
 /**
@@ -1929,10 +2235,43 @@ export function revolutionTargets(): RevolutionTarget[] {
  */
 export function startRevolution(to: RevolutionTarget = 'monarchy'): boolean {
   if (!play || !game || !revolutionTargets().includes(to)) return false;
+  // ... and at once, with no anarchy (effect_united_nations_1 No_Anarchy, STORY-122)
+  if (hasWonder('nations')) {
+    play.gov = to;
+    for (const c of play.cities) delete c.riot;
+    view.notice(`Vallankumous ilman anarkiaa: ${GOVERNMENTS[to].name} on hallitusmuoto`);
+    return true;
+  }
   play.gov = 'anarchy';
   play.revolutionTo = to;
   play.anarchyUntil = clock.day + revolutionDays(game.seed, clock.day);
   view.notice(`Vallankumous: anarkiaa ${play.anarchyUntil - clock.day} pv, sitten ${GOVERNMENTS[to].name}`);
+  return true;
+}
+
+/**
+ * Democracy falls into anarchy once a city has been in disorder more days in a row than it stands
+ * (STORY-122; Freeciv civ1 Revolution_Unhappiness 2). After it comes the Republic, else Monarchy,
+ * else Democracy again (own: Freeciv's player chooses), and with Kansojen liitto it does not fall
+ * (own: there is no anarchy to fall into). True when it fell today.
+ */
+function fallsToday(yields: readonly CityYield[]): boolean {
+  const p = play!;
+  const stands = GOVERNMENTS[p.gov].falls;
+  p.cities.forEach((c, i) => {
+    if (stands !== undefined && yields[i].disorder) c.riot = (c.riot ?? 0) + 1;
+    else delete c.riot;
+  });
+  if (stands === undefined || hasWonder('nations')) return false;
+  const c = p.cities.find(x => (x.riot ?? 0) > stands);
+  if (!c) return false;
+  const name = GOVERNMENTS[p.gov].name;
+  p.revolutionTo = p.research.known.has('republic') ? 'republic' : p.research.known.has('monarchy') ? 'monarchy' : 'democracy';
+  p.gov = 'anarchy';
+  p.anarchyUntil = clock.day + revolutionDays(game!.seed, clock.day);
+  for (const x of p.cities) delete x.riot;
+  view.notice([`${name} kaatui, kun levottomuudet jatkuivat: `, cityRef(c.tile, c.name), ` · anarkiaa ${p.anarchyUntil - clock.day} pv`]);
+  moment('raid', c.tile);
   return true;
 }
 
@@ -1975,7 +2314,7 @@ function noteDiscoveries(fresh: number[]) {
     const at = tileCenter(tile);
     let finder = 0, best = Infinity;
     for (const u of play.units.units) {
-      const a = u.kind === 'scout' ? tileCenter(u.tile).angleTo(at) : Infinity;
+      const a = u.kind === 'scout' || isShip(u.kind) ? tileCenter(u.tile).angleTo(at) : Infinity;
       if (a < best) { best = a; finder = u.id; }
     }
     openRuin(tile, finder);
@@ -1991,7 +2330,7 @@ function noteDiscoveries(fresh: number[]) {
 /** Soldiers in the city on a tile. */
 export const soldiersIn = (tile: number) => (play ? play.units.units.filter(u => isSoldier(u.kind) && u.tile === tile) : []);
 /** The best soldier a city can build now (STORY-043). */
-export const bestSoldier = (): Defender => (play?.research.known.has('gunpowder') ? 'musketeer' : play?.research.known.has('bronze') ? 'phalanx' : 'warrior');
+export const bestSoldier = (): Defender => (play?.research.known.has('conscription') ? 'rifleman' : play?.research.known.has('gunpowder') ? 'musketeer' : play?.research.known.has('bronze') ? 'phalanx' : 'warrior');
 
 const raidWorld: RaidWorld = {
   cost: id => world.cost(id),
@@ -2041,6 +2380,77 @@ function reachable(from: number, to: number): boolean {
   if (unitPath(from, to) !== null) return true;
   noWay.add(key);
   return false;
+}
+
+// ─── A campaign over the sea (STORY-122) ──────────
+// The Kenraali's target may lie behind the sea: the army gathers in a port, ships take it over a
+// load at a time, and it marches from the shore once all of it is there (own).
+
+/** Land a unit put ashore for a campaign stands on: this many tiles around the target. */
+const BEACH_TILES = 3000;
+/** The ways to targets over the sea, by the target and the player's cities; null where there is none (not saved). */
+const seaCampaigns = new Map<string, { port: number; shore: number; beach: Set<number> } | null>();
+
+/** The port, the shore to land on and the land around it when the army cannot walk to the target and a ship could take it; else null. */
+function campaignSea(target: number): { port: number; shore: number; beach: Set<number> } | null {
+  const p = play!;
+  if (!p.research.known.has('navigation')) return null;
+  const staging = stagingCity(target);
+  if (!staging || reachable(staging.tile, target)) return null;
+  const key = `${game?.seed}>${target}>${p.cities.map(c => c.tile).join('.')}`;
+  let found = seaCampaigns.get(key);
+  if (found === undefined) {
+    found = null;
+    // The land around the target, the nearest first: the shore is on it, so the army can walk on
+    const beach = new Set([target]);
+    let shore: number | null = null;
+    for (const t of beach) {
+      if (beach.size >= BEACH_TILES) break;
+      for (const n of neighbors(t)) if (!beach.has(n) && Number.isFinite(world.cost(n))) beach.add(n);
+      if (shore === null && t !== target && isShore(t)) shore = t;
+    }
+    if (shore !== null) {
+      const at = tileCenter(target);
+      const ports = p.cities.filter(c => harbour(c.tile)).sort((a, b) => at.angleTo(tileCenter(a.tile)) - at.angleTo(tileCenter(b.tile))).slice(0, 3);
+      const port = ports.find(c => dockOf(shore, c.tile, seaWorld));
+      if (port) found = { port: port.tile, shore, beach };
+    }
+    seaCampaigns.set(key, found);
+  }
+  return found;
+}
+
+/** The army that can take part: those aboard, over there, in the port or on their way to it; the others cannot come. */
+function seaTroops(sea: { port: number; beach: Set<number> }): Unit[] {
+  return army().filter(u => u.aboard !== undefined || sea.beach.has(u.tile) || u.tile === sea.port || u.path.at(-1) === sea.port || reachable(u.tile, sea.port));
+}
+
+/** A day of the crossing before the march: the army gathers in the port, and idle ships take it over once it is all there. */
+function crossSea(sea: { port: number; shore: number; beach: Set<number> }, troops: Unit[], need: number) {
+  const booked = play!.units.booked();
+  const over = troops.filter(u => u.aboard === undefined && sea.beach.has(u.tile));
+  const home = troops.filter(u => u.aboard === undefined && !sea.beach.has(u.tile) && !booked.has(u.id));
+  for (const u of home) if (u.tile !== sea.port && !u.path.length) u.path = unitPath(u.tile, sea.port) ?? [];
+  const waiting = home.filter(u => u.tile === sea.port);
+  if (over.length + booked.size + waiting.length < need) return;
+  for (const ship of idleCarriers()) {
+    const load = waiting.splice(0, SHIPS[ship.kind as Ship].carries);
+    if (!load.length) return;
+    if (sendShip(ship, load, sea.shore, 'state')) advise([unitRef(ship.id, ship.name), ` vie ${load.length} hyökkääjää meren yli`], 'state');
+  }
+}
+
+/** The Kenraali's warships sail next to a target on the shore, and fight once the army marches. */
+function warshipsDay(target: number): WarEvent[] {
+  const p = play!;
+  const ships = p.units.units.filter(u => (WARSHIPS as readonly string[]).includes(u.kind));
+  const around = neighbors(target);
+  for (const ship of ships) {
+    if (ship.voyage || around.includes(ship.tile)) continue;
+    const way = dockOf(target, ship.tile, seaWorld);
+    if (way) sendShip(ship, [], way.dock, 'state');
+  }
+  return p.war.bombard(ships, warWorld, clock.day);
 }
 
 const warWorld: WarWorld = {
@@ -2108,8 +2518,10 @@ function armyHome() {
   const p = play!;
   if ((p.stateAdvisor === 'war' && p.war.target !== null) || !p.cities.length) return;
   const cities = new Set(p.cities.map(c => c.tile));
+  const stranded: Unit[] = [];
+  const booked = p.units.booked();
   for (const u of army()) {
-    if (cities.has(u.tile) || u.path.length) continue;
+    if (cities.has(u.tile) || u.path.length || u.aboard !== undefined || booked.has(u.id)) continue;
     const at = tileCenter(u.tile);
     const near = p.cities.map(c => [tileCenter(c.tile).angleTo(at), c.tile] as const).sort((a, b) => a[0] - b[0]);
     for (const [, home] of near) {
@@ -2122,7 +2534,14 @@ function armyHome() {
       }
       noWay.add(key);
     }
+    if (!u.path.length) stranded.push(u);
   }
+  // Those left over the sea come home by an idle ship, the ones on a tile together (STORY-122)
+  const ship = stranded.length ? idleCarriers()[0] : undefined;
+  if (!ship) return;
+  const port = p.cities.find(c => harbour(c.tile));
+  const load = stranded.filter(u => u.tile === stranded[0].tile).slice(0, SHIPS[ship.kind as Ship].carries);
+  if (port) sendShip(ship, load, port.tile, 'state');
 }
 
 /** The Kenraali's campaign day: the target, the army gathering, and the fights. */
@@ -2138,7 +2557,9 @@ function warDay() {
     const aim = open.filter(n => n.state === p.targetState);
     const from = tileCenter(p.cities[0]?.tile ?? p.units.camp);
     const near = (aim.length ? aim : open).sort((a, b) => from.angleTo(tileCenter(a.tile)) - from.angleTo(tileCenter(b.tile)));
-    const next = near.slice(0, 3).find(n => { const c = stagingCity(n.tile); return c !== null && reachable(c.tile, n.tile); }) ?? null;
+    const next = near.slice(0, 3).find(n => { const c = stagingCity(n.tile); return c !== null && reachable(c.tile, n.tile); })
+      // None by land: the nearest a ship could take the army to (STORY-122)
+      ?? near.slice(0, 3).find(n => campaignSea(n.tile) !== null) ?? null;
     p.war.setTarget(next?.tile ?? null);
     if (next) advise(`sotaretken kohde: ${next.name}`, 'state');
   }
@@ -2152,26 +2573,42 @@ function warDay() {
     return;
   }
   const name = nativeAt(target)?.name ?? tribeAt(target)?.tribe.name ?? rivalCityAt(target)!.city.name;
-  const troops = army();
+  const sea = campaignSea(target);
+  const troops = sea ? seaTroops(sea) : landTroops(target);
   // Before the march the army gathers in the city nearest to the target, and gold buys
   // attackers, at half the treasury at most
   const camp = stagingCity(target);
   const need = warNeed(target);
+  if (sea && !p.war.marching && troops.length >= need) crossSea(sea, troops, need);
   if (!p.war.marching && camp && troops.length < need) {
-    for (const u of troops) if (u.tile !== camp.tile && !u.path.length) u.path = unitPath(u.tile, camp.tile) ?? [];
+    const at = sea ? sea.port : camp.tile;
+    for (const u of troops) if (u.tile !== at && !u.path.length && !sea?.beach.has(u.tile) && u.aboard === undefined) u.path = unitPath(u.tile, at) ?? [];
     for (const c of armyCities(target)) {
       const price = buyCost(c);
       if (!isAttacker(c.build) || price <= 0 || price * 2 > p.gold || !dispatch({ kind: 'buy', city: c.tile }, 'state')) continue;
       advise(['osti: ', cityRef(c.tile, c.name), ' · ', buildRef(c.build), ` (${price} kultaa)`], 'state');
     }
   }
-  const events = p.war.day(troops, warWorld, clock.day, need);
+  // Over the sea only those there march (STORY-122); the warships fight first
+  const events = warshipsDay(target);
+  events.push(...p.war.day(sea ? troops.filter(u => u.aboard === undefined && sea.beach.has(u.tile)) : troops, warWorld, clock.day, need));
   if (!events.length) return;
   view.notice(`${warNotice(events)} · ${name}`);
   moment(events.some(e => e === 'lost' || e === 'razed') ? 'raid' : 'victory', target);
   if (events.includes('taken')) advise(`${name} vallattu`, 'state');
   if (events.includes('razed')) advise(`${name} tuhoutui`, 'state');
   if (events.includes('routed')) advise(`${name} hajosi · ${RANSOM_GOLD} kultaa lunnaita`, 'state');
+}
+
+/** The army for a target by land: those a ship left over the sea, with no way there, do not count (STORY-122). */
+function landTroops(target: number): Unit[] {
+  const p = play!;
+  const camp = stagingCity(target);
+  // Before there are ships nobody is left over the sea
+  if (!camp || !p.research.known.has('navigation')) return army();
+  const booked = p.units.booked();
+  const around = neighbors(target);
+  return army().filter(u => u.aboard === undefined && !booked.has(u.id) && (u.path.length > 0 || u.tile === camp.tile || around.includes(u.tile) || reachable(u.tile, camp.tile)));
 }
 
 /** Attackers the Kenraali gathers against a city-state, by the odds of the strongest attacker known. */
@@ -2186,7 +2623,8 @@ function warBuild(c: City, available: Build[]): Build | null {
   const p = play!;
   const target = p.war.target;
   if (target === null || p.war.marching || !armyCities(target).includes(c)) return null;
-  if (army().length >= warNeed(target)) return null;
+  const sea = campaignSea(target);
+  if ((sea ? seaTroops(sea) : landTroops(target)).length >= warNeed(target)) return null;
   return [...ATTACKERS].reverse().find(k => available.includes(k)) ?? null;
 }
 
@@ -2480,6 +2918,9 @@ function loseCity(c: City, to: Rival | null) {
   if (to) to.gain(c);
   p.cities.splice(i, 1);
   if (p.proposal === c.tile) p.proposal = null;
+  // ... and a ship in its port, with those aboard (STORY-122)
+  const inPort = p.units.units.filter(x => isShip(x.kind) && x.tile === c.tile);
+  for (const u of [...p.units.units.filter(x => x.aboard !== undefined && inPort.some(s => s.id === x.aboard)), ...inPort]) p.units.disband(u, world);
   for (const u of p.units.units.filter(x => x.home === c.id)) p.units.disband(u, world);
   for (const u of p.units.units) if (u.home !== null && u.home > c.id) u.home--;
   p.cities.forEach((x, k) => { x.id = k; });
@@ -2620,6 +3061,8 @@ function* dayPhases(day: number): Generator<void, void, void> {
   // The founding settler's name goes into the chronicle before the settler becomes the city
   const founder = p.units.founding ? (p.units.settler?.name ?? null) : null;
   const founded = yield* p.units.dayEach(world);
+  yield;
+  seaDay();
   scouting = false;
   founded.forEach(t => foundAt(t, founder));
   caravansDay();

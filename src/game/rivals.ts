@@ -24,7 +24,9 @@ export const RIVAL_ORDER: readonly Advance[] = ['bronze', 'horseback', 'alphabet
   // STORY-121 (own): Philosophy last, so that the player has a chance at its gift
   'mysticism', 'literacy', 'trade', 'astronomy', 'bridges', 'philosophy', 'republic',
   // STORY-124 (own): the knight first
-  'feudalism', 'chivalry', 'engineering', 'invention', 'gunpowder', 'religion', 'academia', 'medicine', 'banking'];
+  'feudalism', 'chivalry', 'engineering', 'invention', 'gunpowder', 'religion', 'academia', 'medicine', 'banking',
+  // STORY-122 (own): the cannon first. The rivals build no ships yet (Sami 2026-12-22)
+  'metallurgy', 'navigation', 'physics', 'steam', 'railroad', 'industry', 'steel', 'chemistry', 'explosives', 'conscription', 'magnetism', 'gravity', 'democracy', 'electricity', 'corporation', 'refining', 'communism'];
 /** A rival's share of trade that becomes science (own: the player's start rate). */
 const RIVAL_TAX = 50;
 

@@ -10,13 +10,16 @@
  *  - irrigation and a mine exclude each other (extra conflicts), the newer one stays
  *  - a road adds trade_incr 1 × road_trade_incr_pct (desert, grassland, plains: 100 %) and
  *    takes road_time days (2 to 6)
+ *  - a railroad (STORY-122, commit 731ae24): a road becomes one with Railroad known, 3 days
+ *    (build_time) on any land; every output of the tile grows by half, rounded down (food_bonus,
+ *    shield_bonus and trade_bonus 50), before the government's trade and penalty
  * One turn is one day. Own simplification: roads do not speed movement yet (movement is
  * counted in whole days). The city centre's free irrigation is in cities.ts.
  */
 import type { Terrain, Yield } from './terrainTypes';
 
-export type ImprovementKind = 'irrigation' | 'mine' | 'road';
-export const IMPROVEMENT_NAMES: Record<ImprovementKind, string> = { irrigation: 'Kastelu', mine: 'Kaivos', road: 'Tie' };
+export type ImprovementKind = 'irrigation' | 'mine' | 'road' | 'rail';
+export const IMPROVEMENT_NAMES: Record<ImprovementKind, string> = { irrigation: 'Kastelu', mine: 'Kaivos', road: 'Tie', rail: 'Rautatie' };
 
 interface TerrainWork { irrigation: [number, number]; mine: [number, number]; road: [number, number] }
 /** Per terrain: [bonus, days] for irrigation (food), a mine (shields) and a road (trade). */
@@ -34,15 +37,20 @@ const WORK: Record<Terrain, TerrainWork> = {
   tundra: { irrigation: [0, 0], mine: [0, 0], road: [0, 2] },
 };
 
+/** Days to turn a road into a railroad (Freeciv civ1 terrain.ruleset extra Railroad, build_time). */
+export const RAIL_DAYS = 3;
+/** What a railroad adds to a tile's yield: half of each, rounded down. */
+export const railBonus = (y: Yield): Yield => ({ food: Math.floor(y.food / 2), shield: Math.floor(y.shield / 2), trade: Math.floor(y.trade / 2) });
+
 /**
  * Days of work on this terrain. With Bridge Building a road takes half the days, rounded up
  * (STORY-121, own rule, Sami 2026-11-24: in Freeciv civ1 Bridge Building lets roads cross
  * rivers, which the game has not).
  */
 export const workDays = (kind: ImprovementKind, terrain: Terrain, bridges = false) =>
-  kind === 'road' && bridges ? Math.ceil(WORK[terrain][kind][1] / 2) : WORK[terrain][kind][1];
+  kind === 'rail' ? RAIL_DAYS : kind === 'road' && bridges ? Math.ceil(WORK[terrain][kind][1] / 2) : WORK[terrain][kind][1];
 /** What it adds on this terrain: food, shields or trade; 0 where it brings nothing. */
-const bonus = (kind: ImprovementKind, terrain: Terrain) => WORK[terrain][kind][0];
+const bonus = (kind: ImprovementKind, terrain: Terrain) => (kind === 'rail' ? 0 : WORK[terrain][kind][0]);
 
 /** The yield an improvement adds on this terrain. */
 export function improvementYield(kind: ImprovementKind, terrain: Terrain): Yield {
@@ -50,7 +58,7 @@ export function improvementYield(kind: ImprovementKind, terrain: Terrain): Yield
   return { food: kind === 'irrigation' ? n : 0, shield: kind === 'mine' ? n : 0, trade: kind === 'road' ? n : 0 };
 }
 
-const BIT: Record<ImprovementKind, number> = { irrigation: 1, mine: 2, road: 4 };
+const BIT: Record<ImprovementKind, number> = { irrigation: 1, mine: 2, road: 4, rail: 8 };
 
 /** The improvements built on tiles (player data: kept in the save, not generated). */
 export class Improvements {
@@ -65,6 +73,8 @@ export class Improvements {
     let b = this.bits.get(tile) ?? 0;
     if (kind === 'irrigation') b &= ~BIT.mine;
     if (kind === 'mine') b &= ~BIT.irrigation;
+    // A railroad is laid on its road
+    if (kind === 'rail') b |= BIT.road;
     this.bits.set(tile, b | BIT[kind]);
   }
 
@@ -80,7 +90,7 @@ export class Improvements {
     return [...this.bits].map(([tile, b]) => [tile, (Object.keys(BIT) as ImprovementKind[]).filter(k => b & BIT[k])]);
   }
 
-  /** Extra yield of a tile's improvements. */
+  /** Extra yield of a tile's improvements; a railroad's half is of the whole tile (railBonus). */
   yieldOf(tile: number, terrain: Terrain): Yield {
     const y = { food: 0, shield: 0, trade: 0 };
     for (const kind of ['irrigation', 'mine', 'road'] as const) {
@@ -115,10 +125,13 @@ export interface Job {
  * The most worthwhile job among tiles a city works: the most yield per day of work, with
  * food counted twice as cities weigh tiles. A job never undoes another: no mine where
  * irrigation is, no irrigation where a mine is.
+ *
+ * With Railroad known (`rails`, the tile's yield now, STORY-122) a road becomes a railroad for half
+ * of that yield, and a road that brings nothing itself is built where the railroad on it would.
  */
 export function bestJob(
   tiles: readonly number[], improvements: Improvements, terrainOf: (id: number) => Terrain,
-  neighboursOf: (id: number) => readonly number[], isWater: (id: number) => boolean, bridges = false,
+  neighboursOf: (id: number) => readonly number[], isWater: (id: number) => boolean, bridges = false, rails?: (id: number) => Yield,
 ): Job | null {
   let best: Job | null = null;
   let bestValue = 0;
@@ -133,6 +146,15 @@ export function bestJob(
       if (value > bestValue) {
         bestValue = value;
         best = { tile, kind, days };
+      }
+    }
+    if (rails && terrain !== 'ocean' && !improvements.has(tile, 'rail')) {
+      const y = railBonus(rails(tile));
+      const road = !improvements.has(tile, 'road');
+      const value = (2 * y.food + y.shield + y.trade) / (RAIL_DAYS + (road ? workDays('road', terrain, bridges) : 0));
+      if (value > bestValue) {
+        bestValue = value;
+        best = road ? { tile, kind: 'road', days: workDays('road', terrain, bridges) } : { tile, kind: 'rail', days: RAIL_DAYS };
       }
     }
   }

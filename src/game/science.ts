@@ -25,7 +25,9 @@ import { RESOURCES, TERRAINS, TERRAIN_RULES, type ResourceKind } from './terrain
 
 export type Advance = 'alphabet' | 'bronze' | 'ceremonial' | 'pottery' | 'masonry' | 'currency' | 'writing' | 'law' | 'monarchy' | 'construction' | 'mapmaking' | 'horseback' | 'iron' | 'wheel' | 'mathematics'
   | 'mysticism' | 'literacy' | 'trade' | 'philosophy' | 'astronomy' | 'bridges' | 'republic'
-  | 'engineering' | 'feudalism' | 'religion' | 'academia' | 'banking' | 'medicine' | 'chivalry' | 'invention' | 'gunpowder';
+  | 'engineering' | 'feudalism' | 'religion' | 'academia' | 'banking' | 'medicine' | 'chivalry' | 'invention' | 'gunpowder'
+  | 'democracy' | 'navigation' | 'physics' | 'magnetism' | 'gravity' | 'chemistry' | 'metallurgy'
+  | 'steam' | 'railroad' | 'industry' | 'electricity' | 'corporation' | 'explosives' | 'conscription' | 'refining' | 'communism' | 'steel';
 
 /** An advance, or a kind of special resource to study (STORY-072). */
 export type Study = Advance | ResourceKind;
@@ -76,6 +78,28 @@ export const ADVANCES: Record<Advance, { name: string; needs: Advance[]; from?: 
   chivalry: { name: 'Ritarilaitos', needs: ['feudalism', 'horseback'] },
   invention: { name: 'Keksiminen', needs: ['engineering', 'literacy'] },
   gunpowder: { name: 'Ruuti', needs: ['invention', 'iron'] },
+  // The renaissance and the industrial age (STORY-122, techs.ruleset commit 731ae24): Democracy,
+  // Navigation, Physics, Magnetism, Theory of Gravity, Chemistry and Metallurgy; Steam Engine,
+  // Railroad, Industrialization, Electricity, The Corporation, Explosives, Conscription,
+  // Refining, Communism and Steel. Physics, Chemistry, Electricity, The Corporation and
+  // Explosives only lead on (Sami 2026-12-22)
+  democracy: { name: 'Demokratia', needs: ['philosophy', 'literacy'] },
+  navigation: { name: 'Merenkulku', needs: ['mapmaking', 'astronomy'] },
+  physics: { name: 'Fysiikka', needs: ['mathematics', 'navigation'] },
+  magnetism: { name: 'Magnetismi', needs: ['navigation', 'physics'] },
+  gravity: { name: 'Painovoimateoria', needs: ['astronomy', 'academia'] },
+  chemistry: { name: 'Kemia', needs: ['academia', 'medicine'] },
+  metallurgy: { name: 'Metallurgia', needs: ['gunpowder', 'academia'] },
+  steam: { name: 'Höyryvoima', needs: ['physics', 'invention'] },
+  railroad: { name: 'Rautatie', needs: ['steam', 'bridges'] },
+  industry: { name: 'Teollistuminen', needs: ['railroad', 'banking'] },
+  electricity: { name: 'Sähkö', needs: ['metallurgy', 'magnetism'] },
+  corporation: { name: 'Osakeyhtiö', needs: ['banking', 'industry'] },
+  explosives: { name: 'Räjähteet', needs: ['gunpowder', 'chemistry'] },
+  conscription: { name: 'Asevelvollisuus', needs: ['republic', 'explosives'] },
+  refining: { name: 'Jalostus', needs: ['chemistry', 'corporation'] },
+  communism: { name: 'Kommunismi', needs: ['philosophy', 'industry'] },
+  steel: { name: 'Teräs', needs: ['metallurgy', 'industry'] },
 };
 export const ADVANCE_LIST = Object.keys(ADVANCES) as Advance[];
 
@@ -132,18 +156,23 @@ export const opensFrom = (k: ResourceKind) => ADVANCE_LIST.filter(a => ADVANCES[
 /** The advance each building and unit needs (buildings.ruleset and units.ruleset reqs). */
 export const NEEDS: Partial<Record<Build, Advance>> = { granary: 'pottery', walls: 'masonry', market: 'currency', library: 'writing', phalanx: 'bronze', temple: 'ceremonial', aqueduct: 'construction', colosseum: 'construction', colossus: 'bronze', gardens: 'pottery', greatwall: 'masonry', horseman: 'horseback', swordsman: 'iron', chariot: 'wheel', catapult: 'mathematics',
   oracle: 'mysticism', greatlibrary: 'literacy', observatory: 'astronomy', caravan: 'trade',
-  cathedral: 'religion', university: 'academia', bank: 'banking', chapel: 'religion', bach: 'religion', theatre: 'medicine', musketeer: 'gunpowder', knight: 'chivalry' };
+  cathedral: 'religion', university: 'academia', bank: 'banking', chapel: 'religion', bach: 'religion', theatre: 'medicine', musketeer: 'gunpowder', knight: 'chivalry',
+  cannon: 'metallurgy', rifleman: 'conscription', factory: 'industry', powerplant: 'refining',
+  sail: 'navigation', frigate: 'magnetism', ironclad: 'steam', transport: 'industry', battleship: 'steel',
+  magellan: 'navigation', newton: 'gravity', darwin: 'railroad', suffrage: 'industry', nations: 'communism' };
 
 /**
  * The unit that takes another's place (STORY-124; units.ruleset obsolete_by): once it can be
  * built the old one cannot, and those already built stay. The wonders do not grow obsolete
  * (own rule, Sami 2026-12-21; in Freeciv they do).
  */
-export const REPLACED_BY: Partial<Record<Build, Build>> = { warrior: 'musketeer', phalanx: 'musketeer', swordsman: 'musketeer', horseman: 'musketeer', chariot: 'knight' };
-/** Whether a unit's place is taken by one the people can build. */
-export const replaced = (b: Build, known: { has(a: Advance): boolean }) => {
+export const REPLACED_BY: Partial<Record<Build, Build>> = { warrior: 'musketeer', phalanx: 'musketeer', swordsman: 'musketeer', horseman: 'musketeer', chariot: 'knight',
+  // STORY-122: Cannon and Riflemen, and the ships that carry
+  catapult: 'cannon', musketeer: 'rifleman', sail: 'frigate', frigate: 'transport' };
+/** Whether a unit's place is taken by one the people can build, or by the one after it. */
+export const replaced = (b: Build, known: { has(a: Advance): boolean }): boolean => {
   const by = REPLACED_BY[b];
-  return by !== undefined && known.has(NEEDS[by]!);
+  return by !== undefined && (known.has(NEEDS[by]!) || replaced(by, known));
 };
 
 /** Bulbs for the next advance when `known` advances are known. */
