@@ -1,0 +1,89 @@
+{
+  "id": "TICKET-TEST-110",
+  "story": "STORY-122",
+  "implementation_ticket": "TICKET-IMPL-110",
+  "status": "in_progress",
+  "ai_testing": {
+    "environment": "Paikallinen Linux (2 vCPU), Chromium headless; Vitest Nodessa",
+    "tooling": "Vitest, Playwright",
+    "cases": [
+      {
+        "steps": "Vitest koko sarja",
+        "expected": "Vihreä",
+        "result": "490 testiä läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Laivat Nodessa: rakentaminen, matka, tallennus kesken matkan, uppoaminen, menetetty satama",
+        "expected": "civ1:n luvut, ja tallennus säilyttää matkan",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Kenraali: 10 tykkiä, kuljetuslaiva ja taistelulaiva saarta vastaan",
+        "expected": "Joukko ylittää meren erissä ja valtaa kaupungin",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Demokratia levottomassa kaupungissa",
+        "expected": "Kaatuu kolmantena päivänä, sitten Tasavalta; rauhassa pysyy kokoihin 1–24 asti",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Pitkät pelit, 900 päivää: siemenet 42 ja 7 (Laajentaja) sekä 1, 7, 100 ja 2024 (Kenraali)",
+        "expected": "Teräkseen päästään, mikään ei jää jumiin",
+        "result": "Kaikki 48 keksintöä opittiin, Teräs päivinä 306–752; laivan rakensivat vain siemenet 42 ja 100, muilla tunnettu rannikko oli suljetussa valtiossa",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Kultaiset tilat (siemen 42, päivät 50–200)",
+        "expected": "Alkupeli ei hidastu",
+        "result": "Tilat eivät muuttuneet lainkaan",
+        "outcome": "pass"
+      },
+      {
+        "steps": "E2E: 46 selaintestiä muutoksen alueelta",
+        "expected": "Vihreä",
+        "result": "Läpi; läänitesti epäonnistui kerran neljästä, ja mainissa kerran kolmesta, joten ehto korjattiin. Korjattu testi meni läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "E2E koko sarja ja CI",
+        "expected": "Vihreä",
+        "result": "Ei ajettu: haaraa ei ole viety GitHubiin",
+        "outcome": "not_run"
+      },
+      {
+        "steps": "Erillinen katselmointi (Utu)",
+        "expected": "Tehty",
+        "result": "Ei tehty",
+        "outcome": "not_run"
+      }
+    ]
+  },
+  "human_acceptance": {
+    "checked_items": [
+      {
+        "item": "Laivan käsky yksikköpaneelista on selkeä puhelimella",
+        "checked": false
+      },
+      {
+        "item": "Laivojen, tykin ja kiväärimiehen hahmot sekä 17 kuvaa kelpaavat",
+        "checked": false
+      },
+      {
+        "item": "Demokratian raja, puolet asukkaista viihdyttäjinä, kelpaa",
+        "checked": false
+      },
+      {
+        "item": "Neuvonantajien satamakaupunki ja tutkiva laiva kelpaavat",
+        "checked": false
+      }
+    ],
+    "decision": null,
+    "signed_by": null,
+    "date": null
+  }
+}
