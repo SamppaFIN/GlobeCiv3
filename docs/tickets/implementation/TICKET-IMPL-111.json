@@ -1,0 +1,18 @@
+{
+  "id": "TICKET-IMPL-111",
+  "story": "STORY-131",
+  "plan": "PLAN-111",
+  "implemented_by_model": "Opus 5.6 (Enki)",
+  "status": "review",
+  "change_summary": "src/globe/pieces.ts tekee jokaisesta 2D-piirroksesta paksun kappaleen, jonka pinnalla piirros on. UnitLayer antaa jokaisen näkyvän hahmon paikan kappaleelle, kun 3D on valittu: yksiköt, laivat, rosvot, kaupungit, alkuperäiset, kilpailijat, leirit, lippu, kastelu, kaivos ja rautatie. Kytkin 2D/3D on yläpaneelin alla.",
+  "impact_analysis": {
+    "affected_callers": [
+      "UnitLayer.update saa kameran paikan sijasta kameran",
+      "Ilmoitusten paikka"
+    ],
+    "risk": "Pieni: 2D on oletus, eikä pelin tila muutu"
+  },
+  "notes": "(1) Oletus on 2D. (2) Valintarengas, reitit, rajat ja tiet pysyvät ennallaan, samoin maaston luonnonvaramerkit ja kaupunkialueiden yläpuoliset yksikkömerkit. (3) Matkalla oleva yksikkö kääntyy kulkusuuntaansa. (4) Kaupunkitasolla puu tai talo voi peittää 3D-merkin, koska merkki on osa maastoa; 2D-merkki piirretään kaiken päälle. (5) Ilmoitus siirtyi 60 px alemmas, jotta se ei peitä kytkintä.",
+  "commit": "b05a1de",
+  "progress": 100
+}

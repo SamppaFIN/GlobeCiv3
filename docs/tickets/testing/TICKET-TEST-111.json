@@ -1,0 +1,95 @@
+{
+  "id": "TICKET-TEST-111",
+  "story": "STORY-131",
+  "implementation_ticket": "TICKET-IMPL-111",
+  "status": "in_progress",
+  "ai_testing": {
+    "environment": "Paikallinen Linux (2 vCPU, ei näytönohjainta), Chromium headless; Vitest Nodessa",
+    "tooling": "Vitest, Playwright",
+    "cases": [
+      {
+        "steps": "Vitest koko sarja",
+        "expected": "Vihreä",
+        "result": "497 testiä läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Kappaleen geometria: kiekko, rengas ja kaksi osaa",
+        "expected": "Suljettu pinta, sivut ulospäin",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Selain: 13 maayksikköä, viisi laivaa ja kaupungit; vaihto 3D:hen ja uudelleenlataus",
+        "expected": "Kaikki kappaleina, valinta säilyy, ei konsolivirheitä",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Selain: 3D-merkin napautus ja paluu 2D:hen",
+        "expected": "Yksikkö valitaan",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Puhelin 390×844: kytkimen koko ja ilmoituksen paikka",
+        "expected": "Vähintään 44 px, ei päällekkäin",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Kuvakaappaukset kartalta ja kaupunkitasolta, työpöytä ja puhelin",
+        "expected": "Merkit tunnistaa",
+        "result": "Katsottu; kastelu, kaivos ja rautatie olivat ensin maan sisällä, korjattu",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Ruudun väli ohjelmallisella piirrolla, 2D ja 3D",
+        "expected": "3D ei hidasta selvästi",
+        "result": "179 ms ja 219 ms ilman näytönohjainta; oikealla laitteella ei mitattu",
+        "outcome": "pass"
+      },
+      {
+        "steps": "E2E: 25 selaintestiä muutoksen alueelta",
+        "expected": "Vihreä",
+        "result": "24 läpi; uusi testi etsi kytkintä aloitusnäytöltä, testi korjattiin ja meni läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "E2E koko sarja ja CI",
+        "expected": "Vihreä",
+        "result": "Ei ajettu",
+        "outcome": "not_run"
+      },
+      {
+        "steps": "Erillinen katselmointi (Utu)",
+        "expected": "Tehty",
+        "result": "Ei tehty",
+        "outcome": "not_run"
+      }
+    ]
+  },
+  "human_acceptance": {
+    "checked_items": [
+      {
+        "item": "3D-merkit näyttävät hyviltä puhelimella (Galaxy S23 Ultra)",
+        "checked": false
+      },
+      {
+        "item": "Peli pysyy sujuvana 3D-merkeillä",
+        "checked": false
+      },
+      {
+        "item": "Kytkimen paikka on hyvä",
+        "checked": false
+      },
+      {
+        "item": "Oletus 2D kelpaa",
+        "checked": false
+      }
+    ],
+    "decision": null,
+    "signed_by": null,
+    "date": null
+  }
+}

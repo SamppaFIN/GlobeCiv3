@@ -1,0 +1,47 @@
+{
+  "id": "PLAN-111",
+  "story": "STORY-131",
+  "author_model": "Opus 5.6 (Enki)",
+  "date": "2026-12-22",
+  "approach": "Jokainen kartan pelimerkki saa 3D-version, jonka tekstuuri on nykyinen 2D-piirros (Sami 2026-12-22). Kappale leikataan piirroksen ääriviivaa pitkin (marching squares alfakanavasta), etu- ja takapuoli pullistuvat keskeltä, ja seinä yhdistää ne. Merkki seisoo pyöreällä jalustalla omistajansa värissä. Valo on osa materiaalia (matcap), joten merkki näkyy samoin joka puolella palloa. Kytkin 2D/3D on yläpaneelin alla, ja valinta säilyy selaimessa; se ei ole pelin komento eikä kuulu tallennukseen. Oletus on 2D.",
+  "alternatives_considered": [
+    {
+      "name": "Jokainen merkki mallinnetaan erikseen",
+      "pros": "Oikeat muodot joka suunnasta",
+      "cons": "Yli 30 mallia, ja jokainen uusi merkki on tehtävä kahdesti",
+      "rejected_because": "Sami valitsi 2D-kuvat tekstuureiksi"
+    },
+    {
+      "name": "Clauden 3D Builds",
+      "pros": "Valmis työkalu",
+      "cons": "Tarkoitettu fyysisille esineille, ja mallit pitäisi tuoda peliin tiedostoina",
+      "rejected_because": "Ei sovi pelin merkkeihin"
+    }
+  ],
+  "files_to_change": [
+    "src/globe/pieces.ts (uusi) ja pieces.test.ts",
+    "src/globe/unitLayer.ts ja main.ts",
+    "src/ui/gameHud.ts ja hud.css",
+    "tests/e2e/pieces.e2e.ts (uusi)"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "action": "Kappale piirroksen alfakanavasta",
+      "verify": "Vitest: suljettu pinta, sivut ulospäin, ääriviiva ja tekstuurin paikka oikein"
+    },
+    {
+      "step": 2,
+      "action": "Merkit kartalle kaikille hahmoille",
+      "verify": "Selain: jokainen yksikkö, laiva, kaupunki ja ruudun merkki näkyy; kuvakaappaukset"
+    },
+    {
+      "step": 3,
+      "action": "Kytkin ja valinnan säilyminen",
+      "verify": "Selain: vaihto molempiin suuntiin, säilyy uudelleenlatauksessa, mahtuu puhelimeen"
+    }
+  ],
+  "status": "approved",
+  "open_questions": [],
+  "next": "Enki toteuttaa."
+}

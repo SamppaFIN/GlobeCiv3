@@ -1,9 +1,9 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-22T00:59:57Z",
+    "generated_at": "2026-12-22T13:26:56Z",
     "generated_by": "init-project v1.0 (uusintahaastattelu 2026-11-19)",
-    "git_commit": "961c988",
+    "git_commit": "b05a1de",
     "git_branch": "main",
     "language": "fi"
   },
@@ -111,7 +111,8 @@
         "STORY-018",
         "STORY-100",
         "STORY-116",
-        "STORY-128"
+        "STORY-128",
+        "STORY-131"
       ],
       "progress": 0
     },
@@ -3337,6 +3338,29 @@
         "plan": "PLAN-109",
         "implementation": "TICKET-IMPL-109",
         "testing": "TICKET-TEST-109"
+      }
+    },
+    {
+      "id": "STORY-131",
+      "epic": "EPIC-005",
+      "title": "Pelimerkit 3D:nä",
+      "type": "story",
+      "narrative": "Pelaajana haluan valita, näkyvätkö pelimerkit litteinä vai 3D-kappaleina, jotta kartta näyttää lautapeliltä.",
+      "effort": "M",
+      "depends_on": [
+        "STORY-122"
+      ],
+      "acceptance_criteria": [
+        "Jokaisella kartan pelimerkillä on 3D-versio, jonka tekstuuri on sen 2D-piirros.",
+        "Kytkin vaihtaa 2D:n ja 3D:n välillä, ja valinta säilyy seuraavaan käyntiin.",
+        "Kytkin on puhelimella vähintään 44 px, eikä se muuta pelin tilaa."
+      ],
+      "status": "review",
+      "progress": 100,
+      "linked": {
+        "plan": "PLAN-111",
+        "implementation": "TICKET-IMPL-111",
+        "testing": "TICKET-TEST-111"
       }
     }
   ]
