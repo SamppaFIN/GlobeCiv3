@@ -52,7 +52,7 @@
       {
         "steps": "E2E koko sarja ja CI",
         "expected": "Vihreä",
-        "result": "Ei ajettu: haaraa ei ole viety GitHubiin",
+        "result": "Ei vielä tulosta: viety mainiin 2026-12-22",
         "outcome": "not_run"
       },
       {
