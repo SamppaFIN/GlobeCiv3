@@ -18,7 +18,7 @@ const GAP_X = 22;
 const GAP_Y = 8;
 
 /** A long compound name may break at its seam in a narrow node: "Hautajais-riitit". */
-const SEAMS = ['Hautajais', 'Laki', 'Raha', 'Pronssi', 'Rauta', 'Kartan', 'Siltojen'];
+const SEAMS = ['Hautajais', 'Laki', 'Raha', 'Pronssi', 'Rauta', 'Kartan', 'Siltojen', 'Painovoima', 'Ase'];
 const breakable = (name: string) => {
   const seam = SEAMS.find(p => name.startsWith(p) && name.length > p.length + 3);
   return seam ? `${seam}\u00AD${name.slice(seam.length)}` : name;

@@ -78,7 +78,8 @@ test('the province level: culture widens the border, a worker joins a strategic 
   const joined = await province(page);
   const shields: Record<string, number> = { horses: 1, coal: 2, oil: 3 };
   expect(joined.cities[0].shields).toBe(shields[res.kind]);
-  expect(joined.joined).toEqual([{ province: joined.cities[0].province, kinds: [res.kind] }]);
+  // At 4× a day or two more may pass, and the next province's resource may be joined too
+  expect(joined.joined).toContainEqual({ province: joined.cities[0].province, kinds: [res.kind] });
   expect(rowsOf(await debug(page, 'tileView', res.tile))['Yhteys']).toMatch(/^yhdistetty tiellä: läänin kaupungit \+\d tuotantoa$/);
   const panel = rowsOf(await debug(page, 'regionView', 1, joined.cities[0].province));
   expect(panel['Yhdistetyt']).toMatch(/tuotantoa joka kaupunkiin$/);

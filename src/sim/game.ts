@@ -449,7 +449,9 @@ export function cityDays() {
     for (let short = shortfall(c, yields[i], supportOf(c)); short; short = shortfall(c, yields[i], supportOf(c))) {
       // A caravan costs no upkeep (uk_shield 0), so cutting it would not help (review by Utu)
       const own = play!.units.units.filter(u => u.home === c.id && u.kind !== 'caravan' && (short === 'shield' || u.kind === 'settler'));
-      play!.units.disband(own[own.length - 1], world);
+      // A ship with units aboard goes last: at sea they would go down with it (STORY-122)
+      const empty = own.filter(u => !cargoOf(play!.units.units, u).length);
+      play!.units.disband(empty.at(-1) ?? own[own.length - 1], world);
       yields = cityYields();
     }
     const size = c.size;
@@ -2005,8 +2007,10 @@ function* advisorDay(): Generator<void, void, void> {
     }
   }
   if (p.cityAdvisor === 'growth' && p.pendingSite === null) {
+    // Not one a ship is to carry (STORY-122)
+    const booked = p.units.booked();
     for (const u of p.units.units) {
-      if (u.kind !== 'settler' || u.home === null || u.task !== 'found' || (p.units.founding && u === p.units.settler)) continue;
+      if (booked.has(u.id) || u.kind !== 'settler' || u.home === null || u.task !== 'found' || (p.units.founding && u === p.units.settler)) continue;
       p.units.setTask(u, 'improve', world);
       advise([unitRef(u.id, u.name), ' kehittää maata']);
     }

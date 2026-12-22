@@ -26,7 +26,7 @@ import { projectionErrorPx } from './precision';
 import { MapState, withNeighbors } from '../game/mapping';
 import { paintMapped } from './fogMap';
 import { GameClock, type Speed } from '../game/clock';
-import { findPath, tilesInRings } from '../game/pathfinding';
+import { findPath, tilesInRings, nearestTile } from '../game/pathfinding';
 import { borderRings, cultureGain, HOLD_BY_BORDER } from '../game/culture';
 import { CONNECTED_SHIELD, isStrategic, type StrategicKind } from '../game/connection';
 import { FAIR_SITE, goodSite, SITE_SPACING } from '../game/sites';
@@ -74,7 +74,7 @@ import { validateSave, type SaveData } from '../game/save';
 import { pending, type GameState } from '../sim/state';
 import type { SimEvents } from '../sim/events';
 import { DETAIL, RADIUS } from '../sim/world';
-import { boardable, voyageDays, strategyOutlook, advisorsAnswer, awayOf, caravanFree, revolutionTargets, dayBegun, wonderCities, daysFinishedAtOnce, firstChoices, firstScopes, suggestedStudy, dayRunning, opponentsNow, saveState, startDay, stepDay, CITY_LEVEL_RINGS, bind, startGame, game, levelState, prepareDay, raidPlan, rise, riseCheck, roadBuilt, setGame, setSwitches, simulateDay, NO_YIELD, TILE_ANGLE, type TribeNow, UNIT_BUILDS, weighTrade, areaShare, army, bordersNow, canSail, chosenAdvisor, cityDetail, cityYields, coastal, conquestNow, dispatch, eraNow, foundAt, foundKinds, ground, hasWonder, homeState, idleSettler, joinedShields, joiningOf, joinsNow, kindAt, kindMask, knownKind, knownRivalCities, moodOf, nameOf, nativeAt, nativeMs, nativeSyncMs, natives, nearCitiesOf, nearForeign, peopleStudy, provinceHasLand, provinceOfTile, provinceShare, provinceStage, rates, resourceNear, reveal, rivalCityAt, rivalStartStates, scanNatives, sendTribe, setTargetState, shieldless, soldiersIn, startRaid, stateNameOf, stateShare, stateStage, supportOf, terrainNear, terrainOf, tilesOfArea, tilesOfState, tribeAt, tribesNow, unitsOpen, unreachable, visibleNatives, visibleRivalCities, visibleTribes, warNeed, workedByCity, workerBuilders, world, yieldOf } from '../sim/game';
+import { boardable, harbour, voyageDays, strategyOutlook, advisorsAnswer, awayOf, caravanFree, revolutionTargets, dayBegun, wonderCities, daysFinishedAtOnce, firstChoices, firstScopes, suggestedStudy, dayRunning, opponentsNow, saveState, startDay, stepDay, CITY_LEVEL_RINGS, bind, startGame, game, levelState, prepareDay, raidPlan, rise, riseCheck, roadBuilt, setGame, setSwitches, simulateDay, NO_YIELD, TILE_ANGLE, type TribeNow, UNIT_BUILDS, weighTrade, areaShare, army, bordersNow, canSail, chosenAdvisor, cityDetail, cityYields, coastal, conquestNow, dispatch, eraNow, foundAt, foundKinds, ground, hasWonder, homeState, idleSettler, joinedShields, joiningOf, joinsNow, kindAt, kindMask, knownKind, knownRivalCities, moodOf, nameOf, nativeAt, nativeMs, nativeSyncMs, natives, nearCitiesOf, nearForeign, peopleStudy, provinceHasLand, provinceOfTile, provinceShare, provinceStage, rates, resourceNear, reveal, rivalCityAt, rivalStartStates, scanNatives, sendTribe, setTargetState, shieldless, soldiersIn, startRaid, stateNameOf, stateShare, stateStage, supportOf, terrainNear, terrainOf, tilesOfArea, tilesOfState, tribeAt, tribesNow, unitsOpen, unreachable, visibleNatives, visibleRivalCities, visibleTribes, warNeed, workedByCity, workerBuilders, world, yieldOf } from '../sim/game';
 import { clearSave, loadSave, storeSave } from '../game/saveStore';
 import { cargoOf, isShip, SHIP_LIST, SHIPS } from '../game/ships';
 import { createGameHud, type AdvisorButton, type GameHudState, type ShipView } from '../ui/gameHud';
@@ -1731,7 +1731,7 @@ function cityView(c: City, y: CityYield): CityView {
     // A terrain building only where its terrain is (STORY-070)
     chain: chainView(c),
     // The worker is the province level's, and not shown below it (STORY-093)
-    builds: (Object.keys(BUILDS) as Build[]).filter(kind => !(kind === 'worker' && !provinceStage()) && !['built', 'replaced'].includes(lockOf(kind) ?? '') && !(isTerrainBuilding(kind) && !terrainNear(c, kind)) && !(isResourceBuilding(kind) && !resourceNear(c, kind)) && !shieldless(c, kind)).map(kind => {
+    builds: (Object.keys(BUILDS) as Build[]).filter(kind => !(kind === 'worker' && !provinceStage()) && !['built', 'replaced'].includes(lockOf(kind) ?? '') && !(isShip(kind) && !harbour(c.tile)) && !(isTerrainBuilding(kind) && !terrainNear(c, kind)) && !(isResourceBuilding(kind) && !resourceNear(c, kind)) && !shieldless(c, kind)).map(kind => {
       const b = BUILDS[kind];
       const ready = daysToBuild({ ...c, build: kind }, y);
       const need = NEEDS[kind];
@@ -3573,6 +3573,16 @@ frameStartPlanet();
     };
   },
   setCulture: (city: number, culture: number) => { if (play) play.cities[city].culture = culture; },
+  addRail: (tile: number) => { if (play) { play.improvements.add(tile, 'rail'); roadBuilt(); } },
+  /** A shore near the first city for a port, the view brought there, and the tiles around it and of the sea near it (STORY-122). */
+  seaScene: () => {
+    if (!play) return null;
+    const port = nearestTile(play.cities[0].tile, id => world.cost(id), t => Number.isFinite(world.cost(t)) && harbour(t) && !nearForeign(t), 200_000);
+    if (port === null) return null;
+    reveal(tilesInRings(port, 9));
+    rig.flyTo(tileCenter(port), rig.dist, 0);
+    return { port, near: neighbors(port), sea: tilesInRings(port, 4).filter(t => terrainOf(t) === 'ocean') };
+  },
   addRoad: (tile: number) => { if (play) { play.improvements.add(tile, 'road'); roadBuilt(); } },
   /** Tiles with a strategic resource, known or not, within rings of a city, nearest first (STORY-093). */
   strategicAround: (city: number, rings: number) => {
