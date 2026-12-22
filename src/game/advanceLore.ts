@@ -59,6 +59,26 @@
  *    these three have changed the appearance and state of the whole world
  *  - Cervantes, Don Quixote I.38 (Ormsby 1885): happy the blest ages that knew not the dread fury
  *    of those devilish engines of artillery
+ * STORY-122 (each checked in its source, or in a text of the edition named, 2026-12-22):
+ *  - Thucydides 2.37 (Crawley 1874): favours the many instead of the few; called a democracy
+ *  - Seneca, Medea 375-379, from the Latin (Miller 1917): the ages when Ocean loosens the bonds
+ *    of things. The line on Tethys and the new worlds is left out
+ *  - Newton, Principia, Law III (Motte 1729): to every action an equal reaction; and the General
+ *    Scholium of 1713, from the Latin: hypotheses non fingo
+ *  - William Gilbert, De Magnete (1600), author's preface (Thompson 1900): trustworthy experiments
+ *    and demonstrated arguments over the probable guesses of the professors of philosophy
+ *  - Lavoisier, Traité élémentaire de chimie (1789; Kerr 1790): nothing is created
+ *  - Agricola, De re metallica (1556), book I (Hoover 1912): if we remove metals from the service of man
+ *  - Sadi Carnot, Réflexions sur la puissance motrice du feu (1824; Thurston 1897): England's steam-engines
+ *  - Thoreau, Walden (1854), chapter 2: it rides upon us
+ *  - Carlyle, Signs of the Times (1829): the Age of Machinery
+ *  - Faraday, laboratory journal 10,040, 19 March 1849 (Bence Jones 1870, II, p. 248)
+ *  - Coke, The Case of Sutton's Hospital (1612), 10 Co. Rep. 32b, of corporations: no souls
+ *  - Shakespeare, Hamlet 3.4 (Second Quarto): the enginer hoist with his own petard
+ *  - The National Convention's decree of the levée en masse, 23 August 1793
+ *  - Marco Polo I.3 (Yule 1903): the oil on the confines of Georgia, good to burn
+ *  - Marx and Engels, Manifesto of the Communist Party (1848), end of chapter II
+ *  - Pliny the Elder, Natural History 34.145 (Bostock & Riley 1857, ch. 41): the iron of the Seres
  */
 import type { Advance } from './science';
 
@@ -193,5 +213,73 @@ export const ADVANCE_LORE: Record<Advance, Lore> = {
   gunpowder: {
     what: 'Salpietari, rikki ja hiili palavat yhdessä niin nopeasti, että luoti lentää. Muurit ja panssarit menettävät varmuutensa, ja sodankäynti muuttuu.',
     quote: { text: 'Onnelliset olivat ne siunatut ajat, jotka eivät tunteneet noiden pirullisten tykistön koneiden kauheaa raivoa.', who: 'Miguel de Cervantes', where: 'Don Quijote I.38' },
+  },
+  democracy: {
+    what: 'Kansalaiset päättävät yhteisistä asioista itse äänestämällä. Jokaisen ääni painaa saman verran, ja päätökset on perusteltava muille.',
+    quote: { text: 'Hallintomme suosii monia harvojen sijaan, ja siksi sitä sanotaan demokratiaksi.', who: 'Thukydides', where: 'Peloponnesolaissota 2.37, Perikleen puhe' },
+  },
+  navigation: {
+    what: 'Tähtien, kompassin ja karttojen avulla laiva löytää perille avomeren yli. Ranta saa jäädä näkyvistä, ja takaisinkin osataan.',
+    quote: { text: 'Kaukaisina vuosina koittaa aika, jolloin Valtameri päästää maailman kahleet irti ja maa avautuu suunnattomana, eikä Thule enää ole maista äärimmäinen.', who: 'Seneca', where: 'Medeia 375–379' },
+  },
+  physics: {
+    what: 'Kappaleiden liike noudattaa sääntöjä, jotka voi mitata ja kirjoittaa kaavaksi. Samat säännöt pätevät kiveen, laivaan ja kuuhun.',
+    quote: { text: 'Jokaista vaikutusta vastaan asettuu aina yhtä suuri vastavaikutus.', who: 'Isaac Newton', where: 'Principia, kolmas liikelaki' },
+  },
+  magnetism: {
+    what: 'Maa itse on suuri magneetti, ja siksi neula kääntyy pohjoiseen. Magneetteja tutkitaan kokeilla eikä arvailemalla.',
+    quote: { text: 'Luotettavat kokeet ja osoitetut perustelut antavat selvemmän todistuksen kuin filosofian opettajien todennäköiset arvaukset ja mielipiteet.', who: 'William Gilbert', where: 'De Magnete, esipuhe' },
+  },
+  gravity: {
+    what: 'Sama voima vetää omenan maahan ja pitää kuun radallaan. Taivaan ja maan liikkeet lasketaan yhdellä lailla.',
+    quote: { text: 'En ole vielä pystynyt päättelemään ilmiöistä syytä näihin painovoiman ominaisuuksiin, enkä keksi oletuksia.', who: 'Isaac Newton', where: 'Principia, Scholium generale' },
+  },
+  chemistry: {
+    what: 'Aineita punnitaan ennen koetta ja sen jälkeen. Alkuaineet yhtyvät ja eroavat, mutta mitään ei katoa.',
+    quote: { text: 'Missään taidon ja luonnon toimissa ei synny mitään uutta: ainetta on yhtä paljon ennen koetta ja sen jälkeen.', who: 'Antoine Lavoisier', where: 'Traité élémentaire de chimie, 1789' },
+  },
+  metallurgy: {
+    what: 'Malmin louhinta, sulatus ja valaminen kootaan opiksi. Suuret valut onnistuvat, ja tykinputki kestää laukauksen.',
+    quote: { text: 'Jos metallit viedään ihmisen käytöstä, viedään samalla kaikki keinot suojella ja ylläpitää terveyttä.', who: 'Georgius Agricola', where: 'De re metallica, kirja I' },
+  },
+  steam: {
+    what: 'Kiehuva vesi työntää mäntää, ja kone tekee työn, johon ennen tarvittiin virta, tuuli tai hevonen.',
+    quote: { text: 'Jos Englannilta vietäisiin nyt sen höyrykoneet, siltä vietäisiin samalla sen hiili ja rauta.', who: 'Sadi Carnot', where: 'Mietteitä tulen liikevoimasta, 1824' },
+  },
+  railroad: {
+    what: 'Höyryveturi vetää vaunuja rautakiskoilla. Raskas kuorma kulkee päivässä matkan, johon hevosilta meni viikkoja.',
+    quote: { text: 'Me emme aja rautatiellä; se ajaa meidän ylitsemme.', who: 'Henry David Thoreau', where: 'Walden, luku 2' },
+  },
+  industry: {
+    what: 'Koneet kootaan saman katon alle, ja työ jaetaan vaiheisiin. Tavaraa syntyy enemmän kuin käsin koskaan.',
+    quote: { text: 'Tämä on koneiden aika, sanan jokaisessa ulkoisessa ja sisäisessä merkityksessä.', who: 'Thomas Carlyle', where: 'Signs of the Times, 1829' },
+  },
+  electricity: {
+    what: 'Virta kulkee johdossa ja tekee työtä kaukana lähteestään. Magneetti ja sähkö ovat saman voiman kaksi puolta.',
+    quote: { text: 'Mikään ei ole liian ihmeellistä ollakseen totta, jos se on luonnonlakien mukaista.', who: 'Michael Faraday', where: 'Laboratoriopäiväkirja 19.3.1849' },
+  },
+  corporation: {
+    what: 'Moni sijoittaja omistaa yrityksen yhdessä, ja kukin vastaa vain osuudestaan. Suuriin hankkeisiin löytyy rahaa.',
+    quote: { text: 'Ne eivät voi tehdä maanpetosta, eikä niitä voi julistaa lainsuojattomiksi tai kirkonkiroukseen, sillä niillä ei ole sielua.', who: 'Edward Coke', where: 'Suttonin sairaalan tapaus, 1612' },
+  },
+  explosives: {
+    what: 'Uudet aineet räjähtävät ruutia voimakkaammin. Niillä avataan kaivoksia ja tunneleita, ja niistä tehdään myös aseita.',
+    quote: { text: 'Onhan huvia nähdä, kun pommintekijä lentää ilmaan omasta pommistaan.', who: 'William Shakespeare', where: 'Hamlet, III näytös, 4. kohtaus' },
+  },
+  conscription: {
+    what: 'Armeijaan kutsutaan koko kansan nuoret, ei vain palkkasotilaita. Rivit täyttyvät, ja jokainen perhe tuntee sodan.',
+    quote: { text: 'Nuoret miehet lähtevät taisteluun; naineet miehet takovat aseita ja kuljettavat muonaa.', who: 'Ranskan kansalliskonventti', where: 'Asetus joukkonostosta 23.8.1793' },
+  },
+  refining: {
+    what: 'Raakaöljy tislataan osiin: lamppuun, koneeseen ja voiteluun kullekin omansa. Maasta tihkuva musta neste saa käyttöä.',
+    quote: { text: 'Tämä öljy ei kelpaa ruokaan, mutta se palaa hyvin.', who: 'Marco Polo', where: 'Matkat, kirja I, luku 3' },
+  },
+  communism: {
+    what: 'Aate, jonka mukaan tuotantovälineet kuuluvat yhteisölle eivätkä yksityisille. Sen nimissä perustetut valtiot keskittivät vallan yhdelle puolueelle.',
+    quote: { text: 'Kunkin vapaa kehitys on kaikkien vapaan kehityksen ehto.', who: 'Karl Marx ja Friedrich Engels', where: 'Kommunistisen puolueen manifesti, luku II, 1848' },
+  },
+  steel: {
+    what: 'Raudan hiili säädetään tarkasti, ja tuloksena on terästä: kovaa, sitkeää ja halpaa. Siitä tehdään kiskot, sillat ja laivat.',
+    quote: { text: 'Kaikista raudan lajeista palmun saa seerien rauta, jota he lähettävät meille kankaidensa ja nahkojensa mukana.', who: 'Plinius vanhempi', where: 'Naturalis historia 34.145' },
   },
 };

@@ -53,7 +53,7 @@ export interface GameHudState {
   /** View level: the unit panel shows at the city-area level (3) only. */
   level: number;
   /** 'waiting': a settler without the site actions (behind the one choosing a site, or improving land). */
-  unit: { name: string; status: string; kind: UnitKind | 'waiting'; mode: Mode; task: SettlerTask | null; wonder?: string | null } | null;
+  unit: { name: string; status: string; kind: UnitKind | 'waiting'; mode: Mode; task: SettlerTask | null; wonder?: string | null; ship?: ShipView | null } | null;
   /** The flag tool is waiting for a tap on the map. */
   flagTool: boolean;
   /** The first city's name: the city button opens the city cards (STORY-028). */
@@ -75,6 +75,9 @@ export interface GameHudState {
   science: boolean;
 }
 
+/** A ship's order as the HUD shows it (STORY-122). */
+export interface ShipView { carries: number; choosing: boolean; taken: number; units: { id: number; name: string; chosen: boolean }[] }
+
 export interface GameHudHandlers {
   togglePause(): void;
   setSpeed(speed: Speed): void;
@@ -82,6 +85,10 @@ export interface GameHudHandlers {
   setTask(task: SettlerTask): void;
   /** Send the caravan to the nearest wonder being built (STORY-121). */
   helpWonder(): void;
+  /** A ship's order (STORY-122): start or end choosing it, take a unit along or leave it, and explore or wait. */
+  toggleVoyage(): void;
+  toggleBoard(unit: number): void;
+  exploreShip(): void;
   toggleFlagTool(): void;
   found(): void;
   nextSite(): void;
@@ -143,6 +150,14 @@ export function createGameHud(root: HTMLElement, on: GameHudHandlers): { update(
       <div class="hud-row hud-caravan">
         <button class="btn btn-primary hud-help" type="button">Vie ihmeeseen</button>
       </div>
+      <div class="hud-row hud-ship">
+        <button class="btn btn-primary hud-voyage" type="button" aria-pressed="false">Lähetä matkaan</button>
+        <button class="btn btn-secondary hud-explore" type="button" aria-pressed="false">Tutki merta</button>
+      </div>
+      <div class="hud-voyage-plan" hidden>
+        <p class="hud-voyage-hint" role="status"></p>
+        <div class="hud-board" role="group" aria-label="Kyytiin"></div>
+      </div>
       <div class="hud-row hud-settler">
         <button class="btn btn-primary hud-found" type="button">Perusta kaupunki tähän</button>
         <button class="btn btn-secondary hud-next-site" type="button">Vaihda paikka</button>
@@ -162,6 +177,8 @@ export function createGameHud(root: HTMLElement, on: GameHudHandlers): { update(
   q<HTMLButtonElement>('.hud-flag').addEventListener('click', on.toggleFlagTool);
   q<HTMLButtonElement>('.hud-found').addEventListener('click', on.found);
   q<HTMLButtonElement>('.hud-help').addEventListener('click', on.helpWonder);
+  q<HTMLButtonElement>('.hud-voyage').addEventListener('click', on.toggleVoyage);
+  q<HTMLButtonElement>('.hud-explore').addEventListener('click', on.exploreShip);
   q<HTMLButtonElement>('.hud-next-site').addEventListener('click', on.nextSite);
   q<HTMLButtonElement>('.hud-unit').addEventListener('click', on.nextUnit);
   q<HTMLButtonElement>('.hud-city').addEventListener('click', on.openList);
@@ -242,6 +259,30 @@ export function createGameHud(root: HTMLElement, on: GameHudHandlers): { update(
       // A caravan's button names the city whose wonder it goes to (STORY-121)
       q<HTMLElement>('.hud-caravan').hidden = s.unit.kind !== 'caravan' || !s.unit.wonder;
       q<HTMLElement>('.hud-help').textContent = s.unit.wonder ? `Vie ihmeeseen: ${s.unit.wonder}` : 'Vie ihmeeseen';
+      // A ship's order (STORY-122): who comes along, then a tap on the map sends it
+      const ship = s.unit.ship;
+      q<HTMLElement>('.hud-ship').hidden = !ship;
+      q<HTMLElement>('.hud-voyage-plan').hidden = !ship?.choosing;
+      if (ship) {
+        const voyage = q<HTMLButtonElement>('.hud-voyage');
+        voyage.textContent = ship.choosing ? 'Peru' : 'Lähetä matkaan';
+        voyage.setAttribute('aria-pressed', String(ship.choosing));
+        const explore = q<HTMLButtonElement>('.hud-explore');
+        explore.classList.toggle('hud-active', s.unit.mode === 'explore');
+        explore.setAttribute('aria-pressed', String(s.unit.mode === 'explore'));
+        q<HTMLElement>('.hud-voyage-hint').textContent = !ship.carries ? 'Napauta kartalta, minne laiva menee.'
+          : `Kyytiin ${ship.taken}/${ship.carries}. Valitse yksiköt ja napauta kartalta määränpää.`;
+        q<HTMLElement>('.hud-board').replaceChildren(...ship.units.map(u => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `btn btn-secondary hud-board-unit${u.chosen ? ' hud-active' : ''}`;
+          b.textContent = u.name;
+          b.disabled = !u.chosen && ship.taken >= ship.carries;
+          b.setAttribute('aria-pressed', String(u.chosen));
+          b.addEventListener('click', () => on.toggleBoard(u.id));
+          return b;
+        }));
+      }
       el.querySelectorAll<HTMLInputElement>('input[name="hud-mode"]').forEach(i => { i.checked = i.value === s.unit!.mode; });
       q<HTMLElement>('.hud-flag').classList.toggle('hud-active', s.flagTool);
       q<HTMLElement>('.hud-flag').setAttribute('aria-pressed', String(s.flagTool));

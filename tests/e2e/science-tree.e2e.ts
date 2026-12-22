@@ -28,13 +28,13 @@ test('the science tree: its own button, every advance by what it needs, and each
   await page.getByRole('button', { name: 'Tiedepuu' }).click();
   const tree = page.getByRole('dialog', { name: 'Tiedepuu' });
   await expect(tree).toBeVisible();
-  await expect(tree.locator('.science-rates')).toContainText('tunnetaan 0 / 31');
+  await expect(tree.locator('.science-rates')).toContainText('tunnetaan 0 / 48');
   // Thirty-one advances since STORY-124, and a line from each need (forty-two needs in all)
   const nodes = tree.locator('.science-node');
-  await expect(nodes).toHaveCount(31);
-  await expect(tree.locator('.science-line')).toHaveCount(42);
+  await expect(nodes).toHaveCount(48);
+  await expect(tree.locator('.science-line')).toHaveCount(76);
   // Each node has its picture
-  await expect(tree.locator('.science-node svg.advance-art')).toHaveCount(31);
+  await expect(tree.locator('.science-node svg.advance-art')).toHaveCount(48);
 
   // The tree stands beside the detail, not over it, however many columns it has (STORY-124)
   const beside = (await tree.locator('.science-detail').boundingBox())!;
@@ -84,7 +84,7 @@ test('the science tree: its own button, every advance by what it needs, and each
   await page.evaluate(() => (window as any).globeDebug.learn('alphabet'));
   await expect(nodes.filter({ hasText: 'Aakkoset' }).locator('.science-node-state')).toHaveText('Tunnettu');
   await expect(tree.locator('.science-line-known')).toHaveCount(4);
-  await expect(tree.locator('.science-rates')).toContainText('tunnetaan 1 / 31');
+  await expect(tree.locator('.science-rates')).toContainText('tunnetaan 1 / 48');
 
   // Escape closes it
   await page.keyboard.press('Escape');

@@ -18,6 +18,7 @@ import { oklchToSrgb } from './colors';
 import type { Unit } from '../game/units';
 import type { ImprovementKind } from '../game/improvements';
 import type { Bandit } from '../game/raids';
+import { isShip, SHIP_LIST, type Ship } from '../game/ships';
 
 const INK = new THREE.Color().setRGB(...oklchToSrgb(0.82, 0.04, 80), THREE.SRGBColorSpace);
 const INK_DARK = `rgb(${oklchToSrgb(0.26, 0.03, 60).map(v => Math.round(v * 255)).join(',')})`;
@@ -31,7 +32,7 @@ const rivalCss = (k: number) => `rgb(${oklchToSrgb(...(RIVALS[k].color as unknow
 /** Height above the surface, in radii: keeps the layer over the terrain without visible float. */
 const LIFT = 1e-6;
 
-type Figure = 'scout' | 'settler' | 'worker' | 'caravan' | 'warrior' | 'phalanx' | 'musketeer' | 'horseman' | 'swordsman' | 'chariot' | 'knight' | 'catapult' | 'city' | 'native' | 'rival0' | 'rival1' | 'rival2' | 'camp' | 'ring' | 'flag' | 'irrigation' | 'mine' | 'bandit';
+type Figure = 'scout' | 'settler' | 'worker' | 'caravan' | 'warrior' | 'phalanx' | 'musketeer' | 'horseman' | 'swordsman' | 'chariot' | 'knight' | 'catapult' | 'rifleman' | 'cannon' | Ship | 'rail' | 'city' | 'native' | 'rival0' | 'rival1' | 'rival2' | 'camp' | 'ring' | 'flag' | 'irrigation' | 'mine' | 'bandit';
 
 /**
  * Simple figures drawn once: a pawn with a staff (scout), a pack (settler) or a spear and
@@ -94,6 +95,33 @@ function figureTexture(kind: Figure): THREE.CanvasTexture {
       g.fillStyle = INK_DARK;
       g.beginPath(); g.moveTo(x + w / 2 - 7, 110); g.lineTo(x + w / 2, 88); g.lineTo(x + w / 2 + 7, 110); g.closePath(); g.fill();
     }
+  } else if (kind === 'rail') {
+    // Two rails over their sleepers (STORY-122)
+    g.strokeStyle = INK_DARK;
+    g.lineWidth = 12;
+    for (const x of [26, 52, 78, 104]) { g.beginPath(); g.moveTo(x - 6, 100); g.lineTo(x + 6, 32); g.stroke(); }
+    g.strokeStyle = INK_CSS;
+    g.lineWidth = 8;
+    for (const y of [48, 84]) { g.beginPath(); g.moveTo(10, y); g.lineTo(118, y); g.stroke(); }
+  } else if (isShip(kind)) {
+    drawShip(g, kind);
+  } else if (kind === 'cannon') {
+    // A long barrel on its carriage and one great wheel (STORY-122)
+    g.fillStyle = 'rgba(0,0,0,0.35)';
+    g.beginPath(); g.ellipse(64, 116, 50, 9, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = INK_DARK;
+    g.lineWidth = 12;
+    g.beginPath(); g.moveTo(52, 84); g.lineTo(14, 112); g.stroke();
+    g.lineWidth = 26;
+    g.beginPath(); g.moveTo(40, 78); g.lineTo(108, 46); g.stroke();
+    g.strokeStyle = INK_CSS;
+    g.lineWidth = 16;
+    g.beginPath(); g.moveTo(41, 77); g.lineTo(107, 46); g.stroke();
+    g.lineWidth = 6;
+    g.strokeStyle = INK_DARK;
+    g.fillStyle = INK_CSS;
+    g.beginPath(); g.arc(58, 92, 24, 0, Math.PI * 2); g.fill(); g.stroke();
+    for (let k = 0; k < 3; k++) { const a = (k * Math.PI) / 3; g.beginPath(); g.moveTo(58 - 24 * Math.cos(a), 92 - 24 * Math.sin(a)); g.lineTo(58 + 24 * Math.cos(a), 92 + 24 * Math.sin(a)); g.stroke(); }
   } else if (kind === 'catapult') {
     // A frame on two wheels with a throwing arm and its stone (STORY-064)
     g.fillStyle = 'rgba(0,0,0,0.35)';
@@ -196,6 +224,18 @@ function figureTexture(kind: Figure): THREE.CanvasTexture {
       g.beginPath(); g.ellipse(64, 27, 26, 6, 0, 0, Math.PI * 2); g.fill();
       g.beginPath(); g.ellipse(64, 20, 14, 10, 0, 0, Math.PI * 2); g.fill();
     }
+    if (kind === 'rifleman') {
+      // A rifle with its bayonet upright and a peaked cap (STORY-122)
+      g.lineWidth = 8;
+      g.beginPath(); g.moveTo(94, 112); g.lineTo(98, 34); g.stroke();
+      g.lineWidth = 4;
+      g.beginPath(); g.moveTo(98, 34); g.lineTo(99, 6); g.stroke();
+      g.fillStyle = INK_DARK;
+      g.fillRect(49, 16, 30, 13);
+      g.beginPath(); g.ellipse(74, 30, 18, 4, 0, 0, Math.PI * 2); g.fill();
+      g.lineWidth = 5;
+      g.beginPath(); g.moveTo(52, 64); g.lineTo(78, 100); g.stroke();
+    }
     if (kind === 'knight') {
       // A couched lance, a visor and a plume (STORY-124)
       g.lineWidth = 7;
@@ -213,6 +253,47 @@ function figureTexture(kind: Figure): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+/** A ship from its side (STORY-122): sails on masts, or a hull with funnels and guns. */
+function drawShip(g: CanvasRenderingContext2D, kind: Ship): void {
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  g.beginPath(); g.ellipse(64, 112, 58, 8, 0, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = INK_DARK;
+  g.lineWidth = 5;
+  const shape = (pts: [number, number][], fill: string) => {
+    g.fillStyle = fill;
+    g.beginPath();
+    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath(); g.fill(); g.stroke();
+  };
+  if (kind === 'sail' || kind === 'frigate') {
+    shape([[10, 82], [118, 82], [102, 110], [26, 110]], RUST);
+    const masts = kind === 'sail' ? [62] : [38, 82];
+    for (const x of masts) {
+      g.beginPath(); g.moveTo(x, 82); g.lineTo(x, 8); g.stroke();
+      if (kind === 'sail') shape([[x + 5, 14], [x + 44, 72], [x + 5, 72]], INK_CSS);
+      else { shape([[x - 18, 18], [x + 18, 18], [x + 22, 44], [x - 22, 44]], INK_CSS); shape([[x - 21, 48], [x + 21, 48], [x + 24, 76], [x - 24, 76]], INK_CSS); }
+    }
+    if (kind === 'sail') shape([[56, 24], [56, 72], [24, 72]], INK_CSS);
+    else { g.fillStyle = INK_DARK; for (const x of [36, 56, 76, 96]) g.fillRect(x - 4, 90, 9, 8); }
+    return;
+  }
+  const big = kind === 'battleship';
+  shape([[4, 78], [124, 78], [110, 110], [18, 110]], kind === 'transport' ? RUST : INK_DARK);
+  if (kind === 'transport') {
+    shape([[20, 56], [70, 56], [70, 78], [20, 78]], INK_CSS);
+    g.fillStyle = INK_DARK;
+    for (const x of [28, 42, 56]) g.fillRect(x, 63, 8, 7);
+    shape([[80, 34], [98, 34], [98, 78], [80, 78]], INK_CSS);
+  } else {
+    shape([[38, 54], [90, 54], [90, 78], [38, 78]], INK_CSS);
+    for (const x of big ? [46, 68] : [58]) shape([[x, 24], [x + 14, 24], [x + 14, 54], [x, 54]], INK_CSS);
+    // The guns, forward and aft
+    g.lineWidth = big ? 9 : 6;
+    g.beginPath(); g.moveTo(94, 72); g.lineTo(122, 60); g.moveTo(34, 72); g.lineTo(6, 60); g.stroke();
+    if (big) { g.lineWidth = 5; g.beginPath(); g.moveTo(88, 54); g.lineTo(88, 8); g.stroke(); }
+  }
 }
 
 function sprite(map: THREE.Texture, order: number): THREE.Sprite {
@@ -281,7 +362,8 @@ export class UnitLayer {
   constructor(radius: number) {
     this.radius = radius;
     this.textures = {
-      scout: figureTexture('scout'), settler: figureTexture('settler'), worker: figureTexture('worker'), caravan: figureTexture('caravan'), warrior: figureTexture('warrior'), phalanx: figureTexture('phalanx'), musketeer: figureTexture('musketeer'), knight: figureTexture('knight'),
+      scout: figureTexture('scout'), settler: figureTexture('settler'), worker: figureTexture('worker'), caravan: figureTexture('caravan'), warrior: figureTexture('warrior'), phalanx: figureTexture('phalanx'), musketeer: figureTexture('musketeer'), knight: figureTexture('knight'), rifleman: figureTexture('rifleman'), cannon: figureTexture('cannon'), rail: figureTexture('rail'),
+      ...(Object.fromEntries(SHIP_LIST.map(s => [s, figureTexture(s)])) as Record<Ship, THREE.CanvasTexture>),
       horseman: figureTexture('horseman'), swordsman: figureTexture('swordsman'), chariot: figureTexture('chariot'), catapult: figureTexture('catapult'),
       city: figureTexture('city'), native: figureTexture('native'), camp: figureTexture('camp'), rival0: figureTexture('rival0'), rival1: figureTexture('rival1'), rival2: figureTexture('rival2'), ring: figureTexture('ring'), flag: figureTexture('flag'),
       irrigation: figureTexture('irrigation'), mine: figureTexture('mine'), bandit: figureTexture('bandit'),
@@ -319,7 +401,8 @@ export class UnitLayer {
       s.material.map = this.textures[u.kind];
       this.at(u.tile, s.position);
       s.scale.set(size, size, 1);
-      s.visible = facing(s.position);
+      // Those aboard are in their ship's figure (STORY-122)
+      s.visible = u.aboard === undefined && facing(s.position);
     });
     // A settler that founded a city is gone: hide its figure
     for (let i = view.units.length; i < this.figures.length; i++) this.figures[i].visible = false;
@@ -580,6 +663,7 @@ export class UnitLayer {
     const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
     const toScreen = (v: THREE.Vector3) => [((v.x + 1) / 2) * width, ((1 - v.y) / 2) * height];
     units.forEach((u, i) => {
+      if (u.aboard !== undefined) return;
       this.at(u.tile, feet);
       head.copy(feet).addScaledVector(up, spacing * 0.8 * 0.85);
       feet.project(camera);

@@ -67,9 +67,9 @@ governments.ruleset ja effects.ruleset, commit 04852fb). Yhteenveto:
   tykistö, mekanisoitu jalkaväki, diplomaatti ja karavaani.
 - **Hallitusmuodot:** tasavalta, demokratia ja kommunismi (civ1:n verokatot,
   sotaväsymys ja tuotannon säännöt; korruptio puuttuu yhä, STORY-047).
-- **Ihmeet (noin 17 uutta):** jokainen kerran pelissä, ja vanhenevat ihmeet
-  vanhenevat civ1:n keksinnöistä.
-- **Laivat, lentokoneet ja ydinohjus:** oletuksen mukaan oma maavaikutus (yllä).
+- **Ihmeet (noin 17 uutta):** jokainen kerran pelissä, eivätkä ne vanhene (Sami 2026-12-21).
+- **Laivat:** oikeita yksiköitä, jotka kuljettavat ja taistelevat (Sami 2026-12-22, STORY-122).
+- **Lentokoneet ja ydinohjus:** oletuksen mukaan oma maavaikutus (yllä).
   Ydinohjus (Rakettitekniikka) kuuluu planeettatason ydinsotaan.
 - **Saastuminen** (civ1: tehtaat ja voimalat) jätetään pois, kunnes Sami haluaa sen.
   Rakennukset, jotka civ1:ssä vain vähentävät saastetta (joukkoliikenne ja
@@ -105,4 +105,4 @@ Yksityiskohdat ja niiden kysymykset ovat STORY-123:n suunnitelmassa.
 1. ~~Yllä olevan taulukon oletukset (laivat, ydinsota, henkilöt, järjestys ja MVP).~~ Ratkaistu 2026-11-24: Sami valitsi oletukset. Aikakausien avaimet tulevat peliin keksintöineen storyissa 121–123 (PLAN-101).
 2. Avainkeksinnöt: Ruuti, Metallurgia, Teräs, Auto ja Ydinfissio. Höyryvoima, jota
    tasot-ja-aikakaudet.md ehdotti, ei ole ketjussa: sen voi keksiä ennen metallurgiaa.
-3. Saastuminen pois vai mukaan.
+3. ~~Saastuminen pois vai mukaan.~~ Ratkaistu 2026-12-22: ei saastumista (Sami).

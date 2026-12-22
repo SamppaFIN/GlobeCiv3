@@ -22,7 +22,10 @@ describe('science (STORY-040, Freeciv civ1)', () => {
     expect(r.available()).not.toContain('writing');
     expect(NEEDS).toEqual({ granary: 'pottery', walls: 'masonry', market: 'currency', library: 'writing', phalanx: 'bronze', temple: 'ceremonial', aqueduct: 'construction', colosseum: 'construction', colossus: 'bronze', gardens: 'pottery', greatwall: 'masonry', horseman: 'horseback', swordsman: 'iron', chariot: 'wheel', catapult: 'mathematics',
       oracle: 'mysticism', greatlibrary: 'literacy', observatory: 'astronomy', caravan: 'trade',
-      cathedral: 'religion', university: 'academia', bank: 'banking', chapel: 'religion', bach: 'religion', theatre: 'medicine', musketeer: 'gunpowder', knight: 'chivalry' });
+      cathedral: 'religion', university: 'academia', bank: 'banking', chapel: 'religion', bach: 'religion', theatre: 'medicine', musketeer: 'gunpowder', knight: 'chivalry',
+      cannon: 'metallurgy', rifleman: 'conscription', factory: 'industry', powerplant: 'refining',
+      sail: 'navigation', frigate: 'magnetism', ironclad: 'steam', transport: 'industry', battleship: 'steel',
+      magellan: 'navigation', newton: 'gravity', darwin: 'railroad', suffrage: 'industry', nations: 'communism' });
   });
   it('the Republic needs Code of Laws and Literacy, and comes after the older ones (STORY-125, civ1 techs.ruleset)', () => {
     expect(ADVANCES.republic).toEqual({ name: 'Tasavalta', needs: ['law', 'literacy'] });
@@ -49,19 +52,39 @@ describe('science (STORY-040, Freeciv civ1)', () => {
     expect(r.available()).not.toContain('philosophy');
   });
 
-  it('the middle ages need what Freeciv civ1 says, and come last (STORY-124)', () => {
-    expect(ADVANCE_LIST.slice(22)).toEqual(['engineering', 'feudalism', 'religion', 'academia', 'banking', 'medicine', 'chivalry', 'invention', 'gunpowder']);
-    expect(Object.fromEntries(ADVANCE_LIST.slice(22).map(a => [a, ADVANCES[a].needs]))).toEqual({
+  it('the middle ages need what Freeciv civ1 says, and come after the older ones (STORY-124)', () => {
+    expect(ADVANCE_LIST.slice(22, 31)).toEqual(['engineering', 'feudalism', 'religion', 'academia', 'banking', 'medicine', 'chivalry', 'invention', 'gunpowder']);
+    expect(Object.fromEntries(ADVANCE_LIST.slice(22, 31).map(a => [a, ADVANCES[a].needs]))).toEqual({
       engineering: ['wheel', 'construction'], feudalism: ['masonry', 'monarchy'], religion: ['philosophy', 'writing'], academia: ['mathematics', 'philosophy'],
       banking: ['trade', 'republic'], medicine: ['philosophy', 'trade'], chivalry: ['feudalism', 'horseback'], invention: ['engineering', 'literacy'], gunpowder: ['invention', 'iron'],
     });
+  });
+
+  it('the renaissance and the industrial age need what Freeciv civ1 says, and come last (STORY-122)', () => {
+    expect(ADVANCE_LIST).toHaveLength(48);
+    expect(Object.fromEntries(ADVANCE_LIST.slice(31).map(a => [a, ADVANCES[a].needs]))).toEqual({
+      democracy: ['philosophy', 'literacy'], navigation: ['mapmaking', 'astronomy'], physics: ['mathematics', 'navigation'], magnetism: ['navigation', 'physics'],
+      gravity: ['astronomy', 'academia'], chemistry: ['academia', 'medicine'], metallurgy: ['gunpowder', 'academia'],
+      steam: ['physics', 'invention'], railroad: ['steam', 'bridges'], industry: ['railroad', 'banking'], electricity: ['metallurgy', 'magnetism'], corporation: ['banking', 'industry'],
+      explosives: ['gunpowder', 'chemistry'], conscription: ['republic', 'explosives'], refining: ['chemistry', 'corporation'], communism: ['philosophy', 'industry'], steel: ['metallurgy', 'industry'],
+    });
+    // Every advance can be learned with what comes before it
+    const known = new Set<string>();
+    while (known.size < ADVANCE_LIST.length) {
+      const next = ADVANCE_LIST.find(a => !known.has(a) && ADVANCES[a].needs.every(n => known.has(n)));
+      expect(next).toBeDefined();
+      known.add(next!);
+    }
   });
 
   it('a newer unit takes the place of the old once it can be built (STORY-124, units.ruleset obsolete_by)', () => {
     expect(['warrior', 'phalanx', 'swordsman', 'horseman'].map(b => replaced(b as never, new Set(['gunpowder'])))).toEqual([true, true, true, true]);
     expect(replaced('chariot', new Set(['gunpowder']))).toBe(false);
     expect(replaced('chariot', new Set(['chivalry']))).toBe(true);
-    expect(replaced('catapult', new Set(ADVANCE_LIST))).toBe(false);
+    // STORY-122: the cannon, the riflemen and the ships that carry; also over the one between
+    expect(replaced('catapult', new Set(['metallurgy']))).toBe(true);
+    expect(['warrior', 'musketeer', 'sail', 'frigate'].map(b => replaced(b as never, new Set(['conscription', 'industry'])))).toEqual([true, true, true, true]);
+    expect(['cannon', 'rifleman', 'knight', 'ironclad', 'transport', 'battleship'].some(b => replaced(b as never, new Set(ADVANCE_LIST)))).toBe(false);
     expect(replaced('warrior', new Set())).toBe(false);
   });
 

@@ -1,0 +1,17 @@
+{
+  "id": "TICKET-IMPL-110",
+  "story": "STORY-122",
+  "plan": "PLAN-110",
+  "implemented_by_model": "Opus 5.6 (Enki)",
+  "status": "review",
+  "change_summary": "17 keksintöä ja kaksi aikakautta, viisi laivaa (src/game/ships.ts ja voyage-komento), tykki, kiväärimies, tehdas, voimala, viisi ihmettä, demokratia, kommunismi ja rautatie. Neuvonantajat perustavat satamakaupungin, asuttavat meren yli ja tutkivat merta, ja Kenraali vie joukon laivoilla ja tukee sitä sotalaivalla.",
+  "impact_analysis": {
+    "affected_callers": [
+      "Kaupunkien tuotanto, tiede ja mieliala, neuvonantajien päivä, sotaretket, tallennus, Tietokirja, tiedepuu ja yksikköpaneeli"
+    ],
+    "risk": "Keskisuuri: laaja muutos, mutta kultaiset tilat päivään 200 eivät muuttuneet"
+  },
+  "notes": "Poikkeamat ja omat säännöt: (1) Demokratiassa enintään puolet asukkaista voi olla viihdyttäjinä, koska muuten kaupungin oma järjestely estäisi levottomuuden aina eikä hallitus voisi kaatua. (2) Äänioikeus vähentää yhden tyytymättömän jokaista poissa olevaa sotilasta kohden, kuten Freecivissä; suunnitelmassa luki yksi kaupunkia kohden. (3) Satamakaupunki ja tutkiva laiva eivät olleet suunnitelmassa: ilman niitä neuvonantajien laivoja ei syntynyt. (4) Kansojen liiton aikana Demokratia ei kaadu. (5) Neuvonantajat eivät itse vaihda Demokratiaan tai Kommunismiin. (6) Meritaistelua laivojen kesken ei ole ennen kilpailijoiden laivoja. (7) Rautatie ei nopeuta liikettä, kuten ei tiekään. Muutetut testit (sanottu ääneen): lukumäärät ja taulukot, tallennustestin tuntematon yksikkö (cannon on nyt oikea) ja läänitestin yhteysehto, joka epäonnistui ajoittain myös mainissa.",
+  "commit": "961c988",
+  "progress": 100
+}

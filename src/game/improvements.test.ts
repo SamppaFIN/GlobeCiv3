@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestJob, improvementYield, Improvements, workDays } from './improvements';
+import { bestJob, improvementYield, Improvements, railBonus, workDays } from './improvements';
 import type { Terrain } from './terrainTypes';
 
 describe('terrain improvements (Freeciv civ1)', () => {
@@ -56,5 +56,23 @@ describe('terrain improvements (Freeciv civ1)', () => {
     imp.add(1, 'mine');
     imp.add(2, 'irrigation');
     expect(bestJob([1, 2], imp, () => 'hills', () => [9], water)).toBeNull();
+  });
+
+  it('a railroad is laid on a road in 3 days and brings half the tile more, rounded down (STORY-122)', () => {
+    expect([workDays('rail', 'plains'), workDays('rail', 'mountains', true)]).toEqual([3, 3]);
+    expect(railBonus({ food: 3, shield: 1, trade: 2 })).toEqual({ food: 1, shield: 0, trade: 1 });
+    const imp = new Improvements();
+    imp.add(5, 'rail');
+    expect(imp.entries()).toEqual([[5, ['road', 'rail']]]);
+    // With the tiles' yields known, a road goes first where the railroad on it would bring something
+    const job = (tile: number, y: { food: number; shield: number; trade: number }, terrain: Terrain) => bestJob([tile], imp, () => terrain, () => [], () => false, false, () => y);
+    expect(job(1, { food: 1, shield: 2, trade: 0 }, 'forest')).toEqual({ tile: 1, kind: 'road', days: 4 });
+    imp.add(1, 'road');
+    expect(job(1, { food: 1, shield: 2, trade: 0 }, 'forest')).toEqual({ tile: 1, kind: 'rail', days: 3 });
+    imp.add(1, 'rail');
+    expect(job(1, { food: 1, shield: 3, trade: 0 }, 'forest')).toBeNull();
+    // Nothing to halve, nothing to lay
+    expect(job(2, { food: 1, shield: 1, trade: 0 }, 'tundra')).toBeNull();
+    expect(bestJob([3], imp, () => 'forest', () => [], () => false)).toBeNull();
   });
 });

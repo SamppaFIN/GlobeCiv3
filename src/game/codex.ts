@@ -22,6 +22,8 @@ import { ADVANCE_LIST, ADVANCES, KIND_TERRAIN, NEEDS, opensFrom, REPLACED_BY, RE
 import { RESOURCES, TERRAIN_RULES, type ResourceKind } from './terrainTypes';
 import { SIGHT } from './units';
 import { ATTACK, ATTACKERS, isAttacker } from './war';
+import { isShip, SHIP_LIST, SHIPS } from './ships';
+import { RAIL_DAYS } from './improvements';
 import { term, type Ref, type Rich, type Segment } from './rich';
 
 /** A resource building's purpose for the city card: its kind, bonus and reward. */
@@ -66,6 +68,21 @@ export const BUILD_PURPOSE: Record<Build, string> = {
   chapel: 'Ihme: jokainen katedraali rauhoittaa kolme asukasta lisää',
   bach: 'Ihme: kaksi tyytymätöntä asukasta rauhoittuu joka kaupungissa',
   theatre: 'Ihme: kaupungissa ei ole tyytymättömiä asukkaita',
+  // The renaissance and the industrial age (STORY-122)
+  rifleman: 'Puolustaa kaupunkia, viisi kertaa soturia vahvempi',
+  cannon: 'Hyökkäys 8: Kenraali vie sen sotaretkelle, katapultin tilalla',
+  sail: 'Vie kolme yksikköä meren yli, kolme ruutua päivässä',
+  frigate: 'Vie neljä yksikköä meren yli, kolme ruutua päivässä',
+  transport: 'Vie kahdeksan yksikköä meren yli, neljä ruutua päivässä',
+  ironclad: 'Hyökkäys 4 mereltä: tukee Kenraalin sotaretkeä rannalla',
+  battleship: 'Hyökkäys 18 mereltä: tukee Kenraalin sotaretkeä rannalla',
+  factory: 'Tuotantoon 50 % lisää',
+  powerplant: 'Tuotantoon 50 % lisää tehtaan lisäksi',
+  magellan: 'Ihme: jokainen laiva kulkee ruudun enemmän päivässä',
+  newton: 'Ihme: kaupungin tieteeseen 50 % lisää kirjaston kanssa, ja jokainen yliopisto antaa vielä 50 %',
+  darwin: 'Ihme: kaksi keksintöä heti ilmaiseksi',
+  suffrage: 'Ihme: jokainen poissa oleva sotilas tekee yhden tyytymättömän vähemmän',
+  nations: 'Ihme: vallankumous mihin tahansa hallitukseen heti, ilman anarkiaa',
   caravan: 'Vie 50 tuotantoa kaupunkiin, joka rakentaa ihmettä',
   ...(Object.fromEntries(RESOURCE_BUILDING_LIST.map(b => [b, resourcePurpose(b)])) as Record<ResourceBuilding, string>),
   granary: 'Säilyttää puolet ruoasta, kun kaupunki kasvaa; alhaalla +1 ruoka päivässä', walls: 'Soturit kolminkertaisesti vahvempia rosvoja vastaan', market: 'Kaupasta 50 % enemmän kultaa; alhaalla +1 kauppa päivässä',
@@ -98,7 +115,7 @@ export type KnownKind = (k: ResourceKind) => boolean;
 const ALL_KNOWN: KnownKind = () => true;
 
 /** The unit kinds a city builds. */
-export const UNIT_KINDS: readonly Build[] = [...DEFENDERS, 'scout', 'settler', 'worker', 'caravan', ...ATTACKERS];
+export const UNIT_KINDS: readonly Build[] = [...DEFENDERS, 'scout', 'settler', 'worker', 'caravan', ...ATTACKERS, ...SHIP_LIST];
 
 const ROLE_NAMES: Record<AdvisorLevel, Record<string, { name: string; does: string }>> = { town: TOWN_ADVISORS, city: CITY_ADVISORS, province: PROVINCE_ADVISORS, state: STATE_ADVISORS, planet: PLANET_ADVISORS };
 
@@ -205,6 +222,12 @@ function unitPage(u: Build): Page {
   if (NEEDS[u]) facts.push({ label: 'Vaatii', value: [advanceRef(NEEDS[u]!)] });
   if (isAttacker(u)) facts.push({ label: 'Hyökkäys', value: [String(ATTACK[u])] });
   if (isSoldier(u)) facts.push({ label: 'Puolustus', value: [String(defenseOf(u))] });
+  if (isShip(u)) {
+    const s = SHIPS[u];
+    facts.push({ label: 'Hyökkäys', value: [String(s.attack)] }, { label: 'Puolustus', value: [String(s.defense)] }, { label: 'Kulkee', value: [`${s.move} ruutua päivässä`] });
+    if (s.carries) facts.push({ label: 'Kantaa', value: [`${s.carries} yksikköä`] });
+    facts.push({ label: 'Rakennetaan', value: ['Kaupungissa, joka on meren rannalla'] });
+  }
   if (u === 'scout') facts.push({ label: 'Näkee', value: [`${SIGHT} rengasta`] });
   // STORY-124: the newer unit that takes its place, and those whose place it takes
   if (REPLACED_BY[u]) facts.push({ label: 'Korvautuu', value: [buildRef(REPLACED_BY[u]!), ', jo rakennetut pysyvät'] });
@@ -238,6 +261,10 @@ export function advanceEffects(a: Advance): Page['facts'] {
   if (a === 'mapmaking') facts.push({ label: 'Liike', value: ['Yksiköt kulkevat rannikkovesillä ruudun päivässä'] });
   if (a === 'monarchy') facts.push({ label: 'Hallitus', value: ['Vallankumous Monarkiaan: ruudut tuottavat täysin, ja yksiköt maksavat ylläpitoa alusta asti'] });
   if (a === 'republic') facts.push({ label: 'Hallitus', value: ['Vallankumous Tasavaltaan: +1 kauppaa ruutuun, jolla on kauppaa, ja uudisasukas syö 2 ruokaa; sotilaat eivät rauhoita, ja jokainen hyökkäyskykyinen yksikkö kaupungin ulkopuolella tekee kotikaupunkiinsa tyytymättömän'] });
+  if (a === 'democracy') facts.push({ label: 'Hallitus', value: ['Vallankumous Demokratiaan: +1 kauppaa ruutuun, jolla on kauppaa, ja uudisasukas syö 2 ruokaa; sotilaat eivät rauhoita, ja jokainen hyökkäyskykyinen yksikkö kaupungin ulkopuolella tekee kotikaupunkiinsa kaksi tyytymätöntä. Yli kaksi päivää kestävä levottomuus kaataa hallituksen anarkiaan'] });
+  if (a === 'communism') facts.push({ label: 'Hallitus', value: ['Vallankumous Kommunismiin: ruudut tuottavat täysin, ja jokainen kaupungissa oleva sotilas rauhoittaa asukkaan; ei ilmaisia yksiköitä'] });
+  if (a === 'navigation') facts.push({ label: 'Meri', value: ['Laivat vievät yksiköitä meren yli: valitse laiva, sen kyytiin tulevat ja määränpää'] });
+  if (a === 'railroad') facts.push({ label: 'Rautatie', value: [`Työläinen tai maata kehittävä uudisasukas muuttaa tien rautatieksi ${RAIL_DAYS} päivässä, ja ruudun tuotto kasvaa puolella, alaspäin pyöristettynä`] });
   // STORY-121: Mysticism's temples (Freeciv civ1), and the own rules of Philosophy and Bridge Building
   if (a === 'mysticism') facts.push({ label: 'Temppeli', value: [buildRef('temple'), ' rauhoittaa kaksi asukasta yhden sijaan, ja ', buildRef('oracle'), ' kanssa neljä'] });
   if (a === 'philosophy') facts.push({ label: 'Ensimmäiselle', value: ['Ilmainen keksintö, kun yksikään kilpailija ei vielä tunne Filosofiaa'] });
@@ -255,6 +282,9 @@ function advancePage(a: Advance, known: KnownKind): Page {
   const more: Segment[] = a === 'mapmaking' ? ['Yksiköt kulkevat rannikkovesillä.']
     : a === 'monarchy' ? ['Kansa voi tehdä vallankumouksen Monarkiaan.']
     : a === 'republic' ? ['Kansa voi tehdä vallankumouksen Tasavaltaan, myös Monarkiasta.']
+    : a === 'democracy' ? ['Kansa voi tehdä vallankumouksen Demokratiaan.']
+    : a === 'communism' ? ['Kansa voi tehdä vallankumouksen Kommunismiin.']
+    : a === 'railroad' ? ['Tiet voi muuttaa rautateiksi.']
     : a === 'mysticism' ? ['Temppelit rauhoittavat enemmän.']
     : a === 'philosophy' ? ['Ensimmäinen filosofien kansa saa keksinnön ilmaiseksi.']
     : a === 'bridges' ? ['Tiet valmistuvat puolessa ajassa.']

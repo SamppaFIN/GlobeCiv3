@@ -10,6 +10,7 @@
  */
 import { SPEEDS, type Speed } from './clock';
 import { ATTACKERS, type Losses, type WarSave } from './war';
+import { isShip, SHIP_LIST, SHIPS } from './ships';
 import { RIVALS, type RivalSave, type RivalUnit } from './rivals';
 import { DEFENDERS, RESOURCE_BUILDING_LIST, type City, type Build, type Building, type Focus } from './cities';
 import { CHAIN_BUILDINGS, GOODS, type ChainState } from './chains';
@@ -127,18 +128,18 @@ export interface SaveData {
 /** Ranges the save is checked against. */
 export interface SaveLimits { tiles: number; cityAreas: number }
 
-export const UNIT_KINDS: readonly UnitKind[] = ['scout', 'settler', 'worker', ...DEFENDERS, 'caravan', ...ATTACKERS];
+export const UNIT_KINDS: readonly UnitKind[] = ['scout', 'settler', 'worker', ...DEFENDERS, 'caravan', ...ATTACKERS, ...SHIP_LIST];
 const MODES: readonly Mode[] = ['explore', 'gather', 'defend'];
 const TASKS: readonly SettlerTask[] = ['found', 'improve'];
 const PLANS: readonly AreaPlan[] = ['explore', 'settle', 'skip'];
 const LINES: readonly StateLine[] = ['expand', 'research', 'defend'];
-export const BUILDINGS: readonly Building[] = ['granary', 'walls', 'market', 'library', 'temple', 'aqueduct', 'colosseum', 'colossus', 'gardens', 'greatwall', 'fishery', 'sawmill', 'quarry', 'field', 'lumberjack', 'mill', 'bakery', ...RESOURCE_BUILDING_LIST, 'oracle', 'greatlibrary', 'observatory', 'cathedral', 'university', 'bank', 'chapel', 'bach', 'theatre'];
-export const BUILDS: readonly Build[] = [...DEFENDERS, 'settler', 'scout', 'worker', 'caravan', ...ATTACKERS, ...BUILDINGS, 'coinage'];
+export const BUILDINGS: readonly Building[] = ['granary', 'walls', 'market', 'library', 'temple', 'aqueduct', 'colosseum', 'colossus', 'gardens', 'greatwall', 'fishery', 'sawmill', 'quarry', 'field', 'lumberjack', 'mill', 'bakery', ...RESOURCE_BUILDING_LIST, 'oracle', 'greatlibrary', 'observatory', 'cathedral', 'university', 'bank', 'chapel', 'bach', 'theatre', 'factory', 'powerplant', 'magellan', 'newton', 'darwin', 'suffrage', 'nations'];
+export const BUILDS: readonly Build[] = [...DEFENDERS, 'settler', 'scout', 'worker', 'caravan', ...ATTACKERS, ...SHIP_LIST, ...BUILDINGS, 'coinage'];
 const FOCUSES: readonly Focus[] = ['food', 'balanced', 'production'];
 const RIVAL_UNITS: readonly RivalUnit['kind'][] = ['settler', 'warrior', ...ATTACKERS];
 /** Freeciv GAME_DEFAULT_GOLD (common/game.h). */
 const START_GOLD = 50;
-const IMPROVEMENTS: readonly ImprovementKind[] = ['irrigation', 'mine', 'road'];
+const IMPROVEMENTS: readonly ImprovementKind[] = ['irrigation', 'mine', 'road', 'rail'];
 const METERS: readonly Progress['meter'][] = ['city', 'province', 'state', 'conquest', 'done'];
 /** Bounds on list lengths and numbers, far above anything a game reaches. */
 const MAX_LIST = 100_000;
@@ -195,6 +196,7 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
         case 'mode': return { kind, unit: int(c.unit, 'unit'), mode: oneOf(c.mode, MODES, 'mode') };
         case 'task': return { kind, unit: int(c.unit, 'unit'), task: oneOf(c.task, TASKS, 'task') };
         case 'help': return { kind, unit: int(c.unit, 'unit'), city: tile(c.city) };
+        case 'voyage': return { kind, ship: int(c.ship, 'ship'), units: list(c.units, 'voyage units', v => int(v, 'voyage unit'), 100), to: tile(c.to) };
         case 'pick':
         case 'flag': return { kind, tile: tile(c.tile) };
         case 'skip': return { kind };
@@ -306,6 +308,8 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
         // The direction and the day it was last asked about (STORY-128); a save from before has neither
         ...(c.strategy === undefined ? {} : { strategy: oneOf(c.strategy, STRATEGIES, 'strategy') }),
         ...(c.asked === undefined ? {} : { asked: int(c.asked, 'asked') }),
+        // Days in disorder in a row (STORY-122)
+        ...(c.riot === undefined ? {} : { riot: int(c.riot, 'riot', 0, 1000) }),
       };
     };
 
@@ -324,6 +328,11 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
           home: orNull(x.home, h => int(h, 'home', 0, limits.cityAreas)), task: oneOf(x.task, TASKS, 'task'), job,
           // A caravan's city (STORY-121): a tile, and none in a save from before
           ...(x.to === undefined ? {} : { to: tile(x.to) }),
+          // Its ship, and a ship's voyage (STORY-122); the ships are checked against the units below
+          ...(x.aboard === undefined ? {} : { aboard: int(x.aboard, 'aboard') }),
+          ...(x.voyage === undefined ? {} : (w => ({
+            voyage: { units: list(w.units, 'voyage units', y => int(y, 'voyage unit'), 100), from: orNull(w.from, tile), to: tile(w.to) },
+          }))(obj(x.voyage, 'voyage'))),
         };
       }, 10_000),
       camp: tile(u.camp),
@@ -339,6 +348,21 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
       homeProvince: int(u.homeProvince, 'home province', -1, limits.cityAreas),
       nextId: int(u.nextId, 'next id'),
     };
+
+    // Who is aboard and who is to come: only ships carry, no more than they hold, and nobody is on two
+    const ships = new Map(units.units.filter(x => isShip(x.kind)).map(x => [x.id, x]));
+    const booked = new Set<number>();
+    for (const x of units.units) {
+      if (x.aboard !== undefined && (isShip(x.kind) || ships.get(x.aboard)?.tile !== x.tile)) fail('aboard');
+      if (!x.voyage) continue;
+      if (!isShip(x.kind) || x.voyage.units.length > SHIPS[x.kind].carries) return fail('voyage');
+      for (const id of x.voyage.units) {
+        const y = units.units.find(o => o.id === id);
+        if (booked.has(id) || (y && (isShip(y.kind) || (y.aboard !== undefined && y.aboard !== x.id)))) fail('voyage unit');
+        booked.add(id);
+      }
+    }
+    for (const x of ships.values()) if (isShip(x.kind) && units.units.filter(y => y.aboard === x.id).length > SHIPS[x.kind].carries) fail('cargo');
 
     const p = obj(s.progress, 'progress');
     const r = obj(s.raids, 'raids');
@@ -399,7 +423,7 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
       pendingSite: orNull(s.pendingSite, tile),
       improvements: list(s.improvements, 'improvements', v => {
         const e = list(v, 'improvement', x => x, 2);
-        return [tile(e[0]), list(e[1], 'kinds', k => oneOf(k, IMPROVEMENTS, 'kind'), 3)] as [number, ImprovementKind[]];
+        return [tile(e[0]), list(e[1], 'kinds', k => oneOf(k, IMPROVEMENTS, 'kind'), 4)] as [number, ImprovementKind[]];
       }),
       raids: {
         band: orNull(r.band, v => {

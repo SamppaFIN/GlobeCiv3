@@ -145,7 +145,7 @@ describe('the simulation\'s boundary (STORY-095)', () => {
  * (globeDebug) may, for the tests set up their games with them.
  */
 /** The view's own fields of the game: what is open and selected, not the game. */
-const VIEW_FIELDS = 'selected|flagTool|openCity|tileOpen|moving|diplomacyOpen|tradeOpen|advisorOpen|researchOpen|scienceOpen|scienceSelected|listOpen|listTab|hud|area';
+const VIEW_FIELDS = 'selected|flagTool|voyage|openCity|tileOpen|moving|diplomacyOpen|tradeOpen|advisorOpen|researchOpen|scienceOpen|scienceSelected|listOpen|listTab|hud|area';
 /** An assignment, an update or an increment, not a comparison or an arrow. */
 const WRITE = String.raw`\s*(?:[-+*/]?=(?![=>])|\+\+|--)`;
 const DIRECT_ACTS = [

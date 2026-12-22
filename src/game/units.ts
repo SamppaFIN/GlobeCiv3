@@ -21,9 +21,10 @@ import type { UnitsSave } from './save';
 import { tileCenter } from '../globe/hexTiles';
 import { BUILDS, isSoldier, type Defender } from './cities';
 import { ATTACKER_NAMES, isAttacker, type Attacker } from './war';
+import { ashore, cargoOf, isShip, SHIP_LIST, SHIPS, type Ship, type Voyage } from './ships';
 import { givenName } from './personNames';
 
-export type UnitKind = 'scout' | 'settler' | 'worker' | Defender | 'caravan' | Attacker;
+export type UnitKind = 'scout' | 'settler' | 'worker' | Defender | 'caravan' | Attacker | Ship;
 export type Mode = 'explore' | 'gather' | 'defend';
 export const MODE_NAMES: Record<Mode, string> = { explore: 'Tutki', gather: 'Kerää', defend: 'Puolusta' };
 /** Rings a scout maps around itself (the state line Tutkimus adds one). */
@@ -61,6 +62,10 @@ export interface Unit {
   job: (Job & { left: number }) | null;
   /** A caravan's city: the wonder it takes its shields to (STORY-121); a save from before has none. */
   to?: number;
+  /** The ship that carries the unit, by its id (STORY-122): the unit is on the ship's tile. */
+  aboard?: number;
+  /** A ship's order (STORY-122). */
+  voyage?: Voyage;
 }
 
 /** What units need to know about the world. */
@@ -86,7 +91,8 @@ export interface World {
 }
 
 /** Each kind's word before a character's given name (STORY-102). */
-const KIND_LABEL: Record<UnitKind, string> = { scout: 'Tiedustelija', settler: 'Uudisasukas', worker: 'Työläinen', caravan: 'Karavaani', warrior: 'Soturi', phalanx: 'Falangi', musketeer: 'Muskettisoturi', ...ATTACKER_NAMES };
+const KIND_LABEL: Record<UnitKind, string> = { scout: 'Tiedustelija', settler: 'Uudisasukas', worker: 'Työläinen', caravan: 'Karavaani', warrior: 'Soturi', phalanx: 'Falangi', musketeer: 'Muskettisoturi', rifleman: 'Kiväärimies', ...ATTACKER_NAMES,
+  ...(Object.fromEntries(SHIP_LIST.map(s => [s, SHIPS[s].name])) as Record<Ship, string>) };
 
 export class Units {
   readonly units: Unit[] = [];
@@ -154,7 +160,7 @@ export class Units {
   /** Everything the constructor restores, copied. */
   save(): UnitsSave {
     return {
-      units: this.units.map(u => ({ ...u, path: [...u.path], job: u.job && { ...u.job } })),
+      units: this.units.map(u => ({ ...u, path: [...u.path], job: u.job && { ...u.job }, ...(u.voyage ? { voyage: { ...u.voyage, units: [...u.voyage.units] } } : {}) })),
       camp: this.camp, flag: this.flag, sites: [...this.sites], site: this.site, founding: this.founding,
       areaPlans: [...this.areaPlans], stateLine: this.stateLine, homeProvince: this.homeProvince, nextId: this.nextId,
     };
@@ -223,12 +229,12 @@ export class Units {
   /** A new unit on a tile: a find's scout, or a city's soldier or settler (STORY-028). */
   spawn(kind: UnitKind, tile: number, world: World, home: number | null = null): Unit {
     const n = this.units.filter(u => u.kind === kind).length + 1;
-    const name = kind === 'scout' ? `Tiedustelija ${n}` : kind === 'worker' ? `Työläinen ${n}` : isSoldier(kind) ? `${BUILDS[kind].name} ${n}` : kind === 'caravan' ? `Karavaani ${n}` : isAttacker(kind) ? `${ATTACKER_NAMES[kind]} ${n}` : n === 1 ? 'Uudisasukas' : `Uudisasukas ${n}`;
+    const name = kind === 'scout' ? `Tiedustelija ${n}` : kind === 'worker' ? `Työläinen ${n}` : isSoldier(kind) ? `${BUILDS[kind].name} ${n}` : kind === 'caravan' ? `Karavaani ${n}` : isAttacker(kind) ? `${ATTACKER_NAMES[kind]} ${n}` : isShip(kind) ? `${SHIPS[kind].name} ${n}` : n === 1 ? 'Uudisasukas' : `Uudisasukas ${n}`;
     this.add(kind, this.nameFor(kind, name), tile);
     const u = this.units[this.units.length - 1];
     u.home = home;
     if (kind === 'scout') world.reveal(tilesInRings(tile, this.sight));
-    if (isSoldier(kind) || isAttacker(kind)) u.mode = 'defend';
+    if (isSoldier(kind) || isAttacker(kind) || isShip(kind)) u.mode = 'defend';
     if (kind === 'settler' && this.settler === u) this.findSites(world);
     // A worker builds roads and improves land (STORY-093)
     if (kind === 'worker') u.task = 'improve';
@@ -237,7 +243,15 @@ export class Units {
 
   /** A unit its city cannot pay for leaves (Freeciv's missing upkeep). */
   disband(u: Unit, world: World) {
+    if (!this.units.includes(u)) return;
     const wasActive = u === this.settler;
+    // A ship's cargo steps ashore in a city and goes down at sea (STORY-122)
+    if (isShip(u.kind)) {
+      for (const c of cargoOf(this.units, u)) {
+        if (Number.isFinite(world.cost(u.tile))) ashore(c, u.tile);
+        else this.disband(c, world);
+      }
+    }
     this.units.splice(this.units.indexOf(u), 1);
     if (wasActive) {
       this.founding = false;
@@ -318,6 +332,11 @@ export class Units {
     return path.reduce((sum, id) => sum + travel(world, id), 0);
   }
 
+  /** The units ships are to carry or carry now (STORY-122). */
+  booked(): Set<number> {
+    return new Set(this.units.flatMap(u => u.voyage?.units ?? []));
+  }
+
   /** One day: every unit acts. Returns the tiles where cities were founded. */
   day(world: World): number[] {
     const run = this.dayEach(world);
@@ -330,11 +349,15 @@ export class Units {
   /** The units' day a unit at a time (STORY-117): the browser works it out over several frames. */
   *dayEach(world: World): Generator<void, number[], void> {
     const founded: number[] = [];
+    // Those a ship is to fetch only walk to the shore (STORY-122)
+    const booked = this.booked();
     for (const u of this.units) {
       yield;
+      // Ships and those aboard go in the ships' day (STORY-122)
+      if (isShip(u.kind) || u.aboard !== undefined) continue;
       if (u.wait > 0) { u.wait--; continue; }
-      if ((u.kind === 'settler' || u.kind === 'worker') && u.task === 'improve' && this.work(u, world)) continue;
-      if (!u.path.length && u.kind === 'scout') u.path = this.plan(u, world);
+      if ((u.kind === 'settler' || u.kind === 'worker') && u.task === 'improve' && !booked.has(u.id) && this.work(u, world)) continue;
+      if (!u.path.length && u.kind === 'scout' && !booked.has(u.id)) u.path = this.plan(u, world);
       const next = u.path[0];
       if (next === undefined || !Number.isFinite(travel(world, next))) { u.path = []; continue; }
       u.path.shift();
@@ -349,7 +372,7 @@ export class Units {
     }
     // The founding settler at its site becomes the city
     const settler = this.settler;
-    if (this.founding && settler && !settler.path.length && settler.wait === 0 && settler.tile === this.currentSite()) {
+    if (this.founding && settler && settler.aboard === undefined && !settler.path.length && settler.wait === 0 && settler.tile === this.currentSite()) {
       this.units.splice(this.units.indexOf(settler), 1);
       founded.push(settler.tile);
       this.founding = false;
@@ -422,8 +445,20 @@ export function directionName(from: number, to: number): string {
   return COMPASS[compassIndex(tileCenter(from), tileCenter(to))];
 }
 
+/** A ship's status (STORY-122): what it carries and where it goes. */
+function shipStatus(units: Units, u: Unit): string {
+  const n = cargoOf(units.units, u).length;
+  const load = SHIPS[u.kind as Ship].carries ? `${n}/${SHIPS[u.kind as Ship].carries} kyydissä` : 'Sotalaiva';
+  const v = u.voyage;
+  if (!v) return `Odottaa · ${load}`;
+  if (v.units.some(id => units.units.find(x => x.id === id)?.aboard !== u.id)) return u.path.length ? 'Hakee yksiköitä' : 'Odottaa yksiköitä rannassa';
+  return `Purjehtii · kohti ${directionName(u.tile, v.to)} · ${load}`;
+}
+
 /** Status line under a unit's name (design 2b). */
 export function unitStatus(units: Units, u: Unit, world: World, terrainName: (id: number) => string): string {
+  if (isShip(u.kind)) return shipStatus(units, u);
+  if (u.aboard !== undefined) return `Laivassa · ${units.units.find(s => s.id === u.aboard)?.name ?? ''}`;
   if (isSoldier(u.kind)) return 'Puolustaa kaupunkia';
   // A caravan takes its shields to a wonder (STORY-121)
   if (u.kind === 'caravan') return u.to === undefined ? 'Odottaa · vie tuotanto ihmeeseen' : u.path.length ? 'Kuljettaa tuotantoa ihmeeseen' : 'Odottaa ihmettä kaupungissa';

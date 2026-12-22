@@ -24,6 +24,7 @@ import type { Strategy } from './strategy';
 import { mealsReady, MEAL_FOOD, type ChainState } from './chains';
 import { GOVERNMENTS, governed, type Government } from './government';
 import { isAttacker, type Attacker } from './war';
+import { isShip, SHIPS, type Ship } from './ships';
 import { improvementYield } from './improvements';
 import { NEEDS, replaced, splitTrade, type Advance } from './science';
 import { tilesInRings } from './pathfinding';
@@ -76,7 +77,8 @@ const FOCUS_SCORE: Record<Focus, (y: Yield) => number> = {
  */
 export const BUILDINGS = ['granary', 'walls', 'market', 'library', 'temple', 'aqueduct', 'colosseum', 'colossus', 'gardens', 'greatwall', 'fishery', 'sawmill', 'quarry', 'field', 'lumberjack', 'mill', 'bakery',
   'harbour', 'sealery', 'canal', 'lodge', 'corral', 'farmstead', 'forge', 'stable', 'oilwell', 'jeweller', 'mint', 'oracle', 'greatlibrary', 'observatory',
-  'cathedral', 'university', 'bank', 'chapel', 'bach', 'theatre'] as const;
+  'cathedral', 'university', 'bank', 'chapel', 'bach', 'theatre',
+  'factory', 'powerplant', 'magellan', 'newton', 'darwin', 'suffrage', 'nations'] as const;
 /**
  * The terrain buildings (STORY-070; Sami 2026-10-20, own rules): a city builds them from the
  * start where its two rings hold their terrain, each 30 shields, no upkeep, +1 food or shield
@@ -129,14 +131,15 @@ const fromResources = (city: City, key: 'food' | 'shield' | 'content' | 'gold') 
  * happy citizen in every city (Make_Happy 1, player range); Suuri muuri (Great Wall, 300,
  * Masonry): walls in every city (Defend_Bonus 200 at every city centre).
  */
-export const WONDERS = ['colossus', 'gardens', 'greatwall', 'oracle', 'greatlibrary', 'observatory', 'chapel', 'bach', 'theatre'] as const;
+export const WONDERS = ['colossus', 'gardens', 'greatwall', 'oracle', 'greatlibrary', 'observatory', 'chapel', 'bach', 'theatre', 'magellan', 'newton', 'darwin', 'suffrage', 'nations'] as const;
 export const isWonder = (b: Build): boolean => (WONDERS as readonly string[]).includes(b);
 export type Building = (typeof BUILDINGS)[number];
 export const UPKEEP: Record<Building, number> = { granary: 1, walls: 2, market: 1, library: 1, temple: 1, aqueduct: 2, colosseum: 4, colossus: 0, gardens: 0, greatwall: 0, fishery: 0, sawmill: 0, quarry: 0, field: 0, lumberjack: 0, mill: 0, bakery: 0,
   harbour: 0, sealery: 0, canal: 0, lodge: 0, corral: 0, farmstead: 0, forge: 0, stable: 0, oilwell: 0, jeweller: 0, mint: 0, oracle: 0, greatlibrary: 0, observatory: 0,
-  cathedral: 3, university: 3, bank: 3, chapel: 0, bach: 0, theatre: 0 };
+  cathedral: 3, university: 3, bank: 3, chapel: 0, bach: 0, theatre: 0,
+  factory: 4, powerplant: 4, magellan: 0, newton: 0, darwin: 0, suffrage: 0, nations: 0 };
 /** The building in the same city that another needs (STORY-124; Freeciv civ1 buildings.ruleset reqs). */
-export const BUILDING_NEEDS: Partial<Record<Build, Building>> = { university: 'library', bank: 'market' };
+export const BUILDING_NEEDS: Partial<Record<Build, Building>> = { university: 'library', bank: 'market', powerplant: 'factory' };
 export const isBuilding = (b: Build): b is Building => (BUILDINGS as readonly string[]).includes(b);
 
 /**
@@ -144,10 +147,10 @@ export const isBuilding = (b: Build): b is Building => (BUILDINGS as readonly st
  * genus Convert, data/classic/buildings.ruleset commit 27a6a0c1; Civ I has none). After a
  * soldier or a building the city goes on to it (STORY-039).
  */
-export type Build = Defender | 'settler' | 'scout' | 'worker' | 'caravan' | Attacker | Building | 'coinage';
-/** Soldiers defend their city; a phalanx twice as well (STORY-043), a musketeer three times (STORY-124). */
-export type Defender = 'warrior' | 'phalanx' | 'musketeer';
-export const DEFENDERS: readonly Defender[] = ['warrior', 'phalanx', 'musketeer'];
+export type Build = Defender | 'settler' | 'scout' | 'worker' | 'caravan' | Attacker | Ship | Building | 'coinage';
+/** Soldiers defend their city; a phalanx twice as well (STORY-043), a musketeer three times (STORY-124), a rifleman five (STORY-122). */
+export type Defender = 'warrior' | 'phalanx' | 'musketeer' | 'rifleman';
+export const DEFENDERS: readonly Defender[] = ['warrior', 'phalanx', 'musketeer', 'rifleman'];
 export const isSoldier = (b: string): b is Defender => (DEFENDERS as readonly string[]).includes(b);
 export const BUILDS: Record<Build, { name: string; cost: number; pop: number }> = {
   warrior: { name: 'Soturi', cost: 10, pop: 0 },
@@ -155,6 +158,8 @@ export const BUILDS: Record<Build, { name: string; cost: number; pop: number }> 
   phalanx: { name: 'Falangi', cost: 20, pop: 0 },
   // Freeciv civ1 units.ruleset Musketeers (STORY-124): build_cost 30, attack 2, defense 3 (Gunpowder)
   musketeer: { name: 'Muskettisoturi', cost: 30, pop: 0 },
+  // Freeciv civ1 units.ruleset Riflemen (STORY-122): build_cost 30, attack 3, defense 5 (Conscription)
+  rifleman: { name: 'Kiväärimies', cost: 30, pop: 0 },
   // Freeciv civ1 units.ruleset (STORY-064): Cavalry 20, Legion 20, Chariot 40, Catapult 40 (war.ts)
   horseman: { name: 'Ratsumies', cost: 20, pop: 0 },
   swordsman: { name: 'Miekkamies', cost: 20, pop: 0 },
@@ -162,6 +167,9 @@ export const BUILDS: Record<Build, { name: string; cost: number; pop: number }> 
   // Freeciv civ1 units.ruleset Knights (STORY-124): build_cost 40 (Chivalry)
   knight: { name: 'Ritari', cost: 40, pop: 0 },
   catapult: { name: 'Katapultti', cost: 40, pop: 0 },
+  // Freeciv civ1 units.ruleset Cannon (STORY-122): build_cost 40 (Metallurgy); the ships are in ships.ts
+  cannon: { name: 'Tykki', cost: 40, pop: 0 },
+  ...(Object.fromEntries(Object.entries(SHIPS).map(([s, r]) => [s, { name: r.name, cost: r.cost, pop: 0 }])) as Record<Ship, { name: string; cost: number; pop: number }>),
   settler: { name: 'Uudisasukas', cost: 40, pop: 1 },
   // Own (STORY-070): Freeciv civ1 has no explorer
   scout: { name: 'Tiedustelija', cost: 20, pop: 0 },
@@ -218,6 +226,17 @@ export const BUILDS: Record<Build, { name: string; cost: number; pop: number }> 
   chapel: { name: 'Michelangelon kappeli', cost: 300, pop: 0 },
   bach: { name: 'Bachin katedraali', cost: 400, pop: 0 },
   theatre: { name: 'Shakespearen teatteri', cost: 400, pop: 0 },
+  // The renaissance and the industrial age (STORY-122), Freeciv civ1 buildings.ruleset (commit
+  // 731ae24): Factory 200 and Power Plant 160, upkeep 4 each; the wonders Magellan's Expedition
+  // 400, Isaac Newton's College 400, Darwin's Voyage 300, Women's Suffrage 600 and United Nations
+  // 600. No pollution (Sami 2026-12-22)
+  factory: { name: 'Tehdas', cost: 200, pop: 0 },
+  powerplant: { name: 'Voimala', cost: 160, pop: 0 },
+  magellan: { name: 'Magalhãesin matka', cost: 400, pop: 0 },
+  newton: { name: 'Newtonin koulu', cost: 400, pop: 0 },
+  darwin: { name: 'Darwinin matka', cost: 300, pop: 0 },
+  suffrage: { name: 'Äänioikeus', cost: 600, pop: 0 },
+  nations: { name: 'Kansojen liitto', cost: 600, pop: 0 },
 };
 
 /**
@@ -293,6 +312,8 @@ export interface City {
   history?: HistoryEvent[];
   /** Culture gathered (STORY-093, culture.ts): it widens the border at the province level; a save from before has 0. */
   culture?: number;
+  /** Days in disorder in a row, counted while the government falls by them (STORY-122). */
+  riot?: number;
 }
 
 /** 1 when the building stands on its best ground (STORY-071, placement.ts). */
@@ -370,6 +391,8 @@ export interface Faith {
   /** Michelangelon kappeli and Bachin katedraali (STORY-124). */
   chapel?: boolean;
   bach?: boolean;
+  /** Äänioikeus (STORY-122). */
+  suffrage?: boolean;
 }
 
 /**
@@ -413,7 +436,8 @@ export function cityMood(city: City, soldiers: number, cities: number, faith: Fa
   content += calmed;
   // Then its units away from home, under the Republic one unhappy each (STORY-125; common/city.c
   // citizen_happy_units): content to unhappy, then happy to unhappy for 2, then happy to content
-  let cost = away * GOVERNMENTS[gov].awayUnhappy;
+  // (Unhappy_Factor), one fewer for each with Women's Suffrage (Make_Content_Mil_Per 1, STORY-122)
+  let cost = away * Math.max(0, GOVERNMENTS[gov].awayUnhappy - (faith.suffrage ? 1 : 0));
   for (; cost > 0 && content > 0; cost--) { content--; unhappy++; }
   for (; cost > 1 && happy > 0; cost -= 2) { happy--; unhappy++; }
   for (; cost > 0 && happy > 0; cost--) { happy--; content++; }
@@ -454,6 +478,9 @@ export function tileOutput(city: City, t: Yield, gov: Government = 'despotism'):
   return governed({ ...t, trade: t.trade + (colossus && t.trade > 0 ? 1 : 0) }, gov);
 }
 
+/** A city's bonus on its shields: a factory +50 %, and a power plant +50 % more (Freeciv civ1 effect_factory and effect_power_plant, STORY-122). */
+export const shieldShare = (city: City) => 1 + (city.buildings.includes('factory') ? 0.5 : 0) + (city.buildings.includes('powerplant') ? 0.5 : 0);
+
 /** Food, shields left after unit upkeep, trade, and the food surplus. */
 export function cityYield(city: City, yieldOf: YieldOf, taken?: ReadonlySet<number>, support: Support = NO_SUPPORT, gov: Government = 'despotism'): CityYield {
   const y = { food: 0, shield: 0, trade: 0 };
@@ -474,6 +501,8 @@ export function cityYield(city: City, yieldOf: YieldOf, taken?: ReadonlySet<numb
   y.food += fromResources(city, 'food');
   y.shield += fromResources(city, 'shield');
   y.trade += onBest(city, 'market');
+  // The factory's and the power plant's share of the shields, before the units' upkeep (STORY-122)
+  y.shield = Math.floor(y.shield * shieldShare(city));
   return {
     food: y.food,
     shield: y.shield - Math.max(0, support.units - GOVERNMENTS[gov].freeUnits),
@@ -529,7 +558,7 @@ export function cityDay(city: City, y: CityYield, settlerOff = 0): Build | null 
   // A building is there once, and the city goes on to gold after it too.
   if (isBuilding(done) && !city.buildings.includes(done)) city.buildings.push(done);
   // A caravan too (STORY-121): its advisor orders the next one, if the wonder needs it
-  if (isSoldier(done) || isAttacker(done) || done === 'scout' || done === 'caravan' || isBuilding(done)) city.build = 'coinage';
+  if (isSoldier(done) || isAttacker(done) || isShip(done) || done === 'scout' || done === 'caravan' || isBuilding(done)) city.build = 'coinage';
   return done;
 }
 
@@ -545,18 +574,21 @@ export const cityGold = (city: City, y: Yield & { disorder?: boolean }, tax = 10
  * library +50 %, the Observatory (Copernicus' Observatory, STORY-121) +100 % in its city, and
  * +50 % more when the city has both (effect_copernicus_observatory with the Library); a
  * university +50 % with the library (effect_university, STORY-124), and +50 % more with the
- * Observatory (effect_copernicus_observatory_1).
+ * Observatory (effect_copernicus_observatory_1). Isaac Newton's College (STORY-122): +50 % in its
+ * city with a library (effect_isaac_newtons_college), and +50 % in every city with a university
+ * while the player has it (`newton`, effect_isaac_newtons_college_1).
  */
-export function scienceShare(city: City): number {
+export function scienceShare(city: City, newton = false): number {
   const library = city.buildings.includes('library');
   const observatory = city.buildings.includes('observatory');
   const university = city.buildings.includes('university');
-  return 1 + (library ? 0.5 : 0) + (observatory ? 1 : 0) + (library && observatory ? 0.5 : 0) + (library && university ? 0.5 : 0) + (university && observatory ? 0.5 : 0);
+  return 1 + (library ? 0.5 : 0) + (observatory ? 1 : 0) + (library && observatory ? 0.5 : 0) + (library && university ? 0.5 : 0) + (university && observatory ? 0.5 : 0)
+    + (library && city.buildings.includes('newton') ? 0.5 : 0) + (university && newton ? 0.5 : 0);
 }
 
 /** Science a city brings a day: the rest of its trade with its bonus (STORY-040, STORY-121), +1 with a library up high (STORY-071). */
-export const cityScience = (city: City, y: Yield & { disorder?: boolean }, tax: number, lux = 0) => y.disorder ? 0 :
-  Math.floor(splitTrade(y.trade, tax, lux).science * scienceShare(city)) + onBest(city, 'library');
+export const cityScience = (city: City, y: Yield & { disorder?: boolean }, tax: number, lux = 0, newton = false) => y.disorder ? 0 :
+  Math.floor(splitTrade(y.trade, tax, lux).science * scienceShare(city, newton)) + onBest(city, 'library');
 
 /**
  * Pay a city's building upkeep from the treasury. When it would fall below zero, buildings

@@ -17,6 +17,7 @@
 import type { AdvisorLevel } from './advisors';
 import { buildLock, type Build, type Building, type City, type Focus } from './cities';
 import { chainOpen, CHAIN_ONLY, isChainBuilding, startSite } from './chains';
+import { isShip } from './ships';
 import { move, spots, type Ground } from './placement';
 import { LUX_RATES, TAX_RATES, type LuxRate, type Research, type Study, type TaxRate } from './science';
 import type { RevolutionTarget } from './government';
@@ -57,6 +58,11 @@ export type Command =
   | { kind: 'mode'; unit: number; mode: Mode }
   /** A caravan, by its id, takes its shields to the wonder the city on the tile builds (STORY-121). */
   | { kind: 'help'; unit: number; city: number }
+  /**
+   * A ship, by its id, fetches these units and takes them to the target's shore, or with none
+   * sails to the target alone (STORY-122).
+   */
+  | { kind: 'voyage'; ship: number; units: number[]; to: number }
   /** A settler, by its id, founds cities or improves land (STORY-033). */
   | { kind: 'task'; unit: number; task: SettlerTask }
   /** The settler's city site: this tile, or the nearest land to it (STORY-025). */
@@ -100,7 +106,7 @@ export const RAID_CHOICES: readonly RaidChoice[] = ['build', 'buy', 'later'];
 
 export type CommandKind = Command['kind'];
 export const COMMAND_KINDS: readonly CommandKind[] = ['found', 'settle', 'build', 'move', 'study', 'advise', 'buy', 'target', 'site', 'raid', 'treaty', 'learned',
-  'mode', 'task', 'pick', 'skip', 'flag', 'focus', 'tax', 'lux', 'revolution', 'plan', 'line', 'aim', 'pact', 'trade', 'help', 'strategy'];
+  'mode', 'task', 'pick', 'skip', 'flag', 'focus', 'tax', 'lux', 'revolution', 'plan', 'line', 'aim', 'pact', 'trade', 'help', 'strategy', 'voyage'];
 
 /** Who gave a command: the player, the people on their own, or an advisor's level. */
 export type Actor = 'player' | 'people' | 'town' | 'city' | 'province' | 'state' | 'planet';
@@ -119,6 +125,8 @@ export interface CommandWorld {
   /** The kinds of resource found on the map, which become studies (STORY-072). */
   kindsFound: Iterable<ResourceKind>;
   ground: Ground;
+  /** A ship may be built in the city on this tile (STORY-122). */
+  harbour(tile: number): boolean;
   found(tile: number): boolean;
   settle(tile: number): boolean;
   /** Set a level's advisor; false when it is not one of that level's. */
@@ -137,6 +145,8 @@ export interface CommandWorld {
   setTask(unit: number, task: SettlerTask): boolean;
   /** Send a caravan to a city's wonder; false when it is no caravan, the city builds no wonder or the way is shut. */
   help(unit: number, city: number): boolean;
+  /** Send a ship on a voyage; false when it cannot carry them or no way leads there. */
+  voyage(ship: number, units: readonly number[], to: number): boolean;
   /** Set a city's direction; false when there is no such city or its advisors do not run yet. */
   setStrategy(city: number, strategy: Strategy | null): boolean;
   pickSite(tile: number): boolean;
@@ -183,6 +193,8 @@ export function execute(cmd: Command, w: CommandWorld): boolean {
       return w.setTask(cmd.unit, cmd.task);
     case 'help':
       return w.help(cmd.unit, cmd.city);
+    case 'voyage':
+      return w.voyage(cmd.ship, cmd.units, cmd.to);
     case 'pick':
       return w.pickSite(cmd.tile);
     case 'skip':
@@ -215,7 +227,7 @@ export function execute(cmd: Command, w: CommandWorld): boolean {
       return w.trade(cmd.rival, cmd.give, cmd.get);
     case 'build': {
       const c = w.cities.find(x => x.tile === cmd.city);
-      if (!c || buildLock(c, cmd.build, w.research.known, w.cities)) return false;
+      if (!c || buildLock(c, cmd.build, w.research.known, w.cities) || (isShip(cmd.build) && !w.harbour(c.tile))) return false;
       // A chain building is built of planks and stone on a site that has a tile (STORY-088)
       if (c.chain && isChainBuilding(cmd.build)) return chainOpen(c.chain, c.buildings, cmd.build) && spots(c, cmd.build, w.ground).length > 0 && startSite(c.chain, cmd.build);
       if (!c.chain && (CHAIN_ONLY as readonly string[]).includes(cmd.build)) return false;
@@ -242,7 +254,7 @@ export class CommandLog {
   }
 
   record(day: number, by: Actor, cmd: Command) {
-    this.entries.push({ day, by, cmd: { ...cmd } });
+    this.entries.push(copy({ day, by, cmd }));
   }
 
   save(): Logged[] {
@@ -250,4 +262,4 @@ export class CommandLog {
   }
 }
 
-const copy = (e: Logged): Logged => ({ day: e.day, by: e.by, cmd: { ...e.cmd } });
+const copy = (e: Logged): Logged => ({ day: e.day, by: e.by, cmd: e.cmd.kind === 'voyage' ? { ...e.cmd, units: [...e.cmd.units] } : { ...e.cmd } });

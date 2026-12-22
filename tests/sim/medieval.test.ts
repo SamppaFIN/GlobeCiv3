@@ -60,7 +60,7 @@ describe('the middle ages in the game (STORY-124)', () => {
     const back = validateSave(saved, limits)!;
     expect(back.cities[0].buildings).toEqual(expect.arrayContaining(['cathedral', 'bach']));
     expect(back.cities[0].build).toBe('knight');
-    saved.cities[0].build = 'cannon';
+    saved.cities[0].build = 'tank';
     expect(validateSave(saved, limits)).toBeNull();
   }, 60_000);
 
