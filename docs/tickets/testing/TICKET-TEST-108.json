@@ -28,8 +28,8 @@
       {
         "steps": "CI: koko sarja mainin pushissa",
         "expected": "Vihreä",
-        "result": "Kesken",
-        "outcome": "not_run"
+        "result": "Ajo 50922014086: 456 yksikkötestiä läpi, 127 selaintestiä läpi ja 5 vasta uusinnassa; Pages julkaistu",
+        "outcome": "pass"
       }
     ]
   },

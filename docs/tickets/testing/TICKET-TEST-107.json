@@ -46,8 +46,8 @@
       {
         "steps": "E2E koko sarja ja CI",
         "expected": "Vihreä",
-        "result": "Ei ajettu: koko sarja ajetaan CI:ssä, kun muutos viedään mainiin",
-        "outcome": "not_run"
+        "result": "Ajo 50922014086: 456 yksikkötestiä läpi, 127 selaintestiä läpi ja 5 vasta uusinnassa; Pages julkaistu",
+        "outcome": "pass"
       },
       {
         "steps": "Utun katselmointi",

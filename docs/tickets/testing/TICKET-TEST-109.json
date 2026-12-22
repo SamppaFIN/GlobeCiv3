@@ -34,8 +34,8 @@
       {
         "steps": "CI: koko sarja",
         "expected": "Vihreä",
-        "result": "Ei ajettu: ei vielä mainissa",
-        "outcome": "not_run"
+        "result": "Ajo 50927895211: 459 yksikkötestiä läpi, 130 selaintestiä läpi ja 2 vasta uusinnassa; Pages julkaistu",
+        "outcome": "pass"
       }
     ]
   },
