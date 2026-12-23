@@ -19,6 +19,8 @@ import { HISTORY_KINDS, HISTORY_MAX, type HistoryEvent } from './history';
 import type { Discovery, Yield } from './discoveries';
 import type { ImprovementKind } from './improvements';
 import type { Bandit } from './raids';
+import { CITIES, LAST_ROUND, LEADERS, type Order } from './nuclear';
+import { resumeWar, type RealWarSave, type WarSeat } from './realWar';
 import { STRATEGIES } from './strategy';
 import type { AreaPlan, Mode, SettlerTask, StateLine, Unit, UnitKind } from './units';
 import type { Progress } from './progress';
@@ -122,6 +124,9 @@ export interface SaveData {
   learned?: Advance[];
   /** The city whose advisor's card waits, by its tile (STORY-128); saves from before have none. */
   proposal?: number;
+  /** The nuclear war being fought, as its start and the orders given (STORY-133), and the day the last one ended; saves from before have none. */
+  nuclear?: RealWarSave;
+  nuclearDay?: number;
   /** The days without disorder, by which the state's advisor lowers the luxury (STORY-051); saves from before have none, and count from 0. */
   calmDays?: number;
 }
@@ -134,7 +139,7 @@ const MODES: readonly Mode[] = ['explore', 'gather', 'defend'];
 const TASKS: readonly SettlerTask[] = ['found', 'improve'];
 const PLANS: readonly AreaPlan[] = ['explore', 'settle', 'skip'];
 const LINES: readonly StateLine[] = ['expand', 'research', 'defend'];
-export const BUILDINGS: readonly Building[] = ['granary', 'walls', 'market', 'library', 'temple', 'aqueduct', 'colosseum', 'colossus', 'gardens', 'greatwall', 'fishery', 'sawmill', 'quarry', 'field', 'lumberjack', 'mill', 'bakery', ...RESOURCE_BUILDING_LIST, 'oracle', 'greatlibrary', 'observatory', 'cathedral', 'university', 'bank', 'chapel', 'bach', 'theatre', 'factory', 'powerplant', 'magellan', 'newton', 'darwin', 'suffrage', 'nations', 'hydro', 'nuclearplant', 'mfgplant', 'hoover', 'seti', 'cure', 'apollo'];
+export const BUILDINGS: readonly Building[] = ['granary', 'walls', 'market', 'library', 'temple', 'aqueduct', 'colosseum', 'colossus', 'gardens', 'greatwall', 'fishery', 'sawmill', 'quarry', 'field', 'lumberjack', 'mill', 'bakery', ...RESOURCE_BUILDING_LIST, 'oracle', 'greatlibrary', 'observatory', 'cathedral', 'university', 'bank', 'chapel', 'bach', 'theatre', 'factory', 'powerplant', 'magellan', 'newton', 'darwin', 'suffrage', 'nations', 'hydro', 'nuclearplant', 'mfgplant', 'hoover', 'seti', 'cure', 'apollo', 'manhattan', 'sdi'];
 export const BUILDS: readonly Build[] = [...DEFENDERS, 'settler', 'scout', 'worker', 'caravan', ...ATTACKERS, ...SHIP_LIST, ...PLANE_LIST, ...BUILDINGS, 'coinage'];
 const FOCUSES: readonly Focus[] = ['food', 'balanced', 'production'];
 const RIVAL_UNITS: readonly RivalUnit['kind'][] = ['settler', 'warrior', 'bomber', ...ATTACKERS];
@@ -145,6 +150,10 @@ const METERS: readonly Progress['meter'][] = ['city', 'province', 'state', 'conq
 /** Bounds on list lengths and numbers, far above anything a game reaches. */
 const MAX_LIST = 100_000;
 const MAX_INT = 1e9;
+
+const ORDER_KINDS: readonly Order['kind'][] = ['build', 'propaganda', 'loadMissile', 'loadBomber', 'launch', 'bomb', 'defend', 'stance', 'watch'];
+/** A war's rounds, and any number of changes of stance between them. */
+const MAX_ORDERS = LAST_ROUND * 100;
 
 class Invalid extends Error {}
 const fail = (what: string): never => { throw new Invalid(what); };
@@ -173,6 +182,24 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
     const tiles = (v: unknown, max?: number) => list(v, 'tiles', tile, max);
     // A rival of the save's (STORY-068): its list is checked below
     const rival = (v: unknown) => int(v, 'rival', 0, Array.isArray(s.rivals) ? s.rivals.length - 1 : -1);
+    // An order of the nuclear war (STORY-133), each field in its range
+    const orderOf = (v: unknown): Order => {
+      const o = obj(v, 'order');
+      const kind = oneOf(o.kind, ORDER_KINDS, 'order kind');
+      const at = () => ({ leader: int(o.leader, 'leader', 0, LEADERS - 1), city: int(o.city, 'war city', 0, CITIES - 1) });
+      switch (kind) {
+        case 'build':
+        case 'watch': return { kind };
+        case 'propaganda': return { kind, ...at() };
+        case 'loadMissile': return { kind, missile: int(o.missile, 'missile', 0, 3) };
+        case 'loadBomber': return { kind, bomber: int(o.bomber, 'bomber', 0, 1) };
+        case 'launch':
+        case 'bomb': return { kind, warhead: int(o.warhead, 'warhead', 0, 3), ...at() };
+        case 'defend': return { kind, defense: int(o.defense, 'defense', 0, 1) };
+        case 'stance': return { kind, leader: at0(o.leader), stance: int(o.stance, 'stance', -2, 2) };
+      }
+    };
+    const at0 = (v: unknown) => int(v, 'leader', 0, LEADERS - 1);
     // A command is rebuilt from its checked fields only, by its kind (STORY-086)
     const commandOf = (v: unknown): Command => {
       const c = obj(v, 'command');
@@ -211,12 +238,32 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
         case 'aim': return { kind, state: int(c.state, 'state', 0, Math.ceil(limits.cityAreas / 49) - 1) };
         case 'pact': return { kind, rival: rival(c.rival), act: oneOf(c.act, PACT_ACTS, 'pact') };
         case 'trade': return { kind, rival: rival(c.rival), give: oneOf(c.give, TRADE_IDS, 'trade item'), get: oneOf(c.get, TRADE_IDS, 'trade item') };
+        case 'nuclear': return { kind, order: obj(c.order, 'order').kind === 'start' ? { kind: 'start' } : orderOf(c.order) };
         case 'advise': {
           const level = oneOf(c.level, ADVISOR_LEVELS, 'advisor level');
           const list: readonly string[] = { town: TOWN_ADVISOR_LIST, city: CITY_ADVISOR_LIST, province: PROVINCE_ADVISOR_LIST, state: STATE_ADVISOR_LIST, planet: PLANET_ADVISOR_LIST }[level];
           return { kind, level, advisor: oneOf(c.advisor, list, 'advisor') };
         }
       }
+    };
+    // A nuclear war under way (STORY-133): the living rivals in order, then the player, and orders the rules allow
+    const nuclearOf = (v: unknown): RealWarSave => {
+      const w = obj(v, 'nuclear');
+      const seats = list(w.seats, 'seats', (x, i): WarSeat => {
+        const seat = obj(x, 'seat');
+        const last = i === (w.seats as unknown[]).length - 1;
+        return {
+          rival: last ? (seat.rival === null ? null : fail('player seat')) : rival(seat.rival),
+          shields: int(seat.shields, 'shields', 0, last ? CITIES * 1000 : 0),
+          cities: list(seat.cities, 'war cities', y => {
+            const c = obj(y, 'war city');
+            return { tile: tile(c.tile), name: str(c.name, 'war city name'), people: int(c.people, 'people', 1, 4000) };
+          }, CITIES),
+        };
+      }, RIVALS.length + 1);
+      if (seats.length < 2 || seats.some((x, i) => !x.cities.length || (i > 0 && x.rival !== null && x.rival <= seats[i - 1].rival!))) fail('seats');
+      const save = { seed: int(w.seed, 'war seed', -(2 ** 31), 2 ** 31), seats, orders: list(w.orders, 'orders', orderOf, MAX_ORDERS) };
+      return resumeWar(int(s.seed, 'seed', -MAX_INT * 10, MAX_INT * 10), save) ? save : fail('war');
     };
     const yieldOf = (v: unknown): Yield => {
       const y = obj(v, 'yield');
@@ -410,6 +457,8 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
             };
           }, 10_000),
           nextId: int(x.nextId, 'rival next id'),
+          // Its last city lost (STORY-133); saves from before have no mark
+          ...(x.fallen === undefined ? {} : bool(x.fallen, 'fallen') ? { fallen: true as const } : fail('fallen')),
           // Research and a campaign (STORY-077); a save from before has none
           ...(x.research === undefined ? {} : { research: researchOf(x.research) }),
           ...(x.war === undefined ? {} : { war: warOf(x.war) }),
@@ -474,6 +523,8 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
       ...(s.treaty === undefined || s.treaty === null ? {} : (t => ({
         treaty: { rival: int(t.rival, 'treaty rival', 0, Array.isArray(s.rivals) ? s.rivals.length - 1 : -1), kind: oneOf(t.kind, ['alliance', 'peace'] as const, 'treaty kind') },
       }))(obj(s.treaty, 'treaty'))),
+      ...(s.nuclear === undefined ? {} : { nuclear: nuclearOf(s.nuclear) }),
+      ...(s.nuclearDay === undefined ? {} : { nuclearDay: int(s.nuclearDay, 'nuclear day') }),
       ...(s.calmDays === undefined ? {} : { calmDays: int(s.calmDays, 'calm days', 0) }),
       ...(s.proposal === undefined ? {} : { proposal: tile(s.proposal) }),
       ...(s.learned === undefined ? {} : { learned: list(s.learned, 'learned', v => oneOf(v, ADVANCE_LIST, 'learned'), ADVANCE_LIST.length) }),

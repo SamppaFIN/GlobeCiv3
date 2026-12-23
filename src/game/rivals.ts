@@ -78,7 +78,7 @@ export interface RivalUnit {
   site: number | null;
 }
 
-export interface RivalSave { id: number; cities: City[]; units: RivalUnit[]; nextId: number; research?: ConstructorParameters<typeof Research>[0]; war?: WarSave }
+export interface RivalSave { id: number; cities: City[]; units: RivalUnit[]; nextId: number; /** It has lost its last city (STORY-133). */ fallen?: true; research?: ConstructorParameters<typeof Research>[0]; war?: WarSave }
 
 /** What a rival needs to know about the world. */
 export interface RivalWorld {
@@ -98,6 +98,7 @@ export class Rival {
   readonly cities: City[] = [];
   readonly units: RivalUnit[] = [];
   private nextId = 0;
+  private fell = false;
   readonly id: number;
   /** Its advances (STORY-077); it knows every kind of resource. */
   readonly research: Research;
@@ -114,6 +115,8 @@ export class Rival {
     this.cities.push(...saved.cities);
     this.units.push(...saved.units);
     this.nextId = saved.nextId;
+    // A save from before the mark: it had units once, so it had a city
+    this.fell = saved.fallen === true || (!saved.cities.length && saved.nextId > 0);
   }
 
   /** The strongest attacker it knows, or null. */
@@ -141,6 +144,12 @@ export class Rival {
     for (const u of this.units) if (u.home > c.id) u.home--;
     this.cities.forEach((x, k) => { x.id = k; });
     if (c.capital && this.cities.length) this.cities[0].capital = true;
+    if (!this.cities.length) this.fell = true;
+  }
+
+  /** Its last city was lost: it does not begin again on its start state (STORY-133). */
+  get fallen(): boolean {
+    return this.fell && !this.cities.length;
   }
 
   /** A city of the player's taken (STORY-077): it keeps its name, a citizen fewer, and starts its builds anew. */
@@ -155,7 +164,7 @@ export class Rival {
   }
 
   save(): RivalSave {
-    return { id: this.id, cities: this.cities.map(c => ({ ...c, buildings: [...c.buildings] })), units: this.units.map(u => ({ ...u, path: [...u.path] })), nextId: this.nextId, research: this.research.save(), war: this.war.save() };
+    return { id: this.id, cities: this.cities.map(c => ({ ...c, buildings: [...c.buildings] })), units: this.units.map(u => ({ ...u, path: [...u.path] })), nextId: this.nextId, ...(this.fallen ? { fallen: true as const } : {}), research: this.research.save(), war: this.war.save() };
   }
 
   /** A city on a tile, the capital first, named from the rival's list. */

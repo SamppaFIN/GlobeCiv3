@@ -27,7 +27,7 @@ describe('science (STORY-040, Freeciv civ1)', () => {
       sail: 'navigation', frigate: 'magnetism', ironclad: 'steam', transport: 'industry', battleship: 'steel',
       magellan: 'navigation', newton: 'gravity', darwin: 'railroad', suffrage: 'industry', nations: 'communism',
       armor: 'automobile', artillery: 'robotics', mechinf: 'laborunion', cruiser: 'combustion', fighter: 'flight', bomber: 'advflight',
-      hydro: 'electronics', nuclearplant: 'nuclearpower', mfgplant: 'robotics', hoover: 'electronics', seti: 'computers', cure: 'genetics', apollo: 'spaceflight' });
+      hydro: 'electronics', nuclearplant: 'nuclearpower', mfgplant: 'robotics', hoover: 'electronics', seti: 'computers', cure: 'genetics', apollo: 'spaceflight', manhattan: 'fission', sdi: 'superconductors' });
   });
   it('the Republic needs Code of Laws and Literacy, and comes after the older ones (STORY-125, civ1 techs.ruleset)', () => {
     expect(ADVANCES.republic).toEqual({ name: 'Tasavalta', needs: ['law', 'literacy'] });

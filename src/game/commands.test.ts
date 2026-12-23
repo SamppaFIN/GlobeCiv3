@@ -84,6 +84,7 @@ function world(): TestWorld {
     aim: state => act('aim', state),
     pact: (rival, how) => act('pact', rival, how),
     trade: (rival, give, get) => act('trade', rival, give, get),
+    nuclear: order => act('nuclear', order.kind),
   };
   return w;
 }

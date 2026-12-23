@@ -5,6 +5,8 @@
  * a glow on a tile, a card, comes out through these. The browser draws them; a run in Node
  * (src/sim/run.ts) keeps the notices and leaves the rest.
  */
+import type { WarEvent as NuclearEvent } from '../game/nuclear';
+import type { RealWar } from '../game/realWar';
 import type { Rival } from '../game/rivals';
 import type { Move } from '../game/chains';
 import type { City } from '../game/cities';
@@ -29,6 +31,8 @@ export interface SimEvents {
   cityLost(city: City): void;
   /** A rival's proposal waits for its answer: its card shows. */
   treaty(): void;
+  /** A nuclear war began or a round of it was fought (STORY-133): the round's events, none at the start. */
+  nuclear(war: RealWar, events: readonly NuclearEvent[]): void;
   /** The last city fell. */
   over(by: Rival | null): void;
   /** A level's goal was reached and the next level opened (STORY-087): its card's title and text. */
@@ -47,6 +51,7 @@ export function quietEvents(notices: (string | Rich)[] = []): SimEvents {
     firstCity: () => {},
     cityLost: () => {},
     treaty: () => {},
+    nuclear: () => {},
     over: () => {},
     rise: () => {},
     sent: () => {},

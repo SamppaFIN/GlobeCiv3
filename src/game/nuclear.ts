@@ -1,5 +1,6 @@
 /**
- * nuclear.ts — the planet level's nuclear war, a trial (STORY-126; replaces STORY-097's rules).
+ * nuclear.ts — the planet level's nuclear war (STORY-126, replaces STORY-097's rules): the trial at
+ * ?planet, and with the game's own cities the real one (realWar.ts, STORY-133).
  *
  * The rules and numbers of an old Amiga war-of-leaders game, from the reconstruction
  * github.com/leetlamer/NuclearWar-ReNuked-Web (commit 691fa2b: wasm/src/game/game_rules.cpp,
@@ -37,6 +38,7 @@ export const BOMBER_LOAD = [50, 100] as const;
 /** What a leader does this round (the original's action codes 0–7). */
 export type Doing = 'idle' | 'launch' | 'loadMissile' | 'propaganda' | 'loadBomber' | 'bomb' | 'build' | 'defend';
 
+/** A city: where it is (a land state in the trial, the city's tile in the game, STORY-133), its name and its millions. */
 export interface WarCity { state: number; name: string; people: number }
 
 export interface Warlord {
@@ -224,16 +226,17 @@ function produce(w: War, l: Warlord): Made {
 
 /**
  * A new war. `personas` are the leaders in order of play, the player last; `profiles` their
- * profiles; `cities` each leader's five cities (state and name), its capital first.
+ * profiles; `cities` each leader's five cities (state and name), its capital first. A city whose
+ * people are given is a real one (STORY-133): nothing is drawn for it.
  */
-export function newWar(seed: number, personas: string[], profiles: Profile[], cities: { state: number; name: string }[][]): War {
+export function newWar(seed: number, personas: string[], profiles: Profile[], cities: { state: number; name: string; people?: number }[][]): War {
   const w: War = { seed, rng: seed | 0, round: 0, leaders: [], foes: [PLAYER, PLAYER, PLAYER, PLAYER, PLAYER], winner: null, orders: [] };
   for (let i = 0; i < LEADERS; i++) {
     // The player's cities are drawn as profile 0's (initial_city_population)
     const profile = i === PLAYER ? 0 : profiles[i];
     const l: Warlord = {
       persona: personas[i], profile,
-      cities: cities[i].map(c => ({ ...c, people: roll(w, POP_MOD[profile]) + POP_BASE[profile] })),
+      cities: cities[i].map(c => ({ ...c, people: c.people ?? roll(w, POP_MOD[profile]) + POP_BASE[profile] })),
       warheads: [0, 0, 0, 0], missiles: [0, 0, 0, 0], bombers: [0, 0], defenses: [0, 0],
       hostility: [0, 0, 0, 0, 0], stance: [0, 0, 0, 0, 0],
       doing: 'idle', target: 0, city: 0, magnitude: 0, warhead: -1, delivery: 0, capacity: 0,

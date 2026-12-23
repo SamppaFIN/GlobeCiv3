@@ -243,7 +243,7 @@ export function stateBuild(advisor: StateAdvisor, available: readonly Build[], a
   if (advisor === 'none' || !affords) return null;
   if (advisor === 'science' && available.includes('university')) return 'university';
   // The factory and the power plant (STORY-122, own): the Kenraali's first, for its armies
-  const order: Build[] = advisor === 'war' ? ['factory', ...PLANT_ORDER, 'mfgplant', 'bank'] : ['bank', 'factory', ...PLANT_ORDER, 'mfgplant'];
+  const order: Build[] = advisor === 'war' ? ['factory', ...PLANT_ORDER, 'mfgplant', 'sdi', 'bank'] : ['bank', 'factory', ...PLANT_ORDER, 'mfgplant'];
   return order.find(b => available.includes(b)) ?? null;
 }
 

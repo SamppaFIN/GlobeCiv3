@@ -22,6 +22,7 @@ import { move, spots, type Ground } from './placement';
 import { LUX_RATES, TAX_RATES, type LuxRate, type Research, type Study, type TaxRate } from './science';
 import type { RevolutionTarget } from './government';
 import type { Strategy } from './strategy';
+import type { Order } from './nuclear';
 import type { ResourceKind } from './terrainTypes';
 import type { AreaPlan, Mode, SettlerTask, StateLine } from './units';
 
@@ -90,7 +91,11 @@ export type Command =
   /** A rival: war declared, the alliance broken, an alliance or peace proposed (STORY-076). */
   | { kind: 'pact'; rival: number; act: PactAct }
   /** A trade offered to a rival (STORY-078): what the player gives and gets, by the item's id (trade.ts). */
-  | { kind: 'trade'; rival: number; give: string; get: string };
+  | { kind: 'trade'; rival: number; give: string; get: string }
+  /** The nuclear war (STORY-133): its start, or the player's order for the round. */
+  | { kind: 'nuclear'; order: NuclearOrder };
+
+export type NuclearOrder = { kind: 'start' } | Order;
 
 /** What the player does with a rival on its diplomacy card (STORY-076). */
 export type PactAct = 'war' | 'break' | 'alliance' | 'peace';
@@ -106,7 +111,7 @@ export const RAID_CHOICES: readonly RaidChoice[] = ['build', 'buy', 'later'];
 
 export type CommandKind = Command['kind'];
 export const COMMAND_KINDS: readonly CommandKind[] = ['found', 'settle', 'build', 'move', 'study', 'advise', 'buy', 'target', 'site', 'raid', 'treaty', 'learned',
-  'mode', 'task', 'pick', 'skip', 'flag', 'focus', 'tax', 'lux', 'revolution', 'plan', 'line', 'aim', 'pact', 'trade', 'help', 'strategy', 'voyage'];
+  'mode', 'task', 'pick', 'skip', 'flag', 'focus', 'tax', 'lux', 'revolution', 'plan', 'line', 'aim', 'pact', 'trade', 'help', 'strategy', 'voyage', 'nuclear'];
 
 /** Who gave a command: the player, the people on their own, or an advisor's level. */
 export type Actor = 'player' | 'people' | 'town' | 'city' | 'province' | 'state' | 'planet';
@@ -162,6 +167,8 @@ export interface CommandWorld {
   aim(state: number): boolean;
   pact(rival: number, act: PactAct): boolean;
   trade(rival: number, give: string, get: string): boolean;
+  /** Start the nuclear war or give a round's order (STORY-133); false when it is not allowed now. */
+  nuclear(order: NuclearOrder): boolean;
 }
 
 /**
@@ -227,6 +234,8 @@ export function execute(cmd: Command, w: CommandWorld): boolean {
       return w.pact(cmd.rival, cmd.act);
     case 'trade':
       return w.trade(cmd.rival, cmd.give, cmd.get);
+    case 'nuclear':
+      return w.nuclear(cmd.order);
     case 'build': {
       const c = w.cities.find(x => x.tile === cmd.city);
       if (!c || buildLock(c, cmd.build, w.research.known, w.cities) || (isShip(cmd.build) && !w.harbour(c.tile)) || (cmd.build === 'hydro' && !w.uplands(c.tile))) return false;
@@ -264,4 +273,4 @@ export class CommandLog {
   }
 }
 
-const copy = (e: Logged): Logged => ({ day: e.day, by: e.by, cmd: e.cmd.kind === 'voyage' ? { ...e.cmd, units: [...e.cmd.units] } : { ...e.cmd } });
+const copy = (e: Logged): Logged => ({ day: e.day, by: e.by, cmd: e.cmd.kind === 'voyage' ? { ...e.cmd, units: [...e.cmd.units] } : e.cmd.kind === 'nuclear' ? { ...e.cmd, order: { ...e.cmd.order } } : { ...e.cmd } });

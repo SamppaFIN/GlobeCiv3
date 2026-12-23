@@ -98,6 +98,8 @@ export const BUILD_PURPOSE: Record<Build, string> = {
   seti: 'Ihme: jokaisen kaupungin tieteeseen 50 % lisää',
   cure: 'Ihme: yksi tyytymätön asukas rauhoittuu joka kaupungissa',
   apollo: 'Ihme: kaikki maailman kaupungit näkyvät kartalla',
+  manhattan: 'Ihme: avaa ydinsodan planeettatasolla. Kilpailijat eivät aloita sitä itse',
+  sdi: 'Ydinsodan alkaessa yksi täystorjunta, joka pysäyttää ohjuksen tai pommikoneen',
   caravan: 'Vie 50 tuotantoa kaupunkiin, joka rakentaa ihmettä',
   ...(Object.fromEntries(RESOURCE_BUILDING_LIST.map(b => [b, resourcePurpose(b)])) as Record<ResourceBuilding, string>),
   granary: 'Säilyttää puolet ruoasta, kun kaupunki kasvaa; alhaalla +1 ruoka päivässä', walls: 'Soturit kolminkertaisesti vahvempia rosvoja vastaan', market: 'Kaupasta 50 % enemmän kultaa; alhaalla +1 kauppa päivässä',

@@ -87,7 +87,7 @@ export const BUILDINGS = ['granary', 'walls', 'market', 'library', 'temple', 'aq
   'harbour', 'sealery', 'canal', 'lodge', 'corral', 'farmstead', 'forge', 'stable', 'oilwell', 'jeweller', 'mint', 'oracle', 'greatlibrary', 'observatory',
   'cathedral', 'university', 'bank', 'chapel', 'bach', 'theatre',
   'factory', 'powerplant', 'magellan', 'newton', 'darwin', 'suffrage', 'nations',
-  'hydro', 'nuclearplant', 'mfgplant', 'hoover', 'seti', 'cure', 'apollo'] as const;
+  'hydro', 'nuclearplant', 'mfgplant', 'hoover', 'seti', 'cure', 'apollo', 'manhattan', 'sdi'] as const;
 /**
  * The terrain buildings (STORY-070; Sami 2026-10-20, own rules): a city builds them from the
  * start where its two rings hold their terrain, each 30 shields, no upkeep, +1 food or shield
@@ -140,18 +140,18 @@ const fromResources = (city: City, key: 'food' | 'shield' | 'content' | 'gold') 
  * happy citizen in every city (Make_Happy 1, player range); Suuri muuri (Great Wall, 300,
  * Masonry): walls in every city (Defend_Bonus 200 at every city centre).
  */
-export const WONDERS = ['colossus', 'gardens', 'greatwall', 'oracle', 'greatlibrary', 'observatory', 'chapel', 'bach', 'theatre', 'magellan', 'newton', 'darwin', 'suffrage', 'nations', 'hoover', 'seti', 'cure', 'apollo'] as const;
+export const WONDERS = ['colossus', 'gardens', 'greatwall', 'oracle', 'greatlibrary', 'observatory', 'chapel', 'bach', 'theatre', 'magellan', 'newton', 'darwin', 'suffrage', 'nations', 'hoover', 'seti', 'cure', 'apollo', 'manhattan'] as const;
 export const isWonder = (b: Build): boolean => (WONDERS as readonly string[]).includes(b);
 export type Building = (typeof BUILDINGS)[number];
 export const UPKEEP: Record<Building, number> = { granary: 1, walls: 2, market: 1, library: 1, temple: 1, aqueduct: 2, colosseum: 4, colossus: 0, gardens: 0, greatwall: 0, fishery: 0, sawmill: 0, quarry: 0, field: 0, lumberjack: 0, mill: 0, bakery: 0,
   harbour: 0, sealery: 0, canal: 0, lodge: 0, corral: 0, farmstead: 0, forge: 0, stable: 0, oilwell: 0, jeweller: 0, mint: 0, oracle: 0, greatlibrary: 0, observatory: 0,
   cathedral: 3, university: 3, bank: 3, chapel: 0, bach: 0, theatre: 0,
   factory: 4, powerplant: 4, magellan: 0, newton: 0, darwin: 0, suffrage: 0, nations: 0,
-  hydro: 4, nuclearplant: 2, mfgplant: 6, hoover: 0, seti: 0, cure: 0, apollo: 0 };
+  hydro: 4, nuclearplant: 2, mfgplant: 6, hoover: 0, seti: 0, cure: 0, apollo: 0, manhattan: 0, sdi: 4 };
 /** The plants (STORY-123): only one adds to a city's shields, so a city builds one, and none once Hoover Dam does it for every city (own). */
 export const PLANTS: readonly Build[] = ['powerplant', 'hydro', 'nuclearplant'];
 /** Buildings whose upkeep the treasury has to bear before an advisor orders one. */
-export const HEAVY: readonly Build[] = ['factory', 'mfgplant', ...PLANTS];
+export const HEAVY: readonly Build[] = ['factory', 'mfgplant', 'sdi', ...PLANTS];
 /** The building in the same city that another needs (STORY-124; Freeciv civ1 buildings.ruleset reqs). */
 export const BUILDING_NEEDS: Partial<Record<Build, Building>> = { university: 'library', bank: 'market', powerplant: 'factory', hydro: 'factory', nuclearplant: 'factory', mfgplant: 'factory' };
 export const isBuilding = (b: Build): b is Building => (BUILDINGS as readonly string[]).includes(b);
@@ -267,6 +267,9 @@ export const BUILDS: Record<Build, { name: string; cost: number; pop: number }> 
   seti: { name: 'SETI-ohjelma', cost: 600, pop: 0 },
   cure: { name: 'Syövän parannuskeino', cost: 600, pop: 0 },
   apollo: { name: 'Apollo-ohjelma', cost: 600, pop: 0 },
+  // The nuclear war (STORY-133), the same ruleset: Manhattan Project 600, SDI Defense 200 and upkeep 4
+  manhattan: { name: 'Manhattan-projekti', cost: 600, pop: 0 },
+  sdi: { name: 'Ohjuskilpi', cost: 200, pop: 0 },
 };
 
 /**

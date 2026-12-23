@@ -29,6 +29,7 @@ import type { Government, RevolutionTarget } from '../game/government';
 import type { Improvements } from '../game/improvements';
 import type { Progress } from '../game/progress';
 import type { Raids } from '../game/raids';
+import type { RealWar } from '../game/realWar';
 import type { Rival } from '../game/rivals';
 import type { FirstKind } from '../game/save';
 import type { Advance, Research } from '../game/science';
@@ -104,14 +105,17 @@ export interface GameState {
   learned: Advance[];
   /** The city whose advisor suggests a new direction, by its tile (STORY-128): its card waits. */
   proposal: number | null;
+  /** The nuclear war being fought (STORY-133), and the day the last one ended. */
+  nuclear: RealWar | null;
+  nuclearDay: number | null;
   over: boolean;
 }
 
-/** A card the game stops for until its player answers it: a city site, a raid, a proposal, an advance, or the end. */
+/** What the game stops for until its player answers it: a city site, a raid, a proposal, an advance, a nuclear war's round, or the end. */
 export interface Decision {
   /** The player who answers it: one player now, a game of several later (PLAN-092). */
   player: number;
-  kind: 'site' | 'raid' | 'treaty' | 'learned' | 'strategy' | 'over';
+  kind: 'site' | 'raid' | 'treaty' | 'learned' | 'strategy' | 'nuclear' | 'over';
 }
 
 /** The decisions waiting, in the order their cards come: no day passes while there are any (STORY-095). */
@@ -123,5 +127,6 @@ export function pending(s: GameState): Decision[] {
   if (s.raidAlert) out.push({ player: 0, kind: 'raid' });
   if (s.learned.length) out.push({ player: 0, kind: 'learned' });
   if (s.proposal !== null) out.push({ player: 0, kind: 'strategy' });
+  if (s.nuclear) out.push({ player: 0, kind: 'nuclear' });
   return out;
 }

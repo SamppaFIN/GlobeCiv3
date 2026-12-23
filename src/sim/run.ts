@@ -20,6 +20,7 @@ import { withNeighbors } from '../game/mapping';
 import { tilesInRings } from '../game/pathfinding';
 import { FAIR_SITE } from '../game/sites';
 import { chooseStartSite } from '../game/start';
+import { alive as nuclearAlive, PLAYER as NUCLEAR_PLAYER } from '../game/nuclear';
 import type { Rich } from '../game/rich';
 import { quietEvents, type MomentKind, type SimEvents } from './events';
 import { advisorsAnswer, bind, CITY_LEVEL_RINGS, dispatch, opponentsNow, prepareDay, raidPlan, reveal, riseCheck, setGame, simulateDay, startDay, startGame, stateOf, stepDay, strategyOutlook, suggestedStudy, terrainOf, world } from './game';
@@ -191,6 +192,8 @@ export class Run {
     if (d.kind === 'learned') return { kind: 'learned', study: suggestedStudy(), first: null };
     // The advisor's own recommendation for a city's direction (STORY-128)
     if (d.kind === 'strategy') return { kind: 'strategy', city: s.proposal!, strategy: strategyOutlook(s.proposal!)?.recommended ?? null };
+    // No advisor starts a nuclear war; one begun by a command is fought on by building (STORY-133)
+    if (d.kind === 'nuclear') return { kind: 'nuclear', order: { kind: nuclearAlive(s.nuclear!.war.leaders[NUCLEAR_PLAYER]) ? 'build' : 'watch' } };
     if (d.kind === 'raid') {
       const band = s.raids.band;
       const c = band && s.cities.find(x => x.tile === band.city);

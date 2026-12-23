@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { groundHeight } from '../game/relief';
 import { bestTile, placeAll, spots, type Ground } from '../game/placement';
-import { execute, type Actor, type Command, type CommandWorld, type FirstScope, type PactAct, type RaidChoice } from '../game/commands';
+import { execute, type Actor, type Command, type CommandWorld, type FirstScope, type NuclearOrder, type PactAct, type RaidChoice } from '../game/commands';
 import { accepts, attitudeWord, newTies, rivalMove, setState, tiesDay, BORDER_TILES } from '../game/diplomacy';
 import { acceptsTrade, factor, MAPS_EVERY, TRADE_ATTITUDE, TRADE_GOLD, tradeId, worth, type TradeItem } from '../game/trade';
 import { neighbors, pointToTile, tileCenter } from '../globe/hexTiles';
@@ -33,6 +33,8 @@ import { ADVANCES, LUX_RATES, NEEDS, RESOURCE_KINDS, isKind, opensFrom, studyNam
 import { GOVERNMENTS, REVOLUTION_TARGETS, REVOLUTION_TO, revolutionDays, type RevolutionTarget } from '../game/government';
 import { conquest, heldIn, type Conquest } from '../game/conquest';
 import { nativeCities, nativeStrength, NATIVE_CLEARANCE, NATIVE_SPACING, type NativeCity } from '../game/cityStates';
+import { alive as standing, PLAYER as OWN_SEAT, type Order as NuclearRound } from '../game/nuclear';
+import { order as fight, resumeWar, saveWar, sizeOf, startWar, WAR_PAUSE, warCities, type WarSeat } from '../game/realWar';
 import { Rival, rivalStarts, type RivalUnit, type RivalWorld } from '../game/rivals';
 import { RANSOM_GOLD, tribeBand, tribeCamp, tribeOf, tribeRaids, TRIBE_REACH, type Tribe } from '../game/nomads';
 import { armyNeeded, attackWins, wallsStop, ATTACK, ATTACKERS, MAX_ARMY, isAttacker, warRoll, type WarEvent, type WarWorld } from '../game/war';
@@ -726,7 +728,7 @@ function targetAt(province: number): boolean {
 /** What the commands act on (STORY-086). */
 const commandWorld = (): CommandWorld => ({
   cities: play!.cities, research: play!.research, kindsFound: foundKinds, ground, settle: settleAt, found: foundSite, advise: setAdvisor, buy: buyAt, target: targetAt, answerSite, answerRaid, answerTreaty, answerLearned,
-  setMode: modeOf, setTask: taskOf, setStrategy, help: helpAt, voyage: voyageAt, harbour, uplands, pickSite, skipSite, sendTo: tile => play!.units.sendTo(tile, world), setTax, setLux, revolution: startRevolution, setPlan, setLine, aim: aimAt, pact: pactWith, trade: tradeWith,
+  setMode: modeOf, setTask: taskOf, setStrategy, help: helpAt, voyage: voyageAt, harbour, uplands, pickSite, skipSite, sendTo: tile => play!.units.sendTo(tile, world), setTax, setLux, revolution: startRevolution, setPlan, setLine, aim: aimAt, pact: pactWith, trade: tradeWith, nuclear: nuclearOrder,
 });
 export function dispatch(cmd: Command, by: Actor): boolean {
   if (!play) return false;
@@ -1434,7 +1436,7 @@ export function scanNatives(budgetMs: number) {
       rivalScanned.add(scan.state);
       const ours = [...play.cities.filter(c => !c.native), ...play.rivals.flatMap(r => r.cities)].map(c => tileCenter(c.tile));
       const best = land.filter(l => l.score > 0 && !ours.some(c => c.angleTo(tileCenter(l.tile)) < NATIVE_CLEARANCE * TILE_ANGLE)).sort((a, b) => b.score - a.score || a.tile - b.tile)[0];
-      if (best && !play.rivals[rival].cities.length) play.rivals[rival].found(best.tile);
+      if (best && !play.rivals[rival].cities.length && !play.rivals[rival].fallen) play.rivals[rival].found(best.tile);
       if (budgetMs < Infinity) nativeMs = Math.max(nativeMs, performance.now() - t0);
       return;
     }
@@ -1457,7 +1459,7 @@ function nextNativeState(): number | null {
   for (const s of [homeState(), ...conquestNow().conquered]) {
     for (const t of regions.neighbors[s]) if (t !== homeState() && !rivalStartStates.includes(t) && !nativesOf.has(t)) return t;
   }
-  const k = play!.rivals.findIndex((r, i) => !r.cities.length && !rivalScanned.has(rivalStartStates[i]));
+  const k = play!.rivals.findIndex((r, i) => !r.cities.length && !r.fallen && !rivalScanned.has(rivalStartStates[i]));
   return k >= 0 ? rivalStartStates[k] : null;
 }
 
@@ -3005,6 +3007,84 @@ function loseCity(c: City, to: Rival | null) {
   if (!p.cities.length) gameOver(to);
 }
 
+// ─── The nuclear war (STORY-133) ──────────────────
+// On the planet level, once the player has the Manhattan Project: the realms fight in rounds
+// (src/game/realWar.ts) while the days stand, and each round's losses are the map's losses.
+
+/** The realms that would fight: the living rivals, and the player last. */
+const warSeats = (): WarSeat[] => {
+  const p = play!;
+  return [
+    ...p.rivals.filter(r => r.cities.length).map(r => ({ rival: r.id, shields: 0, cities: warCities(r.cities) })),
+    { rival: null, shields: p.cities.filter(c => c.buildings.includes('sdi')).length, cities: warCities(p.cities) },
+  ];
+};
+
+/** Why no nuclear war can be started now, or null when one can. */
+export function nuclearLock(): string | null {
+  const p = play;
+  if (!p || p.progress.openLevel !== 0) return 'Avautuu planeettatasolla';
+  if (p.nuclear) return 'Käynnissä';
+  if (!hasWonder('manhattan')) return 'Vaatii Manhattan-projektin';
+  if (!p.rivals.some(r => r.cities.length)) return 'Ei vastustajia jäljellä';
+  const wait = p.nuclearDay === null ? 0 : p.nuclearDay + WAR_PAUSE - clock.day;
+  return wait > 0 ? `Uusi sota aikaisintaan ${wait} päivän päästä` : null;
+}
+
+/** The nuclear command: the war begins, or a round is fought on the player's order. */
+function nuclearOrder(o: NuclearOrder): boolean {
+  const p = play!;
+  if (o.kind === 'start') {
+    if (nuclearLock() !== null || pending(p).length) return false;
+    p.nuclear = startWar(game!.seed, (game!.seed ^ Math.imul(clock.day, 0x9e3779b1)) | 0, warSeats());
+    view.nuclear(p.nuclear, []);
+    return true;
+  }
+  return p.nuclear !== null && nuclearRound(o);
+}
+
+function nuclearRound(o: NuclearRound): boolean {
+  const p = play!;
+  const w = p.nuclear!;
+  const before = w.war.leaders.map(standing);
+  const events = fight(w, o);
+  if (!events) return false;
+  if (o.kind !== 'stance') warLosses();
+  // Over: the last leader stands, or the player's last city fell with the war
+  if (w.war.winner !== null || p.over) {
+    p.nuclear = null;
+    p.nuclearDay = clock.day;
+    const won = w.war.winner;
+    if (!p.over) view.notice(won === OWN_SEAT ? 'Ydinsota päättyi: voitit' : `Ydinsota päättyi: ${won === null || won < 0 ? 'kukaan ei voittanut' : `voittaja ${p.rivals[w.start.seats[won].rival!].name}`}`);
+  }
+  for (let i = 0; i < OWN_SEAT; i++) if (before[i] && !standing(w.war.leaders[i])) view.notice(`${p.rivals[w.start.seats[i].rival!].name} kukistui ydinsodassa`);
+  view.nuclear(w, events);
+  return true;
+}
+
+/** The round's people back on the map: each city's size, and a city with none left destroyed with those in it. */
+function warLosses() {
+  const p = play!;
+  const w = p.nuclear!;
+  w.war.leaders.forEach((l, i) => {
+    const r = i === OWN_SEAT ? null : p.rivals[w.start.seats[i]?.rival ?? -1];
+    if (r === undefined) return;
+    for (const at of l.cities) {
+      const c = (r ?? p).cities.find(x => x.tile === at.state);
+      if (!c) continue;
+      const size = sizeOf(at.people);
+      if (size > 0) {
+        c.size = size;
+        continue;
+      }
+      for (const u of p.units.units.filter(x => x.tile === c.tile && !isShip(x.kind) && !isPlane(x.kind))) p.units.disband(u, world);
+      for (const x of p.rivals) for (const u of x.units.filter(y => y.tile === c.tile)) x.units.splice(x.units.indexOf(u), 1);
+      if (r) r.lose(c);
+      else loseCity(c, null);
+    }
+  });
+}
+
 /** The game is over: the player's last city fell. */
 function gameOver(by: Rival | null) {
   play!.over = true;
@@ -3347,7 +3427,7 @@ export function startGame<U extends object>(startCity: number, saved: SaveData |
   const state = Math.floor(startCity / 49);
   const stateTiles: number[] = [];
   for (let c = state * 49; c < state * 49 + 49; c++) stateTiles.push(...cityTiles(regions, c));
-  const base: GameState = { units, province: provinceTiles, state: stateTiles, progress: startProgress(!classic), targetProvince: -1, bonuses: new Map(), found: 0, cities: [], offers: [], offered: [], lastOfferDay: -Infinity, pendingSite: null, improvements: new Improvements(), raids: new Raids(), war: new War(), rivals: RIVALS.slice(0, rivalStartStates.length).map((_, k) => new Rival(k)), raidAlert: false, gold: START_GOLD, research: classic ? new Research() : new Research({ known: [], target: null, bulbs: 0, kinds: [] }), tax: START_TAX, lux: 0, gov: 'despotism', anarchyUntil: -1, ties: RIVALS.slice(0, rivalStartStates.length).map(() => newTies()), townAdvisor: 'none', townLog: [], cityAdvisor: 'none', advisorLog: [], provinceAdvisor: 'none', provinceLog: [], stateAdvisor: 'none', stateLog: [], calmDays: 0, planetAdvisor: 'none', planetLog: [], targetState: -1, firsts: new Set(), commands: new CommandLog(), treaty: null, learned: [], proposal: null, over: false };
+  const base: GameState = { units, province: provinceTiles, state: stateTiles, progress: startProgress(!classic), targetProvince: -1, bonuses: new Map(), found: 0, cities: [], offers: [], offered: [], lastOfferDay: -Infinity, pendingSite: null, improvements: new Improvements(), raids: new Raids(), war: new War(), rivals: RIVALS.slice(0, rivalStartStates.length).map((_, k) => new Rival(k)), raidAlert: false, gold: START_GOLD, research: classic ? new Research() : new Research({ known: [], target: null, bulbs: 0, kinds: [] }), tax: START_TAX, lux: 0, gov: 'despotism', anarchyUntil: -1, ties: RIVALS.slice(0, rivalStartStates.length).map(() => newTies()), townAdvisor: 'none', townLog: [], cityAdvisor: 'none', advisorLog: [], provinceAdvisor: 'none', provinceLog: [], stateAdvisor: 'none', stateLog: [], calmDays: 0, planetAdvisor: 'none', planetLog: [], targetState: -1, firsts: new Set(), commands: new CommandLog(), treaty: null, learned: [], proposal: null, nuclear: null, nuclearDay: null, over: false };
   const s: GameState & U = Object.assign(ui, base);
   s.research.taught = taughtBy(s);
   play = s;
@@ -3381,6 +3461,7 @@ export function startGame<U extends object>(startCity: number, saved: SaveData |
     research: new Research(saved.research), tax: saved.tax, lux: saved.lux, gov: saved.gov, anarchyUntil: saved.anarchyUntil, revolutionTo: saved.revolutionTo, townAdvisor: saved.townAdvisor, townLog: [], cityAdvisor: saved.cityAdvisor, provinceAdvisor: saved.provinceAdvisor, stateAdvisor: saved.stateAdvisor, planetAdvisor: saved.planetAdvisor, targetState: saved.targetState, firsts: new Set(saved.firsts ?? []), calmDays: saved.calmDays ?? 0,
     commands: new CommandLog(saved.commands ?? []),
     // A proposal waiting when the game was saved waits again (STORY-095)
+    nuclear: saved.nuclear ? resumeWar(game!.seed, saved.nuclear) : null, nuclearDay: saved.nuclearDay ?? null,
     treaty: saved.treaty && saved.treaty.rival < s.rivals.length ? { ...saved.treaty } : null,
     // A card waits for an advance known, once (Utu's review: a save is not trusted)
     proposal: saved.cities.some(c => c.tile === saved.proposal) && saved.cityAdvisor !== 'none' ? saved.proposal! : null,
@@ -3429,6 +3510,8 @@ export function stateOf(): GameSave | null {
     ...(p.proposal !== null ? { proposal: p.proposal } : {}),
     ...(p.learned.length ? { learned: [...p.learned] } : {}),
     calmDays: p.calmDays,
+    ...(p.nuclear ? { nuclear: saveWar(p.nuclear) } : {}),
+    ...(p.nuclearDay !== null ? { nuclearDay: p.nuclearDay } : {}),
   };
 }
 

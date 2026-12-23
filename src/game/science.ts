@@ -187,7 +187,7 @@ export const NEEDS: Partial<Record<Build, Advance>> = { granary: 'pottery', wall
   sail: 'navigation', frigate: 'magnetism', ironclad: 'steam', transport: 'industry', battleship: 'steel',
   magellan: 'navigation', newton: 'gravity', darwin: 'railroad', suffrage: 'industry', nations: 'communism',
   armor: 'automobile', artillery: 'robotics', mechinf: 'laborunion', cruiser: 'combustion', fighter: 'flight', bomber: 'advflight',
-  hydro: 'electronics', nuclearplant: 'nuclearpower', mfgplant: 'robotics', hoover: 'electronics', seti: 'computers', cure: 'genetics', apollo: 'spaceflight' };
+  hydro: 'electronics', nuclearplant: 'nuclearpower', mfgplant: 'robotics', hoover: 'electronics', seti: 'computers', cure: 'genetics', apollo: 'spaceflight', manhattan: 'fission', sdi: 'superconductors' };
 
 /**
  * The unit that takes another's place (STORY-124; units.ruleset obsolete_by): once it can be

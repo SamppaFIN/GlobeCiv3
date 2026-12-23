@@ -1,5 +1,6 @@
 /**
- * nuclearPanel.ts — the nuclear war's screens (STORY-126, a trial at ?planet): the gallery of
+ * nuclearPanel.ts — the nuclear war's screens (STORY-126, a trial at ?planet; in the game with the
+ * realms' own cities, STORY-133, after a briefing in the gallery's place): the gallery of
  * leaders, the leaders' row with their faces, the player's orders, the playback of a round
  * with speech bubbles and flights on the globe, the log, the city marks and the end card.
  *
@@ -40,6 +41,19 @@ export interface WarStage {
   sounds: { play(kind: SoundKind, size?: number): void; readonly muted: boolean; setMuted(muted: boolean): void };
 }
 
+/** A war of the game's own cities (STORY-133): fought elsewhere, by commands; the panel shows it. */
+export interface RealPlay {
+  war: War;
+  /** Each seat's leader; an empty seat's leader is never shown. */
+  personas: Persona[];
+  /** Each seat's realm by name, or null for an empty seat. */
+  realms: (string | null)[];
+  /** Give an order; the round's events, or null when it was not allowed. */
+  give(o: Order): WarEvent[] | null;
+  /** The game ended in this war: the player's last city fell. */
+  over(): boolean;
+}
+
 export type WarPhase = 'gallery' | 'orders' | 'playback' | 'end';
 
 const STANCES = ['Hymyilet', 'Nyökkäät', 'Ilmeetön', 'Mulkoilet', 'Puit nyrkkiä'];
@@ -69,10 +83,16 @@ const button = (cls: string, text: string, onClick: () => void) => {
 };
 const millions = (n: number) => `${n} milj.`;
 
-export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number, realms: number[][]) {
+export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number, realms: number[][], real?: RealPlay) {
+  const KICKER = real ? 'Ydinsota' : 'Ydinsota · kokeilu';
+  /** Whether a seat is a leader's: every one in the trial, the living realms' in the game. */
+  const seated = (i: number) => !real || real.realms[i] !== null;
+  /** The cities a leader had at the start. */
+  const had = (i: number) => realms[i].filter(s => s >= 0).length;
   // ─── The gallery ─
   const gallery = el('section', 'nw-gallery');
   gallery.setAttribute('aria-label', 'Valitse vastustajat');
+  gallery.hidden = !!real;
   const gHead = el('div', 'nw-gallery-head');
   const gTitle = el('h2', 'nw-gallery-title', 'Valitse neljä vastustajaa');
   gTitle.tabIndex = -1;
@@ -136,7 +156,7 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
   const head = el('div', 'nw-head');
   const title = el('div', 'nw-title');
   const roundText = el('span', 'nw-round');
-  title.append(el('span', 'nw-kicker', 'Ydinsota · kokeilu'), roundText);
+  title.append(el('span', 'nw-kicker', KICKER), roundText);
   const speedBtn = button('btn-ghost nw-speed', '1×', () => { speed = speed === 1 ? 2 : 1; speedBtn.textContent = `${speed}×`; speedBtn.setAttribute('aria-label', `Nopeus ${speed}×`); });
   speedBtn.setAttribute('aria-label', 'Nopeus 1×');
   const skipBtn = button('btn-ghost nw-skip', 'Ohita', () => skip());
@@ -208,18 +228,31 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
   const markButtons: HTMLButtonElement[][] = [];
   const leaderItems: { li: HTMLLIElement; face: HTMLSpanElement; people: HTMLSpanElement; cities: HTMLSpanElement; doing: HTMLSpanElement; stance?: HTMLButtonElement; drawn: string }[] = [];
 
+  /** The game's war on the screen, from its start or from where a save left it. */
+  function resume(r: RealPlay) {
+    war = r.war;
+    personas = r.personas;
+    war.leaders.forEach((l, i) => { if (war!.round > 0 && alive(l)) doingSeen[i] = l.doing; });
+    const foes = r.realms.filter((n, i) => n !== null && i !== PLAYER).length;
+    open(war.round ? `Sota jatkuu kierroksesta ${war.round + 1}.` : `${['', 'Yksi vastustaja', 'Kaksi vastustajaa', 'Kolme vastustajaa'][foes]}, ja kaupunkisi ovat pelissä oikeasti. Viimeinen pystyssä oleva voittaa.`);
+  }
+
   function start() {
     const ids = [...chosen, PLAYER_PERSONA.id];
     personas = ids.map(personaOf);
     war = newWar(seed, ids, personas.map(p => p.profile), realms.map((states, i) => states.map((state, c) => ({ state, name: personas[i].cities[c] }))));
-    shown = war.leaders.map(l => l.cities.map(c => c.people));
+    open('Viisi johtajaa, viisi kaupunkia kullakin. Viimeinen pystyssä oleva voittaa.');
+  }
+
+  function open(line: string) {
+    shown = war!.leaders.map(l => l.cities.map(c => c.people));
     buildRow();
     buildMarks();
     gallery.hidden = true;
     panel.hidden = false;
     marks.hidden = false;
     phase = 'orders';
-    say(PLAYER, null, 'Viisi johtajaa, viisi kaupunkia kullakin. Viimeinen pystyssä oleva voittaa.', 'calm');
+    say(PLAYER, null, line, 'calm');
     renderOrders();
     renderRow();
     // The focus goes on with the player, to the first order
@@ -231,6 +264,7 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
     leaderItems.length = 0;
     personas.forEach((p, i) => {
       const li = el('li', 'nw-leader');
+      li.hidden = !seated(i);
       li.style.setProperty('--leader', p.color);
       const face = el('span', 'nw-leader-face');
       const text = el('span', 'nw-leader-text');
@@ -247,7 +281,7 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
         const stance = button('btn-ghost nw-stance', STANCES[2], () => {
           if (!war || phase !== 'orders') return;
           const next = ((war.leaders[PLAYER].stance[i] + 3) % 5) - 2;
-          play(war, { kind: 'stance', leader: i, stance: next });
+          playRound({ kind: 'stance', leader: i, stance: next });
           renderRow();
         });
         li.append(stance);
@@ -257,6 +291,8 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
       leaderItems.push(item);
     });
   }
+
+  const playRound = (o: Order) => (real ? real.give(o) : play(war!, o));
 
   function renderRow() {
     const w = war;
@@ -272,7 +308,7 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
         it.drawn = key;
       }
       it.people.textContent = millions(people);
-      it.cities.textContent = living ? `${living}/5 kaupunkia` : 'Kukistunut';
+      it.cities.textContent = `${real?.realms[i] ? `${real.realms[i]} · ` : ''}${living ? `${living}/${had(i)} kaupunkia` : 'Kukistunut'}`;
       it.doing.textContent = living ? DOING_TEXT[doingSeen[i]] ?? '' : '';
       it.li.classList.toggle('fallen', living === 0);
       if (it.stance) {
@@ -297,6 +333,8 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
         b.dataset.leader = String(i);
         b.dataset.city = String(c);
         b.addEventListener('click', () => openPop({ leader: i, city: c }));
+        // A place without a city (STORY-133)
+        if (realms[i][c] < 0) return b;
         marks.append(b);
         return b;
       }));
@@ -328,6 +366,7 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
     if (phase !== 'orders') return;
     if (!alive(me)) {
       orders.append(el('p', 'nw-note', 'Kaupunkisi ovat raunioina. Sota jatkuu ilman sinua.'), button('btn-primary nw-done', 'Katso seuraava kierros', () => give({ kind: 'watch' })));
+      if (real) orders.append(button('btn-ghost nw-finish', 'Suoraan loppuun', () => finish()));
       return;
     }
     // Your stock, in words as well as numbers
@@ -429,7 +468,7 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
   function give(o: Order) {
     if (!war || phase !== 'orders') return;
     closePop();
-    const events = play(war, o);
+    const events = playRound(o);
     if (!events) return;
     act = null;
     cls = -1;
@@ -441,6 +480,14 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
     orders.replaceChildren(el('p', 'nw-note', 'Kierros käynnissä…'));
     renderRow();
     renderMarks();
+  }
+
+  /** The rest of the war at once, when the player's cities in it have fallen (STORY-133). */
+  function finish() {
+    if (!war) return;
+    for (let e = playRound({ kind: 'watch' }); e; e = playRound({ kind: 'watch' })) queue = e;
+    shown = war.leaders.map(l => l.cities.map(c => c.people));
+    showEnd();
   }
 
   // ─── Playback ─
@@ -582,6 +629,8 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
 
   function endOfRound() {
     if (!war) return;
+    // The player's last city fell: the game's own card tells it (STORY-133)
+    if (real?.over()) { stage.leave(); return; }
     if (war.winner !== null) { showEnd(); return; }
     phase = 'orders';
     renderRow();
@@ -609,11 +658,12 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
     if (!war) return;
     phase = 'end';
     renderRow();
+    renderMarks();
     orders.replaceChildren();
     marks.hidden = true;
     endCard.replaceChildren();
     const w = war.winner!;
-    const ranked = war.leaders.map((l, i) => ({ i, score: score(l) })).sort((a, b) => b.score - a.score);
+    const ranked = war.leaders.map((l, i) => ({ i, score: score(l) })).filter(r => seated(r.i)).sort((a, b) => b.score - a.score);
     const face = el('span', 'nw-end-face');
     face.innerHTML = w >= 0 ? leaderFace(personas[w], 'smug', 96) : leaderFace(PLAYER_PERSONA, 'fallen', 96);
     const h = el('h2', 'nw-end-title', w === PLAYER ? 'Voitit sodan!' : w >= 0 ? `Voittaja: ${personas[w].name}` : 'Kukaan ei voittanut.');
@@ -642,15 +692,15 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
       renderGallery();
       gTitle.focus();
     });
-    const leave = button('btn-ghost nw-leave-end', 'Aloitusnäyttöön', () => stage.leave());
+    const leave = real ? button('btn-primary nw-leave-end', 'Takaisin kartalle', () => stage.leave()) : button('btn-ghost nw-leave-end', 'Aloitusnäyttöön', () => stage.leave());
     const foot = el('div', 'nw-end-foot');
-    foot.append(again, leave);
+    foot.append(...(real ? [leave] : [again, leave]));
     endCard.append(face, h, line);
     if (queue.some(e => e.kind === 'end' && e.byScore)) endCard.append(el('p', 'nw-end-note', `Kierrosraja täyttyi: eniten pisteitä sai ${w >= 0 ? personas[w].name : 'ei kukaan'}.`));
     endCard.append(list, foot);
     endCard.hidden = false;
     stage.sounds.play(w >= 0 ? 'win' : 'fall');
-    again.focus();
+    (real ? leave : again).focus();
   }
 
   function renderMarks() {
@@ -668,7 +718,18 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
       b.setAttribute('aria-hidden', 'true');
     }));
     // Each realm in its leader's colour; a city in ruins dark
+    if (real) { tintReal(); return; }
     stage.tint(personas.flatMap((p, i) => realms[i].map((state, c) => ({ state, color: (shown[i]?.[c] ?? 0) > 0 ? p.color : '#2a2620', amount: (shown[i]?.[c] ?? 0) > 0 ? (i === PLAYER ? 0.4 : 0.5) : 0.65 }))));
+  }
+
+  /** In the game several cities may share a land state: it takes the colour of the one with the most people. */
+  function tintReal() {
+    const states = new Map<number, { i: number; n: number }>();
+    realms.forEach((r, i) => r.forEach((state, c) => {
+      const n = shown[i]?.[c] ?? 0;
+      if (state >= 0 && n >= (states.get(state)?.n ?? 0)) states.set(state, { i, n });
+    }));
+    stage.tint([...states].map(([state, { i, n }]) => ({ state, color: n > 0 ? personas[i].color : '#2a2620', amount: n > 0 ? 0.35 : 0.6 })));
   }
 
   /** The city of a state, if it is one of the realms'. */
@@ -722,7 +783,7 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
       const st = me.stance[at.leader];
       const stance = button('btn-ghost nw-pop-stance', `Asenteesi: ${STANCES[st + 2]} ↻`, () => {
         if (!war) return;
-        play(war, { kind: 'stance', leader: at.leader, stance: ((st + 3) % 5) - 2 });
+        playRound({ kind: 'stance', leader: at.leader, stance: ((st + 3) % 5) - 2 });
         renderRow();
         openPop(at, true);
       });
@@ -791,11 +852,35 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
     }
     // The marks follow the globe
     markButtons.forEach((list, i) => list.forEach((b, c) => {
-      const at = stage.cityAt({ leader: i, city: c });
+      const at = realms[i][c] < 0 ? null : stage.cityAt({ leader: i, city: c });
       b.hidden = !at;
       if (at) b.style.transform = `translate(${at[0]}px, ${at[1]}px) translate(-50%, -50%)`;
     }));
+    if (real) thin();
   }
+
+  /**
+   * The game's cities lie close together: a label that would cover another is left out, the
+   * target first, then the player's own and the biggest. The list and a closer view have them all.
+   */
+  const widths = new WeakMap<HTMLElement, { text: string; w: number; h: number }>();
+  function thin() {
+    const taken: { x: number; y: number; w: number; h: number }[] = [];
+    const chosenFirst = (at: CityRef | null, i: number, c: number) => (at?.leader === i && at.city === c ? 1 : 0);
+    markButtons.flatMap((list, i) => list.map((b, c) => ({ b, i, c, n: shown[i]?.[c] ?? 0 })))
+      .filter(m => !m.b.hidden)
+      .sort((a, z) => chosenFirst(target ?? popAt, z.i, z.c) - chosenFirst(target ?? popAt, a.i, a.c) || Number(z.n > 0) - Number(a.n > 0) || Number(z.i === PLAYER) - Number(a.i === PLAYER) || z.n - a.n)
+      .forEach(({ b, i, c }) => {
+        const [x, y] = stage.cityAt({ leader: i, city: c })!;
+        let size = widths.get(b);
+        if (size?.text !== b.textContent || !size.w) widths.set(b, size = { text: b.textContent!, w: b.offsetWidth, h: b.offsetHeight });
+        const { w, h } = size;
+        if (taken.some(t => Math.abs(t.x - x) < (t.w + w) / 2 + 2 && Math.abs(t.y - y) < (t.h + h) / 2 + 2)) b.hidden = true;
+        else taken.push({ x, y, w, h });
+      });
+  }
+
+  if (real) resume(real);
 
   return {
     update,
@@ -814,6 +899,56 @@ export function createWarPanel(root: HTMLElement, stage: WarStage, seed: number,
       openPop(at);
       return true;
     },
+    /** A tap on the globe in the game's war: the city near it, if any, opens its bubble. */
+    tapCity: (at: CityRef | null) => {
+      if (phase === 'playback') skip();
+      else if (at && phase === 'orders') openPop(at);
+    },
+    /** The panel off the screen, and its colours and flights off the globe. */
+    close: () => {
+      for (const e of [marks, pop, speech, gallery, panel, endCard]) e.remove();
+      stage.tint(null);
+      stage.clear();
+    },
     skip,
   };
 }
+
+/**
+ * Before the game's war (STORY-133): who is against the player, with what, and what is at stake.
+ * Nothing has begun until Sotaan!, and the game waits while this is open.
+ */
+export function createWarBriefing(root: HTMLElement, foes: { persona: Persona; realm: string; cities: number; people: number }[], own: { cities: number; people: number; shields: number }, go: () => void, cancel: () => void) {
+  const card = el('section', 'nw-gallery nw-brief');
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-label', 'Aloita ydinsota');
+  const title = el('h2', 'nw-gallery-title', 'Aloitetaanko ydinsota?');
+  title.tabIndex = -1;
+  const cards = el('ul', 'nw-cards nw-brief-foes');
+  cards.setAttribute('aria-label', 'Vastustajat');
+  for (const f of foes) {
+    const li = el('li', 'nw-card');
+    li.style.setProperty('--leader', f.persona.color);
+    const face = el('span', 'nw-card-face');
+    face.innerHTML = leaderFace(f.persona, 'calm', 72);
+    const text = el('span', 'nw-card-text');
+    text.append(el('span', 'nw-card-name', f.persona.name), el('span', 'nw-card-temper', `${f.realm} · ${TEMPERS[f.persona.profile].name}`), el('span', 'nw-card-motto', `${kaupunkia(f.cities)}, ${millions(f.people)}`));
+    li.append(face, text);
+    cards.append(li);
+  }
+  const foot = el('div', 'nw-gallery-foot');
+  const no = button('btn-ghost nw-brief-no', 'Ei vielä', cancel);
+  foot.append(button('btn-primary nw-go', 'Sotaan!', go), no);
+  card.append(
+    el('p', 'nw-kicker', 'Ydinsota'), title,
+    el('p', 'nw-gallery-hint', `Sinulla on mukana ${kaupunkia(own.cities)} ja ${own.people} miljoonaa ihmistä${own.shields ? `, sekä ohjuskilvistä ${own.shields} täystorjuntaa` : ''}. Kunkin viisi suurinta kaupunkia ovat mukana, ja jokainen asukas on neljä miljoonaa.`),
+    cards,
+    el('p', 'nw-gallery-hint', 'Menetetty väki ja tuhoutuneet kaupungit ovat poissa myös kartalta. Peli päättyy, jos viimeinenkin kaupunkisi tuhoutuu. Aloitettua sotaa ei voi perua.'),
+    foot,
+  );
+  card.addEventListener('keydown', e => { if (e.key === 'Escape') cancel(); });
+  root.append(card);
+  title.focus();
+  return { close: () => card.remove() };
+}
+const kaupunkia = (n: number) => (n === 1 ? '1 kaupunki' : `${n} kaupunkia`);

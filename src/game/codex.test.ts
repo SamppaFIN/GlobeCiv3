@@ -23,7 +23,7 @@ describe('Tietokirja (STORY-104)', () => {
     ];
     expect(codexKeys()).toEqual(['index', ...keys]);
     // Seven eras since STORY-120; three wonders, the caravan and six advances more since STORY-121; six buildings, two units and nine advances more since STORY-124
-    expect(keys.length).toBe(51 + 25 + 67 + 11 + 7 + 15 + 7);
+    expect(keys.length).toBe(53 + 25 + 67 + 11 + 7 + 15 + 7);
     for (const key of codexKeys()) {
       const p = codexPage(key)!;
       expect(p.key, key).toBe(key);

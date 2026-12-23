@@ -40,7 +40,10 @@ import { GOVERNMENTS, governed, type RevolutionTarget } from '../game/government
 import { createTileCard, type TileView } from '../ui/tileCard';
 import { createAreaPanel, type AreaPanel, type AreaStat, type AreaView } from '../ui/areaPanel';
 import { createCityQuick } from '../ui/cityQuick';
-import { createWarPanel, type CityRef } from '../ui/nuclearPanel';
+import { createWarBriefing, createWarPanel, type CityRef, type WarStage } from '../ui/nuclearPanel';
+import { personaOf } from '../game/leaders';
+import { PLAYER as OWN_SEAT, type WarEvent as NuclearEvent } from '../game/nuclear';
+import { realmLeaders, warCities, type RealWar } from '../game/realWar';
 import { StrikeLayer } from './strikes';
 import { createSounds } from '../ui/sound';
 import { economy, type CityEconomy } from '../game/economy';
@@ -74,7 +77,7 @@ import { validateSave, type SaveData } from '../game/save';
 import { pending, type GameState } from '../sim/state';
 import type { SimEvents } from '../sim/events';
 import { DETAIL, RADIUS } from '../sim/world';
-import { boardable, harbour, uplands, voyageDays, strategyOutlook, advisorsAnswer, awayOf, caravanFree, revolutionTargets, dayBegun, wonderCities, daysFinishedAtOnce, firstChoices, firstScopes, suggestedStudy, dayRunning, opponentsNow, saveState, startDay, stepDay, CITY_LEVEL_RINGS, bind, startGame, game, levelState, prepareDay, raidPlan, rise, riseCheck, roadBuilt, setGame, setSwitches, simulateDay, NO_YIELD, TILE_ANGLE, type TribeNow, UNIT_BUILDS, weighTrade, areaShare, army, bordersNow, canSail, chosenAdvisor, cityDetail, cityYields, coastal, conquestNow, dispatch, eraNow, foundAt, foundKinds, ground, hasWonder, homeState, idleSettler, joinedShields, joiningOf, joinsNow, kindAt, kindMask, knownKind, knownRivalCities, moodOf, nameOf, nativeAt, nativeMs, nativeSyncMs, natives, nearCitiesOf, nearForeign, peopleStudy, provinceHasLand, provinceOfTile, provinceShare, provinceStage, rates, resourceNear, reveal, rivalCityAt, rivalStartStates, scanNatives, sendTribe, setTargetState, shieldless, soldiersIn, startRaid, stateNameOf, stateShare, stateStage, supportOf, terrainNear, terrainOf, tilesOfArea, tilesOfState, tribeAt, tribesNow, unitsOpen, unreachable, visibleNatives, visibleRivalCities, visibleTribes, warNeed, workedByCity, workerBuilders, world, yieldOf } from '../sim/game';
+import { nuclearLock, boardable, harbour, uplands, voyageDays, strategyOutlook, advisorsAnswer, awayOf, caravanFree, revolutionTargets, dayBegun, wonderCities, daysFinishedAtOnce, firstChoices, firstScopes, suggestedStudy, dayRunning, opponentsNow, saveState, startDay, stepDay, CITY_LEVEL_RINGS, bind, startGame, game, levelState, prepareDay, raidPlan, rise, riseCheck, roadBuilt, setGame, setSwitches, simulateDay, NO_YIELD, TILE_ANGLE, type TribeNow, UNIT_BUILDS, weighTrade, areaShare, army, bordersNow, canSail, chosenAdvisor, cityDetail, cityYields, coastal, conquestNow, dispatch, eraNow, foundAt, foundKinds, ground, hasWonder, homeState, idleSettler, joinedShields, joiningOf, joinsNow, kindAt, kindMask, knownKind, knownRivalCities, moodOf, nameOf, nativeAt, nativeMs, nativeSyncMs, natives, nearCitiesOf, nearForeign, peopleStudy, provinceHasLand, provinceOfTile, provinceShare, provinceStage, rates, resourceNear, reveal, rivalCityAt, rivalStartStates, scanNatives, sendTribe, setTargetState, shieldless, soldiersIn, startRaid, stateNameOf, stateShare, stateStage, supportOf, terrainNear, terrainOf, tilesOfArea, tilesOfState, tribeAt, tribesNow, unitsOpen, unreachable, visibleNatives, visibleRivalCities, visibleTribes, warNeed, workedByCity, workerBuilders, world, yieldOf } from '../sim/game';
 import { clearSave, loadSave, storeSave } from '../game/saveStore';
 import { cargoOf, isShip, SHIP_LIST, SHIPS } from '../game/ships';
 import { createGameHud, type AdvisorButton, type GameHudState, type ShipView } from '../ui/gameHud';
@@ -87,7 +90,7 @@ import { PLENTY_SHIELD, STRATEGIES, STRATEGY_NAMES, type Strategy } from '../gam
 import { portraitSvg } from '../ui/portraits';
 import { createDiscoveryCard, type ChoiceKind } from '../ui/discoveryCard';
 import { CHAIN_BUILDINGS, CHAIN_RULES, GOODS, has as stockOf, readySettlements, settlementDone, settlementSteps, SETTLEMENT_SIZE, siteMissing, waitsForBase, BUILD_DAYS, type Good } from '../game/chains';
-import { buildLock, BUILDING_NEEDS, cityLuxury, sizeLimit, SIZE_LIMIT, tileOutput, BUILDS, buyCost, cityGold, cityRings, cityScience, cityYield, daysToBuild, daysToGrow, granary, isBuilding, CITY_RINGS, UPKEEP, isTerrainBuilding, TERRAIN_BUILDINGS, type TerrainBuilding, isResourceBuilding, RESOURCE_BUILDINGS, type ResourceBuilding, type Build, type Building, type City, type CityYield, type Focus } from '../game/cities';
+import { buildLock, BUILDING_NEEDS, cityLuxury, sizeLimit, SIZE_LIMIT, tileOutput, BUILDS, buyCost, cityGold, cityRings, cityScience, cityYield, daysToBuild, daysToGrow, granary, isBuilding, CITY_RINGS, UPKEEP, isTerrainBuilding, TERRAIN_BUILDINGS, type TerrainBuilding, isResourceBuilding, RESOURCE_BUILDINGS, type ResourceBuilding, type Build, type Building, type City, type CityYield, type Focus, foundCity } from '../game/cities';
 import { frameDays, type DayWork } from '../game/dayQueue';
 import { createCityCard, type CityView } from '../ui/cityCard';
 
@@ -250,6 +253,11 @@ function onTap(clientX: number, clientY: number) {
   // Ray against the sphere itself: works at every zoom level; at the city level against the risen ground
   const hit = cityLevel.pick(ndc) ?? rig.raycast(ndc);
   // In the nuclear war a tap on a country opens what can be done to it (STORY-126)
+  if (briefing) return;
+  if (realWar) {
+    warPanel?.tapCity(warCityNear(clientX, clientY));
+    return;
+  }
   if (warPanel) {
     if (hit) warPanel.tapState(regions.stateOf(hit));
     return;
@@ -601,6 +609,7 @@ const viewEvents: SimEvents = {
   },
   // Selected once the frame's days are done, as when the card took it
   sent: u => { sentUnit = u; },
+  nuclear: (war, events) => onNuclear(war, events),
   over: by => {
     shownCard = 'over';
     discoveryCard.show({
@@ -709,6 +718,8 @@ function startPlay(startCity: number, saved?: SaveData) {
     researchOpen: false, scienceOpen: false, scienceSelected: null, listOpen: false, listTab: 'cities' as ListTab, hud,
     area: createAreaPanel(hud.element.querySelector<HTMLElement>('.hud-meter-row')!, hud.element.querySelector<HTMLElement>('.hud-top')!, areaAction),
   });
+  // A war a save was left in the middle of goes on (STORY-133)
+  if (play.nuclear) openRealWar(play.nuclear);
   // A saved game goes on where it was: its selected unit and the clock's speed too
   if (!saved) return;
   play.selected = Math.min(saved.selected, play.units.units.length - 1);
@@ -859,11 +870,41 @@ function buyCity(c: City) {
 // Five leaders, the player last, each with five land states around a capital spread over the
 // globe (the seed's). The war goes in rounds as the old game's did (src/game/nuclear.ts), and
 // its flights and blasts are drawn in this scene (src/globe/strikes.ts, rule 1).
-const strikes = planetTrial ? new StrikeLayer(RADIUS) : null;
+let strikes = planetTrial ? new StrikeLayer(RADIUS) : null;
 // The war's sounds: made only in the trial, started by the first tap (STORY-127)
-const sounds = planetTrial ? createSounds() : null;
+let sounds = planetTrial ? createSounds() : null;
 if (strikes) scene.add(strikes.group);
-const warPanel = planetTrial && strikes ? (() => {
+/** What the panel asks of the globe, its cities at these points; `near`: the camera as close as the way allows. */
+const warStage = (point: (t: CityRef) => THREE.Vector3, near: boolean, leave: () => void): WarStage => ({
+  cityAt: t => toScreen(point(t)),
+  fly: (kind, from, to, color, speed, stopped) => strikes!.launch(kind, point(from), point(to), color, performance.now(), speed, stopped),
+  blast: (at, cls, small) => strikes!.blast(point(at), cls, performance.now(), small),
+  pulse: (kind, at) => moment(kind, pointToTile(point(at))),
+  // The camera turns to the middle of the way and steps out enough to see both ends
+  look: (from, to, speed) => {
+    const a = point(from);
+    const b = point(to);
+    const mid = a.clone().add(b);
+    if (mid.lengthSq() < 1e-6) mid.copy(a);
+    const half = Math.min(THREE.MathUtils.degToRad(78), a.angleTo(b) / 2 + THREE.MathUtils.degToRad(14));
+    const dist = near ? warDist([a, b], mid.clone().normalize()) : Math.min(RADIUS * 3.2, Math.max(RADIUS * 2, RADIUS / Math.cos(half) - RADIUS));
+    rig.flyTo(mid.normalize(), dist, reduceMotion() ? 0 : 0.6 / speed);
+  },
+  clear: () => strikes!.clear(),
+  sounds: sounds!,
+  tint: list => tiles.setStateTints(list && list.map(t => ({ state: t.state, color: new THREE.Color(t.color), amount: t.amount }))),
+  reduceMotion,
+  leave,
+});
+
+/** From how far the points show, seen from over `mid` with room for the panels. */
+function warDist(points: THREE.Vector3[], mid: THREE.Vector3): number {
+  const half = Math.min(1.35, Math.max(...points.map(p => p.angleTo(mid))) + 0.1);
+  const view = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, camera.aspect) * 0.6;
+  return Math.min(RADIUS * 3.2, Math.max((RADIUS * Math.sin(half)) / view - RADIUS * (1 - Math.cos(half)), RADIUS / Math.cos(half) - RADIUS));
+}
+
+let warPanel: ReturnType<typeof createWarPanel> | null = planetTrial ? (() => {
   const seed = params.has('seed') ? Number(params.get('seed')) : 42;
   const centers = regions.centers[0];
   const land = centers.map((c, s) => (terrainOf(pointToTile(c)) !== 'ocean' ? s : -1)).filter(s => s >= 0);
@@ -885,34 +926,131 @@ const warPanel = planetTrial && strikes ? (() => {
     });
   }
   const point = (t: CityRef) => centers[realms[t.leader][t.city]];
-  return createWarPanel(hud_root, {
-    cityAt: t => toScreen(point(t)),
-    fly: (kind, from, to, color, speed, stopped) => strikes.launch(kind, point(from), point(to), color, performance.now(), speed, stopped),
-    blast: (at, cls, small) => strikes.blast(point(at), cls, performance.now(), small),
-    pulse: (kind, at) => moment(kind, pointToTile(point(at))),
-    // The camera turns to the middle of the way and steps out enough to see both ends
-    look: (from, to, speed) => {
-      const a = point(from);
-      const b = point(to);
-      const mid = a.clone().add(b);
-      if (mid.lengthSq() < 1e-6) mid.copy(a);
-      const half = Math.min(THREE.MathUtils.degToRad(78), a.angleTo(b) / 2 + THREE.MathUtils.degToRad(14));
-      const dist = Math.min(RADIUS * 3.2, Math.max(RADIUS * 2, RADIUS / Math.cos(half) - RADIUS));
-      rig.flyTo(mid.normalize(), dist, reduceMotion() ? 0 : 0.6 / speed);
-    },
-    clear: () => strikes.clear(),
-    sounds: sounds!,
-    tint: list => tiles.setStateTints(list && list.map(t => ({ state: t.state, color: new THREE.Color(t.color), amount: t.amount }))),
-    reduceMotion,
-    // Back to the start screen, where a saved game waits as it was (STORY-119)
-    leave: () => {
-      const seed = seedQuery();
-      location.href = `${location.pathname}${seed ? `?${seed}` : ''}`;
-    },
-  }, seed, realms);
+  // Back to the start screen, where a saved game waits as it was (STORY-119)
+  return createWarPanel(hud_root, warStage(point, false, toStart), seed, realms);
 })() : null;
+function toStart() {
+  const seed = seedQuery();
+  location.href = `${location.pathname}${seed ? `?${seed}` : ''}`;
+}
 // For tests: the war, and the flights and blasts running
-if (warPanel) Object.assign(window, { globeWar: Object.assign(warPanel, { strikes: () => strikes?.state, layer: strikes, sound: () => ({ started: sounds!.started, muted: sounds!.muted }) }) });
+const exposeWar = () => { if (warPanel) Object.assign(window, { globeWar: Object.assign(warPanel, { strikes: () => strikes?.state, layer: strikes, sound: () => ({ started: sounds!.started, muted: sounds!.muted }) }) }); };
+exposeWar();
+
+// ─── The nuclear war of the game (STORY-133) ─
+// The planet level's button opens a briefing, and Sotaan! starts the war by a command. The
+// panel and the flights are the trial's; the cities are the realms' own, and what a round
+// takes from them the simulation takes from the map (src/sim/game.ts).
+let realWar: RealWar | null = null;
+let briefing: { close(): void } | null = null;
+/** The last round's events, as the simulation told them. */
+let warEvents: readonly NuclearEvent[] | null = null;
+/** Where the camera was before the war. */
+let beforeWar: FlightTarget | null = null;
+/** The game waits: a war is on the screen, or about to be. */
+const warOpen = () => briefing !== null || realWar !== null;
+
+function openBriefing() {
+  const p = play;
+  if (!p || !game || warOpen() || nuclearLock() !== null) return;
+  const leaders = realmLeaders(game.seed, RIVALS.length);
+  const sum = (cities: { people: number }[]) => cities.reduce((n, c) => n + c.people, 0);
+  const own = warCities(p.cities);
+  const close = () => {
+    briefing?.close();
+    briefing = null;
+  };
+  briefing = createWarBriefing(hud_root,
+    p.rivals.filter(r => r.cities.length).map(r => {
+      const cities = warCities(r.cities);
+      return { persona: { ...personaOf(leaders[r.id]), color: rivalCss(r.id) }, realm: r.name, cities: cities.length, people: sum(cities) };
+    }),
+    { cities: own.length, people: sum(own), shields: p.cities.filter(c => c.buildings.includes('sdi')).length },
+    () => { close(); dispatch({ kind: 'nuclear', order: { kind: 'start' } }, 'player'); },
+    () => {
+      close();
+      play?.hud.element.querySelector<HTMLButtonElement>('.hud-area-actions [data-action="nuclear"]')?.focus();
+    });
+}
+
+/** The middle of the war's view in the space its panels leave: above them on a phone, left of them on a wide screen. */
+function centreWar() {
+  const [w, h] = [window.innerWidth, window.innerHeight];
+  if (w >= 900) camera.setViewOffset(w, h, 206, 0, w, h);
+  else camera.setViewOffset(w, h, 0, h * 0.17, w, h);
+}
+
+/** The simulation began a war or fought a round of it. */
+function onNuclear(war: RealWar, events: readonly NuclearEvent[]) {
+  warEvents = events;
+  if (!realWar) openRealWar(war);
+}
+
+function openRealWar(war: RealWar) {
+  if (realWar || !play) return;
+  realWar = war;
+  if (!strikes) {
+    strikes = new StrikeLayer(RADIUS);
+    scene.add(strikes.group);
+  }
+  sounds ??= createSounds();
+  const w = war.war;
+  // Where each city stood, also once it is gone
+  const points = w.leaders.map(l => l.cities.map(c => (c.state < 0 ? new THREE.Vector3(0, 0, 1) : tileCenter(c.state).clone())));
+  const rivalOf = (i: number) => (i === OWN_SEAT ? null : war.start.seats[i]?.rival ?? null);
+  const all = w.leaders.flatMap((l, i) => l.cities.flatMap((c, k) => (c.state < 0 ? [] : [points[i][k]])));
+  beforeWar = { point: rig.target.clone(), dist: rig.dist, level: viewLevel } as FlightTarget;
+  hud_root.classList.add('war-on');
+  centreWar();
+  window.addEventListener('resize', centreWar);
+  warPanel = createWarPanel(hud_root, warStage(t => points[t.leader][t.city], true, leaveWar), w.seed,
+    w.leaders.map(l => l.cities.map(c => (c.state < 0 ? -1 : regions.stateOf(tileCenter(c.state))))),
+    {
+      war: w,
+      personas: w.leaders.map((l, i) => ({ ...personaOf(l.persona), ...(rivalOf(i) === null ? {} : { color: rivalCss(rivalOf(i)!) }) })),
+      realms: w.leaders.map((_, i) => (i === OWN_SEAT ? 'Oma valtio' : rivalOf(i) === null ? null : RIVALS[rivalOf(i)!].name)),
+      give: o => {
+        warEvents = null;
+        if (!dispatch({ kind: 'nuclear', order: o }, 'player')) return null;
+        // A round is a thing done: kept even if the page is closed in the middle of the war
+        if (o.kind !== 'stance') void autosave(true);
+        return warEvents as NuclearEvent[] | null;
+      },
+      over: () => !!play?.over,
+    });
+  exposeWar();
+  const mid = all.reduce((m, p) => m.add(p), new THREE.Vector3()).normalize();
+  selection = null;
+  rig.flyTo(mid, warDist(all, mid), reduceMotion() ? 0 : 1);
+}
+
+/** Away from the war: to the map when it is over, else the game is saved and waits on the start screen. */
+function leaveWar() {
+  if (play?.nuclear) {
+    void autosave(true).then(toStart);
+    return;
+  }
+  warPanel?.close();
+  warPanel = null;
+  realWar = null;
+  hud_root.classList.remove('war-on');
+  window.removeEventListener('resize', centreWar);
+  camera.clearViewOffset();
+  if (beforeWar) rig.flyTo(beforeWar.point, beforeWar.dist, reduceMotion() ? 0 : 1);
+  beforeWar = null;
+}
+
+/** The war's city nearest to a tap, within a finger's width. */
+function warCityNear(x: number, y: number): CityRef | null {
+  let best: CityRef | null = null;
+  let near = 44;
+  realWar!.war.leaders.forEach((l, i) => l.cities.forEach((c, k) => {
+    const at = c.state < 0 ? null : toScreen(tileCenter(c.state));
+    const d = at ? Math.hypot(at[0] - x, at[1] - y) : Infinity;
+    if (d < near) { near = d; best = { leader: i, city: k }; }
+  }));
+  return best;
+}
 
 function updateWar(_dt: number) {
   if (!warPanel || !strikes) return;
@@ -1018,7 +1156,8 @@ function updateCityQuick(lift: number) {
 function areaAction(id: string) {
   if (!play) return;
   const c = cityInView();
-  if (id === 'advisor') play.hud.element.querySelector<HTMLButtonElement>('.hud-advisor')?.click();
+  if (id === 'nuclear') openBriefing();
+  else if (id === 'advisor') play.hud.element.querySelector<HTMLButtonElement>('.hud-advisor')?.click();
   else if (id === 'card' && c) openCityCard(c.id);
   else if (id === 'area' && c) fly({ point: tileCenter(c.tile), dist: frames[3], level: 3 });
   else if (id === 'up' && viewLevel > lockedLevel) {
@@ -1076,10 +1215,9 @@ function areaView(): AreaView {
         { label: 'Valtiot', value: `${won.conquered.size} vallattu` },
         { label: 'Kaupungit', value: p.cities.length ? someOf(p.cities.map(c => `${c.name} (${c.size})`)) : 'ei kaupunkeja' },
         { label: 'Kassa', value: `${p.gold} kultaa` },
-        // The leaders' war (STORY-097) comes later (Sami 2026-11-22)
-        { label: 'Ydinsota', value: 'tulossa myöhemmin' },
+        { label: 'Ydinsota', value: nuclearLock() ?? 'Valmis aloitettavaksi' },
       ] : [],
-      actions: [advisor, ...up, codex],
+      actions: [...(nuclearLock() === null ? [{ id: 'nuclear', label: 'Ydinsota…' }] : []), advisor, ...up, codex],
     };
   }
   const name = ref.level === 0 ? stateNameOf(ref.id).name : nameOf(ref.level, ref.id).name;
@@ -1383,6 +1521,18 @@ const cityLevel = (() => {
       add(new THREE.ConeGeometry(0.03 * s, 0.08 * s, 12).translate(0, 0.04 * s, 0), 0xb0532c, 0, 0.285 * s, 0);
       add(box(0.03, 0.3, 0.03), 0xb0532c, -0.08 * s, 0.025 * s, 0);
       add(box(0.06, 0.012, 0.012), 0xb0532c, -0.045 * s, 0.2 * s, 0);
+    } else if (kind === 'manhattan') {
+      // A test tower in the desert with the device in it, and the bunker beside (STORY-133)
+      add(box(0.28, 0.02, 0.22), 0xc9b48a);
+      for (const [x, z] of [[-0.04, -0.04], [0.04, -0.04], [-0.04, 0.04], [0.04, 0.04]]) add(box(0.01, 0.2, 0.01), 0x5a6478, x * s, 0.02 * s, z * s);
+      add(box(0.1, 0.012, 0.1), 0x5a6478, 0, 0.13 * s, 0);
+      add(new THREE.SphereGeometry(0.045 * s, 14, 10).translate(0, 0.19 * s, 0), 0xc9853a);
+      add(box(0.09, 0.05, 0.07), 0xb9b4a8, 0.1 * s, 0.02 * s, 0.06 * s);
+    } else if (kind === 'sdi') {
+      // A radar dome and two interceptors on their rails (STORY-133)
+      add(box(0.26, 0.03, 0.18), 0x8d8f96);
+      add(new THREE.SphereGeometry(0.07 * s, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2).translate(-0.05 * s, 0.03 * s, 0), 0xf2efe6);
+      for (const z of [-0.04, 0.04]) add(new THREE.CylinderGeometry(0.004 * s, 0.014 * s, 0.16 * s, 8).rotateZ(-0.5).translate(0.09 * s, 0.1 * s, z * s), 0x3f8f72);
     } else if (kind === 'fishery') {
       // A hut by the shore and a boat with a sail (STORY-070)
       add(box(0.1, 0.07, 0.09), 0x8a6a48);
@@ -3196,7 +3346,7 @@ const dayWork: DayWork = {
   running: () => dayRunning(),
   start: () => startDay(++clock.day),
   step: ms => stepDay(ms),
-  held: () => !!play && (pending(play).length > 0 || directing !== null || unlockCard.visible),
+  held: () => !!play && (pending(play).length > 0 || warOpen() || directing !== null || unlockCard.visible),
   now: () => performance.now(),
 };
 /** The play update's JS time in the last frames, for the 8 ms measure (STORY-117). */
@@ -3215,7 +3365,7 @@ function updatePlay(dt: number) {
     prepareDay();
     scanNatives(NATIVE_BUDGET_MS);
   }
-  const blocked = pending(play).length || directing !== null || unlockCard.visible || onboarding.visible;
+  const blocked = pending(play).length || warOpen() || directing !== null || unlockCard.visible || onboarding.visible;
   if (stepMode) {
     // Golden runs: a whole day a frame; the frame budget's measure works it out in slices
     if (!blocked && sliceBudget) {
@@ -3509,6 +3659,31 @@ frameStartPlanet();
   /** Learn an advance, or add bulbs (STORY-040). */
   learn: (advance: Advance) => { play?.research.known.add(advance); },
   addBulbs: (n: number) => { if (play) play.research.bulbs += n; },
+  /** The planet level's button without its panel (STORY-133). */
+  openNuclear: () => openBriefing(),
+  /** The planet level open and the Manhattan Project built, as before a nuclear war (STORY-133). */
+  readyNuclear: (own: number[], rivals: number[][]) => {
+    if (!play) return;
+    // Every realm that has a capital gets cities of these sizes round it
+    const spread = (from: number, n: number) => {
+      const out = [from];
+      for (const t of tilesInRings(from, 40)) {
+        if (out.length >= n) break;
+        if (Number.isFinite(world.cost(t)) && out.every(o => tileCenter(o).angleTo(tileCenter(t)) > 0.045)) out.push(t);
+      }
+      return out;
+    };
+    const p = play;
+    const fill = (cities: City[], sizes: number[], found: (t: number) => City) => {
+      spread(cities[0].tile, sizes.length).forEach((t, i) => { (cities.find(c => c.tile === t) ?? found(t)).size = sizes[i]; });
+    };
+    fill(p.cities, own, t => foundCity(p.cities, t));
+    p.rivals.forEach((r, k) => { if (r.cities.length && rivals[k]) fill(r.cities, rivals[k], t => r.found(t)); });
+    play.progress.openLevel = 0;
+    lockedLevel = 0;
+    rig.maxDist = lockFor(0);
+    play.cities[0].buildings.push('manhattan');
+  },
   /** Set a city's size (STORY-044). */
   setCitySize: (city: number, size: number) => { if (play) play.cities[city].size = size; },
   /** Set the treasury (STORY-038). */

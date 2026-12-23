@@ -62,6 +62,6 @@ test('the opponents come into play at the state level: hidden and quiet below it
 
   // The planet opens as before, and the leaders' war is told as coming later
   const planet = await rise(page, /^Valtio vallattu/);
-  expect(planet).toContain('Johtajien sota ja ydinaseet tulevat myöhemmin.');
+  expect(planet).toContain('Manhattan-projekti avaa ydinsodan.');
   expect(errors).toEqual([]);
 });
