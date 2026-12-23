@@ -98,7 +98,8 @@ Yksityiskohdat ja niiden kysymykset ovat STORY-123:n suunnitelmassa.
 | STORY-120 Aikakaudet | L | Seitsemän aikakautta avaimista, aikakauden kortti, 75 uutta henkilöä, muotokuvien vaatteet, Tietokirja ja kertomus |
 | STORY-121 Rauta-aika ja keskiaika | L | Varhaisajan, rauta-ajan ja keskiajan uudet keksinnöt ja niiden rakennukset, yksiköt, tasavalta ja ihmeet |
 | STORY-122 Uusi aika ja teollinen aika | L | Kyseisten aikakausien keksinnöt ja niiden avaamat asiat, demokratia ja kommunismi |
-| STORY-123 Moderni ja atomiaika | L | Loput keksinnöt, ja ydinfissio liittää ydinsodan planeettatasolle |
+| STORY-123 Moderni ja atomiaika | L | Loput keksinnöt, lentokoneet, voimalat ja ihmeet |
+| STORY-133 Ydinsota | L | Manhattan-projekti avaa ydinsodan planeettatasolle oikeilla kaupungeilla (Sami 2026-12-23) |
 
 ## Avoimet kysymykset
 

@@ -1,9 +1,9 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-23T10:19:33Z",
+    "generated_at": "2026-12-23T10:54:02Z",
     "generated_by": "init-project v1.0 (uusintahaastattelu 2026-11-19)",
-    "git_commit": "6821b77",
+    "git_commit": "2e91974",
     "git_branch": "main",
     "language": "fi"
   },
@@ -274,7 +274,8 @@
       "stories": [
         "STORY-097",
         "STORY-126",
-        "STORY-127"
+        "STORY-127",
+        "STORY-133"
       ],
       "progress": 100
     },
@@ -3157,9 +3158,9 @@
     {
       "id": "STORY-123",
       "epic": "EPIC-014",
-      "title": "Modernin ajan ja atomiajan keksinnöt, ja ydinsota avautuu",
+      "title": "Modernin ajan ja atomiajan keksinnöt",
       "type": "story",
-      "narrative": "Pelaajana haluan atomiajan tuovan ydinsodan planeettatasolle, jotta pitkä peli huipentuu johtajien väliseen valtapeliin.",
+      "narrative": "Pelaajana haluan tutkia keksinnöt atomiaikaan asti, jotta pitkässä pelissä riittää uutta loppuun saakka.",
       "effort": "L",
       "depends_on": [
         "STORY-122",
@@ -3167,15 +3168,15 @@
       ],
       "acceptance_criteria": [
         "Modernin ajan ja atomiajan keksinnöt ovat pelissä civ1:n vaatimuksin ja hinnoin, ja jokaisella on luvuin kerrottu vaikutus.",
-        "Kun kansa keksii ydinfission ja planeettataso on auki, planeettatasosta tulee ydinsota, jossa pelaaja ja kilpailijat ovat johtajia omine valtioineen, ja ydinsotakokeilun säännöt pätevät. Lukitus 'tulossa myöhemmin' poistuu.",
-        "Tallennus säilyttää ydinsodan tilan, ja vanha tallennus latautuu (sääntö 8)."
+        "Pommikone iskee enintään 8 ruudun päähän ja palaa, ja hävittäjä torjuu pommikoneita kaupungissaan.",
+        "Tallennus säilyttää uudet yksiköt ja rakennukset, ja vanha tallennus latautuu (sääntö 8)."
       ],
-      "status": "todo",
-      "progress": 0,
+      "status": "review",
+      "progress": 100,
       "linked": {
         "plan": "PLAN-113",
-        "implementation": null,
-        "testing": null
+        "implementation": "TICKET-IMPL-113",
+        "testing": "TICKET-TEST-113"
       }
     },
     {
@@ -3385,6 +3386,30 @@
         "plan": "PLAN-112",
         "implementation": "TICKET-IMPL-112",
         "testing": "TICKET-TEST-112"
+      }
+    },
+    {
+      "id": "STORY-133",
+      "epic": "EPIC-012",
+      "title": "Ydinsota planeettatasolla oikeilla kaupungeilla",
+      "type": "story",
+      "narrative": "Pelaajana haluan atomiajan tuovan ydinsodan planeettatasolle, jotta pitkä peli huipentuu johtajien väliseen valtapeliin.",
+      "effort": "L",
+      "depends_on": [
+        "STORY-123",
+        "STORY-126"
+      ],
+      "acceptance_criteria": [
+        "Kun Manhattan-projekti on valmis ja planeettataso on auki, pelaaja voi aloittaa ydinsodan napista. Johtajina ovat pelaaja ja jäljellä olevat kilpailijat, ja ydinsotakokeilun säännöt pätevät. Lukitus 'tulossa myöhemmin' poistuu.",
+        "Kunkin viisi suurinta kaupunkia ovat mukana, ja menetetty väki ja tuhoutunut kaupunki ovat poissa myös kartalta.",
+        "Tallennus säilyttää ydinsodan tilan, ja vanha tallennus latautuu (sääntö 8)."
+      ],
+      "status": "todo",
+      "progress": 0,
+      "linked": {
+        "plan": null,
+        "implementation": null,
+        "testing": null
       }
     }
   ]

@@ -58,8 +58,8 @@
       {
         "steps": "E2E koko sarja ja CI",
         "expected": "Vihreä",
-        "result": "Ei ajettu",
-        "outcome": "not_run"
+        "result": "Ajo 51302441311 mainissa: 497 yksikkötestiä ja 137 selaintestiä läpi, 1 epäonnistui: 3D-kytkimen testi odotti 5 s, ja ensimmäinen 3D-ruutu kesti ajokoneella kauemmin, joten julkaisua ei tehty. STORY-132 pidensi odotuksen 15 sekuntiin, ja ajoissa 51304375269 ja 51317948885 testi meni läpi. Paikallisesti vaihto pidentää yhtä ruutua noin 0,2 s",
+        "outcome": "pass"
       },
       {
         "steps": "Erillinen katselmointi (Utu)",

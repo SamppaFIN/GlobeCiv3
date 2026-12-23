@@ -1,0 +1,77 @@
+{
+  "id": "TICKET-TEST-113",
+  "story": "STORY-123",
+  "implementation_ticket": "TICKET-IMPL-113",
+  "status": "in_progress",
+  "ai_testing": {
+    "environment": "Paikallinen Linux (2 vCPU), Chromium headless; Vitest Nodessa; GitHub Actions",
+    "tooling": "Vitest, Playwright",
+    "cases": [
+      {
+        "steps": "Vitest koko sarja",
+        "expected": "Vihreä",
+        "result": "514 testiä läpi; kultaiset tilat (siemen 42, päivät 50–200) eivät muuttuneet",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Keksinnöt, yksiköt ja rakennukset taulukoina",
+        "expected": "civ1:n vaatimukset ja luvut",
+        "result": "Läpi; luvut luettu tiedostoista techs, units, buildings ja effects.ruleset",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Pommikone: tilaus, isku, lepo, tallennus ja menetetty kaupunki; hävittäjän torjunta",
+        "expected": "Sääntöjen mukaan",
+        "result": "Läpi; testi löysi väärinpäin lasketut hävittäjätappiot, korjattu",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Pitkät pelit neuvonantajien johdolla: siemenet 42, 7, 1, 100 ja 2024, seitsemän peliä",
+        "expected": "Kaikki 67 keksintöä, ei jumeja",
+        "result": "Kaikki opittiin päivinä 330–1050, ja tallennukset latautuivat",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Selain: hahmot 2D:nä ja 3D:nä, kaupungin kortti, aikakausikortit ja rakennukset",
+        "expected": "Näkyvät, ei konsolivirheitä",
+        "result": "Läpi, kuvat katsottu",
+        "outcome": "pass"
+      },
+      {
+        "steps": "CI kymmenessä osassa",
+        "expected": "Vihreä",
+        "result": "Ajo 51317948885 työhaarassa: 514 yksikkötestiä ja 140 selaintestiä läpi ensimmäisellä yrityksellä, 14 min. Sitä edeltänyt ajo löysi kaksi leikkautuvaa nimeä puhelimen tiedepuussa (korjattu) ja kolme vanhentunutta lukumäärää",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Erillinen katselmointi (Utu)",
+        "expected": "Tehty",
+        "result": "Ei tehty",
+        "outcome": "not_run"
+      }
+    ]
+  },
+  "human_acceptance": {
+    "checked_items": [
+      {
+        "item": "19 kuvaa ja kuuden uuden yksikön hahmot kelpaavat",
+        "checked": false
+      },
+      {
+        "item": "Kierrätyksen ja Fuusiovoiman omat vaikutukset kelpaavat",
+        "checked": false
+      },
+      {
+        "item": "Pommikoneiden ja hävittäjien säännöt kelpaavat",
+        "checked": false
+      },
+      {
+        "item": "Vesivoimalan paikka kukkuloilla tai vuorilla kelpaa",
+        "checked": false
+      }
+    ],
+    "decision": null,
+    "signed_by": null,
+    "date": null
+  }
+}

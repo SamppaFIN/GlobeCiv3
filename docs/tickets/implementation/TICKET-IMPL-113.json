@@ -1,0 +1,17 @@
+{
+  "id": "TICKET-IMPL-113",
+  "story": "STORY-123",
+  "plan": "PLAN-113",
+  "implemented_by_model": "Opus 5.6 (Enki)",
+  "status": "review",
+  "change_summary": "Loput 19 keksintöä kuvineen, selityksineen ja lausahduksineen, joten kaikki 67 ovat pelissä, sekä moderni aika ja atomiaika. Mekanisoitu jalkaväki, panssarivaunu, tykistö, risteilijä, hävittäjä ja pommikone (src/game/planes.ts), vesivoimala, ydinvoimala ja tuotantolaitos sekä ihmeet Hooverin pato, SETI-ohjelma, Syövän parannuskeino ja Apollo-ohjelma. Kenraali tilaa pommikoneet, ja sodassa oleva kilpailija pommittaa, jos se tuntee Kehittyneen lentämisen.",
+  "impact_analysis": {
+    "affected_callers": [
+      "Tuotanto, tiede ja mieliala, sotaretket, neuvonantajien rakennusvalinta, kilpailijat, tallennus, Tietokirja, tiedepuu ja kartan merkit"
+    ],
+    "risk": "Keskisuuri: laaja muutos, mutta kultaiset tilat päivään 200 eivät muuttuneet"
+  },
+  "notes": "Poikkeamat suunnitelmasta ja omat säännöt: (1) Manhattan-projekti ja ohjustorjunta tulevat vasta ydinsodan kanssa (STORY-133) ja sukellusvene kilpailijoiden laivojen kanssa, koska ne eivät vielä tekisi mitään. (2) Pelissä ei ole jokia, joten vesivoimala vaatii kukkulan tai vuoren kaupungin kahdella renkaalla. (3) Kaupunkiin tulee yksi voimala, eikä yhtään, kun Hooverin pato on rakennettu; pato vaikuttaa kaikkiin kaupunkeihin, koska peli ei tunne mantereita. (4) Kierrätys ja Fuusiovoima eivät johda mihinkään, joten niillä on oma vaikutus: 2 tuotantoa tehdaskaupungille ja voimalasta 100 % 50 %:n sijaan. (5) Pommikone iskee joka toinen päivä myös ennen marssia, ja se tilataan, kun puolet joukosta on koossa. Ennen tätä pieni valtakunta ei koskaan rakentanut pommikoneita, koska sen joukko ei täyttynyt. (6) Hävittäjä ampuu ensin, 80 %:n todennäköisyydellä. (7) Muurit eivät pysäytä tykistöä eikä pommikonetta (civ1). (8) Lentotukialusta ei ole. Muutetut testit (sanottu ääneen): lukumäärät ja taulukot sekä aikakausitesti, joka odotti kahden viimeisen aikakauden puuttuvan. Havainto: pitkissä peleissä osa kilpailijoista ei opi mitään tuhannessa päivässä, koska niiden maa ei tuota kauppaa.",
+  "commit": "2e91974",
+  "progress": 100
+}

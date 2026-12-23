@@ -55,12 +55,12 @@
       "verify": "Vihreä"
     }
   ],
-  "status": "draft",
+  "status": "approved",
   "open_questions": [
-    "1. Yhdessä vai kahdessa osassa? Suositus: kahdessa. Ensin 19 keksintöä (STORY-123), sitten ydinsota omana storynaan.",
-    "2. Miten ydinsota vaikuttaa peliin? Suositus: johtajina ovat pelaaja ja jäljellä olevat kilpailijat (2–4, ei keksittyjä johtajia), kaupunkeina kunkin viisi suurinta oikeaa kaupunkia, ja menetetty väki ja tuhoutunut kaupunki ovat poissa myös kartalta. Pelaaja aloittaa sodan napista, kun Manhattan-projekti on valmis; kilpailijat eivät aloita itse.",
-    "3. Lentokoneet? Suositus: oikeina yksikköinä, joiden koti on kaupunki. Pommikone iskee enintään 8 ruudun päähän ja palaa, hävittäjä torjuu pommikoneita kotikaupungissaan.",
-    "4. Avaruusalus voittotapana? Suositus: ei tässä. Avaruuslento antaa Apollo-ohjelman."
+    "Ratkaistu (Sami 2026-12-23): kahdessa osassa. Keksinnöt ovat STORY-123, ja ydinsota on STORY-133.",
+    "Ratkaistu (Sami 2026-12-23): johtajina pelaaja ja jäljellä olevat kilpailijat, kaupunkeina oikeat kaupungit, ja tuhot jäävät kartalle. Pelaaja aloittaa, kun Manhattan-projekti on valmis.",
+    "Ratkaistu (Sami 2026-12-23): lentokoneet ovat yksiköitä, joiden koti on kaupunki.",
+    "Ratkaistu (Sami 2026-12-23): ei avaruusalusta voittotapana vielä."
   ],
-  "next": "Sami vastaa kysymyksiin, sitten Enki toteuttaa."
+  "next": "STORY-123 toteutettu; ydinsodalle (STORY-133) oma suunnitelma."
 }
