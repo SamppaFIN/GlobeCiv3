@@ -1,0 +1,40 @@
+{
+  "id": "PLAN-114",
+  "story": "STORY-134",
+  "author_model": "Opus 5.6 (Enki)",
+  "date": "2026-12-23",
+  "approach": "Kilpailijan kaupunki, jossa on vähintään kolme asukasta, tuottaa ainakin yhden tieteen päivässä (oma sääntö). Syy mitattiin: sisämaan kaupungin ainoa kauppa on keskusruudun tie, 1 päivässä, ja 50 %:n vero pyöristää siitä tieteen nollaan. Metsämaassa kauppaa ei ole lainkaan.",
+  "alternatives_considered": [
+    {
+      "name": "Kilpailijat rakentavat teitä",
+      "pros": "Sama sääntö kuin pelaajalla",
+      "cons": "Vaatii työläiset, parannukset ja tallennuksen, eikä auta metsämaata",
+      "rejected_because": "Suurempi muutos, joka ei korjaa koko vikaa"
+    },
+    {
+      "name": "Kaupunkien kauppa summataan ennen pyöristystä",
+      "pros": "Pieni muutos",
+      "cons": "Metsämaa jää nollaan",
+      "rejected_because": "Ei korjaa koko vikaa"
+    }
+  ],
+  "files_to_change": [
+    "src/game/rivals.ts ja rivals.test.ts",
+    "tests/golden/seed42.json"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "action": "Sääntö",
+      "verify": "Vitest: metsämaan kilpailija oppii"
+    },
+    {
+      "step": 2,
+      "action": "Kultaiset tilat uudelleen",
+      "verify": "Ero vanhaan on vain kilpailijoiden tutkimuksessa ja sen seurauksissa; selain ja Node antavat saman"
+    }
+  ],
+  "status": "approved",
+  "open_questions": [],
+  "next": "Enki toteuttaa."
+}

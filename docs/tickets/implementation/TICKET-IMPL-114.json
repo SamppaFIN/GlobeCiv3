@@ -1,0 +1,18 @@
+{
+  "id": "TICKET-IMPL-114",
+  "story": "STORY-134",
+  "plan": "PLAN-114",
+  "implemented_by_model": "Opus 5.6 (Enki)",
+  "status": "review",
+  "change_summary": "Kilpailijan kaupunki tuottaa vähintään kolmen asukkaan koosta alkaen ainakin yhden tieteen päivässä (SCHOLARS_FROM, src/game/rivals.ts).",
+  "impact_analysis": {
+    "affected_callers": [
+      "Kilpailijoiden tutkimus ja sodan yksiköt",
+      "Suuri kirjasto ja kilpailijan tiedosta avautuvat keksinnöt (STORY-129)"
+    ],
+    "risk": "Keskisuuri: kilpailijat ovat aiempaa vahvempia"
+  },
+  "notes": "Kultaiset tilat kirjoitettiin uudelleen (sanottu ääneen). Vertailussa ero vanhaan oli vain kilpailijoiden tutkimuksessa, paitsi roam-pelissä päivänä 200, jossa myös pelaajan kaupunki muuttui.",
+  "commit": "309240d",
+  "progress": 100
+}

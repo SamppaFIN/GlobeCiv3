@@ -1,9 +1,9 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-23T10:54:02Z",
+    "generated_at": "2026-12-23T15:17:42Z",
     "generated_by": "init-project v1.0 (uusintahaastattelu 2026-11-19)",
-    "git_commit": "2e91974",
+    "git_commit": "309240d",
     "git_branch": "main",
     "language": "fi"
   },
@@ -180,7 +180,8 @@
         "STORY-076",
         "STORY-077",
         "STORY-078",
-        "STORY-110"
+        "STORY-110",
+        "STORY-134"
       ],
       "progress": 98
     },
@@ -3407,9 +3408,31 @@
       "status": "todo",
       "progress": 0,
       "linked": {
-        "plan": null,
+        "plan": "PLAN-115",
         "implementation": null,
         "testing": null
+      }
+    },
+    {
+      "id": "STORY-134",
+      "epic": "EPIC-006",
+      "title": "Jokainen kilpailija oppii",
+      "type": "story",
+      "narrative": "Pelaajana haluan, että jokainen kilpailija kehittyy, jotta pitkässä pelissä riittää vastusta.",
+      "effort": "S",
+      "depends_on": [
+        "STORY-077"
+      ],
+      "acceptance_criteria": [
+        "Jokainen kilpailija oppii keksintöjä myös maassa, joka ei tuota kauppaa.",
+        "Sama siemen antaa saman pelin selaimessa ja Nodessa."
+      ],
+      "status": "review",
+      "progress": 100,
+      "linked": {
+        "plan": "PLAN-114",
+        "implementation": "TICKET-IMPL-114",
+        "testing": "TICKET-TEST-114"
       }
     }
   ]

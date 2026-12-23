@@ -1,0 +1,51 @@
+{
+  "id": "PLAN-115",
+  "story": "STORY-133",
+  "author_model": "Opus 5.6 (Enki)",
+  "date": "2026-12-23",
+  "approach": "Ydinsotakokeilun säännöt (src/game/nuclear.ts, STORY-126) pysyvät, mutta sota käydään oikeilla kaupungeilla. Viisi paikkaa säilyy: pelaaja ja elossa olevat kilpailijat täyttävät ne, ja tyhjä paikka on alusta asti kaatunut johtaja, joten taulukot eivät muutu. Kunkin viisi suurinta kaupunkia ovat mukana, ja puuttuva kaupunki on tyhjä. Väki on 4 miljoonaa asukasta kohden, joten koon 9 kaupungissa on 36 miljoonaa. Jokaisen kierroksen jälkeen kaupungin koko on väki jaettuna neljällä ylöspäin pyöristäen, ja nollassa kaupunki tuhoutuu kartalta yksiköineen. Manhattan-projekti (civ1: 600, Ydinfissio) avaa napin planeettatasolla. Ohjustorjunta (civ1: 200, ylläpito 4, Suprajohteet) antaa pelaajalle yhden toisen lajin torjunnan sodan alkuun jokaisesta kaupungista, jossa se on (oma sääntö). Kello seisoo sodan aikana. Käskyt ovat pelin komentoja (sääntö 7), ja sota kuuluu tallennukseen (sääntö 8).",
+  "alternatives_considered": [
+    {
+      "name": "Johtajien määrä muuttuvaksi sääntöihin",
+      "pros": "Ei tyhjiä paikkoja",
+      "cons": "Muuttaisi kokeilun testattuja taulukoita ja arvontojen järjestystä",
+      "rejected_because": "Kaatunut johtaja tekee saman ilman muutosta"
+    }
+  ],
+  "files_to_change": [
+    "src/game/nuclear.ts (aloitus oikeista kaupungeista)",
+    "src/game/cities.ts, science.ts ja codex.ts (Manhattan-projekti ja ohjustorjunta)",
+    "src/game/commands.ts, save.ts ja src/sim/game.ts",
+    "src/ui/nuclearPanel.ts, src/globe/main.ts",
+    "testit"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "action": "Manhattan-projekti ja ohjustorjunta",
+      "verify": "Taulukkotestit civ1:tä vasten"
+    },
+    {
+      "step": 2,
+      "action": "Sota oikeista kaupungeista ja tulos takaisin peliin",
+      "verify": "Node: yksi, kaksi ja kolme kilpailijaa; tuhoutunut kaupunki katoaa, sen yksiköt ja alue vapautuvat; pääkaupungin menetys siirtää pääkaupungin"
+    },
+    {
+      "step": 3,
+      "action": "Komennot ja tallennus kesken sodan",
+      "verify": "Sama siemen ja samat käskyt antavat saman sodan; vanha tallennus latautuu"
+    },
+    {
+      "step": 4,
+      "action": "Nappi, paneeli ja lukituksen poisto",
+      "verify": "Selain: työpöytä ja puhelin, kuvakaappaukset"
+    }
+  ],
+  "status": "draft",
+  "open_questions": [
+    "1. Päättääkö sodan voitto pelin? Suositus: ei. Kaatunut kilpailija menettää sodassa mukana olleet kaupunkinsa ja peli jatkuu. Peli päättyy pelaajan tappioon vain, jos viimeinenkin kaupunki tuhoutuu.",
+    "2. Voiko sodan käydä uudelleen? Suositus: voi, aikaisintaan 50 päivän kuluttua edellisestä.",
+    "3. Jäävätkö kokeilun oudot sattumukset (lehmä, lentävä lautanen, putoava paino) oikeaan peliin? Suositus: jäävät, koska ne ovat kokeilun hauskuus."
+  ],
+  "next": "Sami vastaa kysymyksiin, sitten Enki toteuttaa."
+}

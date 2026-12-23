@@ -1,0 +1,53 @@
+{
+  "id": "TICKET-TEST-114",
+  "story": "STORY-134",
+  "implementation_ticket": "TICKET-IMPL-114",
+  "status": "in_progress",
+  "ai_testing": {
+    "environment": "Paikallinen Linux (2 vCPU); Vitest Nodessa, Chromium headless",
+    "tooling": "Vitest, Playwright",
+    "cases": [
+      {
+        "steps": "Vitest koko sarja",
+        "expected": "Vihreä",
+        "result": "515 testiä läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Viisi siementä, kilpailijoiden keksinnöt päivänä 300",
+        "expected": "Jokainen oppii",
+        "result": "15–28 keksintöä jokaisella; ennen 0 yhdellä tai kahdella kilpailijalla joka siemenellä",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Kultaiset pelit selaimessa ja Nodessa",
+        "expected": "Sama tila",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "CI",
+        "expected": "Vihreä",
+        "result": "Ei ajettu",
+        "outcome": "not_run"
+      },
+      {
+        "steps": "Erillinen katselmointi (Utu)",
+        "expected": "Tehty",
+        "result": "Ei tehty",
+        "outcome": "not_run"
+      }
+    ]
+  },
+  "human_acceptance": {
+    "checked_items": [
+      {
+        "item": "Kilpailijat ovat sopivan vahvoja",
+        "checked": false
+      }
+    ],
+    "decision": null,
+    "signed_by": null,
+    "date": null
+  }
+}
