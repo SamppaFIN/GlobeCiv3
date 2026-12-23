@@ -1,0 +1,53 @@
+{
+  "id": "PLAN-112",
+  "story": "STORY-132",
+  "author_model": "Opus 5.6 (Enki)",
+  "date": "2026-12-23",
+  "approach": "Selaintestit jaetaan CI:ssä kymmenelle rinnakkaiselle ajokoneelle (Playwrightin --shard), ja julkaisu odottaa niitä kaikkia. Ajoittain epäonnistuneiden viiden testin syyt korjataan yksi kerrallaan ajojen lokien perusteella: hitaan ruudun aikana hylätty napautus on pelin vika ja korjataan peliin, muut testeihin.",
+  "alternatives_considered": [
+    {
+      "name": "Useampi työntekijä samalla koneella",
+      "pros": "Ei uusia ajoja",
+      "cons": "Ohjelmallinen piirto kilpailee samoista ytimistä, ja testit aikakatkeavat",
+      "rejected_because": "Kokeiltu aiemmin (playwright.config.ts)"
+    },
+    {
+      "name": "Kuusi osaa",
+      "pros": "Vähemmän ajokoneita",
+      "cons": "Hitain osa 17 min, kymmenellä 9–10 min",
+      "rejected_because": "Repo on julkinen, joten koneet eivät maksa"
+    },
+    {
+      "name": "Enemmän uusintayrityksiä",
+      "pros": "Helppo",
+      "cons": "Peittää viat, kuten hukkuvan napautuksen",
+      "rejected_because": "Vika jäisi peliin"
+    }
+  ],
+  "files_to_change": [
+    ".github/workflows",
+    "playwright.config.ts",
+    "src/globe/main.ts",
+    "tests/e2e/play, site-card ja slow-tap (uusi)"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "action": "Hukkuva napautus: testi, joka toistaa vian, ja korjaus",
+      "verify": "Testi epäonnistuu vanhalla koodilla ja menee läpi uudella"
+    },
+    {
+      "step": 2,
+      "action": "Kellotesti ja muut ajoittain epäonnistuneet testit",
+      "verify": "Läpi myös kuormitetulla koneella"
+    },
+    {
+      "step": 3,
+      "action": "CI jaetaan kymmeneen osaan",
+      "verify": "Ajo työhaarassa on vihreä ja kestää alle 20 min"
+    }
+  ],
+  "status": "approved",
+  "open_questions": [],
+  "next": "Enki toteuttaa."
+}

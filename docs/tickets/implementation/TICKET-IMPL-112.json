@@ -1,0 +1,18 @@
+{
+  "id": "TICKET-IMPL-112",
+  "story": "STORY-132",
+  "plan": "PLAN-112",
+  "implemented_by_model": "Opus 5.6 (Enki)",
+  "status": "review",
+  "change_summary": "CI:n selaintestit ajetaan kymmenessä osassa. Kartan napautuksen kesto lasketaan tapahtumien omista ajoista, joten pitkä ruutu painalluksen ja irrotuksen välissä ei enää hylkää napautusta.",
+  "impact_analysis": {
+    "affected_callers": [
+      "Kartan napautus",
+      "GitHub Actions: test, e2e ja deploy"
+    ],
+    "risk": "Pieni"
+  },
+  "notes": "Muutetut testit (sanottu ääneen): (1) Kellotesti mittaa kelloa päivän osineen (globeDebug.clockTime) eikä laskettuja päiviä, jotka jäävät hitaalla koneella jonoon. Rajat tiukentuivat: 1× 1,47–1,53 s (ennen 1,2–1,8) ja 4× 0,367–0,383 s (ennen 0,34–0,5), ja erikseen tarkistetaan, että päivät etenevät. (2) CI:ssä odotus on 15 s eikä 5 s, koska yksi ruutu kesti ajossa 5,5 s. (3) Ruutukortin testi odottaa muutaman ruudun, että kaupungin nimi ja napit ovat paikoillaan. Tämän syyn päättelin lokista; sitä ei saatu toistettua.",
+  "commit": "6821b77",
+  "progress": 100
+}

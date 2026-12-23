@@ -1,0 +1,63 @@
+{
+  "id": "TICKET-TEST-112",
+  "story": "STORY-132",
+  "implementation_ticket": "TICKET-IMPL-112",
+  "status": "in_progress",
+  "ai_testing": {
+    "environment": "Paikallinen Linux (2 vCPU), Chromium headless; GitHub Actions",
+    "tooling": "Vitest, Playwright",
+    "cases": [
+      {
+        "steps": "Vitest koko sarja",
+        "expected": "Vihreä",
+        "result": "497 testiä läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Nopea napautus, välissä 700 ms:n ruutu",
+        "expected": "Kortti aukeaa",
+        "result": "Vanhalla koodilla epäonnistui, uudella läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Kellotesti",
+        "expected": "1,5 ja 0,375 s päivässä",
+        "result": "1,500 ja 0,375",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Viisi ajoittain epäonnistunutta testiä ja uusi testi, kolme kuormaprosessia",
+        "expected": "Vihreä",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "CI kymmenessä osassa",
+        "expected": "Vihreä, alle 20 min",
+        "result": "Ajo 51304375269 työhaarassa: 497 yksikkötestiä ja 139 selaintestiä läpi ensimmäisellä yrityksellä, kesto 16 min 13 s (ennen 80 min)",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Erillinen katselmointi (Utu)",
+        "expected": "Tehty",
+        "result": "Ei tehty",
+        "outcome": "not_run"
+      }
+    ]
+  },
+  "human_acceptance": {
+    "checked_items": [
+      {
+        "item": "Napautukset menevät perille puhelimella",
+        "checked": false
+      },
+      {
+        "item": "CI:n kesto kelpaa",
+        "checked": false
+      }
+    ],
+    "decision": null,
+    "signed_by": null,
+    "date": null
+  }
+}
