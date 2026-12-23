@@ -5,7 +5,7 @@ import { workedYield } from './cities';
 import { findPath, tilesInRings } from './pathfinding';
 import { buildHexGrid } from '../globe/hexGrid';
 import { Regions } from '../globe/regions';
-import { MAX_RIVAL_CITIES, RIVAL_ORDER, Rival, rivalStarts, type RivalWorld } from './rivals';
+import { SCHOLARS_FROM, MAX_RIVAL_CITIES, RIVAL_ORDER, Rival, rivalStarts, type RivalWorld } from './rivals';
 import { foundCity } from './cities';
 
 const START = pointToTile(new THREE.Vector3(0.4, 0.3, 0.866).normalize());
@@ -105,6 +105,20 @@ describe('rival civilizations (STORY-067)', () => {
     for (let k = 0; k < 3; k++) r.units.push({ id: 10 + k, kind: 'swordsman', tile: START, path: [], wait: 0, home: c.id, site: null });
     expect(r.nextBuild(c)).not.toBe('swordsman');
     expect(r.army()).toHaveLength(3);
+  });
+
+  it('a realm without trade learns too: from three citizens on a city brings at least one science a day (STORY-134)', () => {
+    const forest: RivalWorld = { yieldOf: () => ({ food: 2, shield: 0, trade: 0 }), cost: () => 1, site: () => null, free: () => false, path: () => null };
+    const r = new Rival(0);
+    const c = r.found(500_000);
+    c.size = SCHOLARS_FROM - 1;
+    r.day(forest, new Set());
+    expect(r.research.bulbs).toBe(0);
+    c.size = SCHOLARS_FROM;
+    for (let k = 0; k < 9; k++) r.day(forest, new Set());
+    expect([r.research.bulbs, r.research.known.size]).toEqual([9, 0]);
+    r.day(forest, new Set());
+    expect(r.research.known.size).toBe(1);
   });
 
   it('its soldiers walk their paths a tile a day', () => {

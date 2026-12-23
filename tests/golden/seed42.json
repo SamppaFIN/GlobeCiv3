@@ -1,9 +1,9 @@
 {
   "feed": {
     "50": {
-      "sha256": "f352fbaaf47caf9bdaafc47faa1bb7f5d89433ec6168ce91e411bca6bf0bc910",
-      "play": "3df76c676f97fcae889c143de8d79607d774bcdbaf7625aca367104976dad315",
-      "sim": "d4e68d310c42ea52b3fa421152b8f2d7992d975b5ed39c71adff8a6e7fa27289",
+      "sha256": "f1b5a50d13d9375ce1229370d011739dcd096fe9855abda9718425caa93eba79",
+      "play": "6b06e252656fcd437cb648569b547fd6ae43d270c46d286cee2d0c3557839c5c",
+      "sim": "54a35b94f3a24418a88026aa1e7834eb58896119469a6fd2c6499d3974d4ffb5",
       "day": 50,
       "cities": 2,
       "open": 3,
@@ -11,9 +11,9 @@
       "units": 3
     },
     "100": {
-      "sha256": "7ecf7af893725fbe400c4e10bf4aff97f486088129e916f869ae41857d031c85",
-      "play": "8e8beb2e2045a46c3caee7c47144425771c428a14bb8ce19542b3dd0af120e2e",
-      "sim": "ff765dec85b04ba129e821aa68de444e327133496d94228bc68c8f4ba6f2e515",
+      "sha256": "990910dc5b28127caf996cd063ede1489af588887dd20e999e79d0a7d8b1f7a1",
+      "play": "044d26e6ad9e1fc33385c873dbbdb435918803241e887388c7d971de76addb68",
+      "sim": "109317af0aca31acec199de2ca0e2015ac5834f77c23116a225726ec413eb04d",
       "day": 100,
       "cities": 4,
       "open": 2,
@@ -21,9 +21,9 @@
       "units": 14
     },
     "200": {
-      "sha256": "4fbf2d2d22bdad4a85473ea1d8a22e399a880b2d6c5023629ba97290ba773dd2",
-      "play": "a6e8fadc61e5bca37895378df5c5fe8e48ba966cbd664e2138765e7ad2292bbd",
-      "sim": "eed3563dcdd5b43a69689757a974170cfcbf1f2f7ea7b8aafe2acd37c3b7160b",
+      "sha256": "b177c8eadba335e71dcf77a7f69de67a9deb5901375a53668dcee7b5b6179789",
+      "play": "08a434305b6ed02b35ab666b096ff8fd347ddb7818efce29f6489ad2fe2e2a24",
+      "sim": "e5cc6636c0f09f06ee2df9a71d89b2a26106274fb1dcd43eee20dcb7cd166c2f",
       "day": 200,
       "cities": 7,
       "open": 1,
@@ -33,9 +33,9 @@
   },
   "build": {
     "50": {
-      "sha256": "f3fb598673387cb2280ea6c3c71e072a413f6bfb2d40cdd594da72b850b1d36b",
-      "play": "8f2e1e98442e28aec98cd418f77cc04bef22dabcc1f4695afa79deaeff6b607c",
-      "sim": "ddd27ed14bbf69f236a61a59c5ff0af5281a2d7beaa5d9530d436e453757cebc",
+      "sha256": "90dbb22c726aa05b2cf245ec30df620d7ca1f67c3ffced034e829a14316dc052",
+      "play": "f42a51350cd389423a8d7ae9554b693516d4da3c5e349226a7f1ffe7e8d26b05",
+      "sim": "49e9630f4e7c5483d9b927d4d11ef147cffccf21cf00f018b0a845a59eb331e8",
       "day": 50,
       "cities": 1,
       "open": 4,
@@ -43,9 +43,9 @@
       "units": 1
     },
     "100": {
-      "sha256": "d13fcd7e9cd8675d3054acdd2e441a0d03deddce8eff75baa0f5af9ac8fd4b02",
-      "play": "e1d2025bec84067fb91cee50b867d89cb767bbc7885df82a846f5d34b0d59f9c",
-      "sim": "94899b3edb165fabeb8bb1e18920c6bc3a507be5c2aefb5b29c94b3b7bb97922",
+      "sha256": "55f644284ecb2340eff0495298dba8ab20f00c3bdc39e8c767edd2f0568a2559",
+      "play": "5d6a79057b489d2a8787724afbeb824c549def3b1fe9ac7606f4fa709cdd48ce",
+      "sim": "cde201a0dacb7672be6fcd0cd3e1637a376f61b67945857d3aa4e8c5f5f6d423",
       "day": 100,
       "cities": 3,
       "open": 3,
@@ -53,9 +53,9 @@
       "units": 9
     },
     "200": {
-      "sha256": "3d12b8c54d7725fb03279d5fc38355636cb37d331b10cd98fc33b2d7f743044b",
-      "play": "459b2d58417e475df825b1c50f4cbd7d4746ae523eb73236003be83261c84804",
-      "sim": "0bbbb7d4c6c34a3f3d64c4a8af6ae1f454016af4b2e618672bd6e2af963578a1",
+      "sha256": "2a911aa0c52e1d6dd04b142fc95c57dc8ea0e95b68797c367f8d21e5badd419b",
+      "play": "7434361be0ec871494774d1d80f969123a48e906295cbff2b7b1372a3ec17e9a",
+      "sim": "321419ee42d95bc9f27c6ab3971af33e8e93fb3001f0c0fc4f2edda0a84ab37a",
       "day": 200,
       "cities": 7,
       "open": 2,
@@ -65,9 +65,9 @@
   },
   "roam": {
     "50": {
-      "sha256": "3c2b2c67a7593a61ef5fcf095c61dbb0c7288ffddc6e8f3b8140593decfee540",
-      "play": "d8eb2480e58cc4bc870d0a8cd3c7c876aba053a358817ae990883d77a94088eb",
-      "sim": "5e34177901334d89d77255c16af40736800f6cecafce3ac1a3a33a9f49df1d1a",
+      "sha256": "3e7b2fa224c2363cc0bb93ad3f8660b8e7c797cc6cf8fcf799bf7b45307c9d84",
+      "play": "fc6190409e70f428962a3476f676ef11296e57ab2379ff97e403313c6370a89b",
+      "sim": "b309d3561697ef0fb48056d0193568aa0c825ac0fc0985b7c1237d1983c9cad0",
       "day": 50,
       "cities": 1,
       "open": 4,
@@ -75,9 +75,9 @@
       "units": 0
     },
     "100": {
-      "sha256": "6dab24078ebf0377e3480588c6a10b54a6e4ee00608a4af95403991bc067ad9a",
-      "play": "3aaaf6b8c3568d244660974f4e4c1a59f2940be5ff35099b904b470448ac9803",
-      "sim": "71c917c70df1a3dbf525827eb2c36541f890ae1f440330802178197ab859925e",
+      "sha256": "98842c7ba6c66d5287f87be33111d711bfbc12338db8032565ca909ea37f63a7",
+      "play": "d02cf24fe3fefc7665d26270b3ac2ea491e5196d089051b8d9b0ed3c1d51f6f2",
+      "sim": "7596dcb846c5d5046cc55be46ab657736805c72fad5615959974aeb179a1f97a",
       "day": 100,
       "cities": 3,
       "open": 3,
@@ -85,13 +85,13 @@
       "units": 4
     },
     "200": {
-      "sha256": "fc2c498b84ec4f012579c7fc1a4885c09040c70a3d2a4a231b6c8e55aa016620",
-      "play": "48203a32738c115d3fa2b2262e7e1c71190089b08c24f857c70b790a27be8ec0",
-      "sim": "8e36fbf5a681824c6d506b8a106da1fd31a3d0dbe6c4cc41988b9228fe7ff656",
+      "sha256": "74db0cd805257b62bb54597a59398ab7b904d025b6e4f94942dc1341122a0e57",
+      "play": "714438266f3474a14087ec29fa7981d2404a6be05bfd4b214690ed0ca0d7a2fb",
+      "sim": "c685c3d99cc83382155b6acf6483903090cc5b9df91ab340649fac8558dbe9e8",
       "day": 200,
       "cities": 6,
       "open": 2,
-      "gold": 2967,
+      "gold": 2818,
       "units": 14
     }
   }

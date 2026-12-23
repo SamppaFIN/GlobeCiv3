@@ -31,6 +31,12 @@ export const RIVAL_ORDER: readonly Advance[] = ['bronze', 'horseback', 'alphabet
   'combustion', 'automobile', 'flight', 'advflight', 'massproduction', 'laborunion', 'electronics', 'atomic', 'fission', 'computers', 'rocketry', 'spaceflight', 'plastics', 'robotics', 'nuclearpower', 'superconductors', 'genetics', 'recycling', 'fusion'];
 /** A rival's share of trade that becomes science (own: the player's start rate). */
 const RIVAL_TAX = 50;
+/**
+ * Own (STORY-134): a rival's city of this size brings at least one science a day. Inland a city's
+ * only trade is its centre's road, which half the tax rounds to none, and in a forest it has
+ * none at all, so a realm of eight cities learned nothing in a thousand days.
+ */
+export const SCHOLARS_FROM = 3;
 
 const SALT = 0x41a3;
 const roll = (seed: number, a: number, b: number) => Math.min(0.999999, hash(a, b, 13, seed ^ SALT) * 0.5 + 0.5);
@@ -195,7 +201,7 @@ export class Rival {
       const done = cityDay(c, y);
       if (done === 'warrior' || done === 'settler' || done === 'bomber' || (done && isAttacker(done))) this.units.push({ id: this.nextId++, kind: done, tile: c.tile, path: [], wait: 0, home: c.id, site: null });
       if (c.size > size) events.push({ kind: 'grew', city: c });
-      science += cityScience(c, y, RIVAL_TAX);
+      science += Math.max(cityScience(c, y, RIVAL_TAX), c.size >= SCHOLARS_FROM ? 1 : 0);
     }
     // Research in its own order (STORY-077)
     if (this.research.target === null) this.research.target = RIVAL_ORDER.find(a => this.research.available().includes(a)) ?? null;
