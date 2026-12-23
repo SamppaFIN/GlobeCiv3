@@ -6,7 +6,9 @@
  *    Horseback Riding; Legion (Miekkamies) 20, attack 3, Iron Working; Chariot (Sotavaunut)
  *    40, attack 4, The Wheel; Catapult (Katapultti) 40, attack 6, Mathematics; all of them
  *    defense 1; Knights (Ritari, STORY-124) 40, attack 4, Chivalry, in the Chariot's place; Cannon
- *    (Tykki, STORY-122) 40, attack 8, Metallurgy, in the Catapult's place
+ *    (Tykki, STORY-122) 40, attack 8, Metallurgy, in the Catapult's place; Armor (Panssarivaunu,
+ *    STORY-123) 80, attack 10, Automobile, in the Knights' place; Artillery (Tykistö) 60, attack
+ *    12, Robotics, in the Cannon's place, which the walls do not stop
  *  - every unit has 10 hit points and firepower 10, so one round decides a fight, and the
  *    attacker wins it with A / (A + D): the defender's defense with its terrain's bonus and
  *    +50 % fortified, or +200 % behind walls (defencePower)
@@ -23,15 +25,19 @@ import { hash } from '../globe/terrain';
 import { neighbors } from '../globe/hexTiles';
 import { defencePower } from './raids';
 import type { Terrain } from './terrainTypes';
-import { SHIPS, isShip } from './ships';
+import { SHIPS, isShip, type Ship } from './ships';
+import { BOMBER_RANGE, BOMBER_REST, PLANES } from './planes';
+import { tilesInRings } from './pathfinding';
 import type { Unit } from './units';
 
-export type Attacker = 'horseman' | 'swordsman' | 'chariot' | 'knight' | 'catapult' | 'cannon';
+export type Attacker = 'horseman' | 'swordsman' | 'chariot' | 'knight' | 'catapult' | 'cannon' | 'armor' | 'artillery';
 /** Weakest first; the knight is as strong as the chariot it replaces, and the catapult and the cannon stronger. */
-export const ATTACKERS: readonly Attacker[] = ['horseman', 'swordsman', 'chariot', 'knight', 'catapult', 'cannon'];
+export const ATTACKERS: readonly Attacker[] = ['horseman', 'swordsman', 'chariot', 'knight', 'catapult', 'cannon', 'armor', 'artillery'];
 export const isAttacker = (kind: string): kind is Attacker => (ATTACKERS as readonly string[]).includes(kind);
-export const ATTACK: Record<Attacker, number> = { horseman: 2, swordsman: 3, chariot: 4, knight: 4, catapult: 6, cannon: 8 };
-export const ATTACKER_NAMES: Record<Attacker, string> = { horseman: 'Ratsumies', swordsman: 'Miekkamies', chariot: 'Sotavaunut', knight: 'Ritari', catapult: 'Katapultti', cannon: 'Tykki' };
+export const ATTACK: Record<Attacker, number> = { horseman: 2, swordsman: 3, chariot: 4, knight: 4, catapult: 6, cannon: 8, armor: 10, artillery: 12 };
+export const ATTACKER_NAMES: Record<Attacker, string> = { horseman: 'Ratsumies', swordsman: 'Miekkamies', chariot: 'Sotavaunut', knight: 'Ritari', catapult: 'Katapultti', cannon: 'Tykki', armor: 'Panssarivaunu', artillery: 'Tykistö' };
+/** Whether a city's walls stop this attacker: not Artillery nor Bombers (STORY-123; Freeciv civ1 effects.ruleset). */
+export const wallsStop = (kind: string) => kind !== 'artillery' && kind !== 'bomber';
 export const DEFENDER_RECOVERY_DAYS = 10;
 /** The most attackers an army waits for. */
 export const MAX_ARMY = 10;
@@ -124,20 +130,26 @@ export class War {
   /**
    * The warships next to the target fight its defenders before the army does (STORY-122): one
    * fight each a day by their attack, against the same defence and walls as the army (Freeciv civ1
-   * effects.ruleset: only Artillery and Bombers pass the walls). They take no city.
+   * effects.ruleset: only Artillery and Bombers pass the walls). They take no city. So do the
+   * bombers in the cities near enough, every second day, over the walls (STORY-123).
    */
-  bombard<T extends Soldier>(ships: readonly T[], world: WarWorld<T>, day: number): WarEvent[] {
+  bombard<T extends Soldier>(strikers: readonly T[], world: WarWorld<T>, day: number): WarEvent[] {
     const target = this.target;
-    if (target === null || !this.marching) return [];
+    if (target === null) return [];
     const events: WarEvent[] = [];
     const around = neighbors(target);
-    for (const u of ships) {
-      if (!isShip(u.kind) || !SHIPS[u.kind].attack || !around.includes(u.tile) || u.path.length) continue;
+    const inReach = strikers.some(u => u.kind === 'bomber') ? new Set(tilesInRings(target, BOMBER_RANGE)) : null;
+    for (const u of strikers) {
+      const bomber = u.kind === 'bomber';
+      // The ships wait for the march; the bombers wear the defenders down already before it
+      if (bomber ? u.wait > 0 || !inReach!.has(u.tile) : !this.marching || !isShip(u.kind) || !SHIPS[u.kind].attack || !around.includes(u.tile) || u.path.length) continue;
+      const attack = bomber ? PLANES.bomber.attack : SHIPS[u.kind as Ship].attack;
       const d = world.defence(target);
       const left = d.live ? d.full : this.left(target, d.full, day);
       if (left === 0) break;
+      if (bomber) u.wait = BOMBER_REST;
       // Rolls of their own, apart from the army's
-      if (world.roll(1000 + events.length) < attackWins(SHIPS[u.kind].attack, d.terrain, d.walls, d.defense)) {
+      if (world.roll(1000 + events.length) < attackWins(attack, d.terrain, d.walls && wallsStop(u.kind), d.defense)) {
         if (d.live) world.defeat?.(target);
         else this.losses.set(target, { lost: d.full - left + 1, day });
         events.push('won');
@@ -181,7 +193,7 @@ export class War {
         this.marching = false;
         return events;
       }
-      if (world.roll(events.length) < attackWins(ATTACK[u.kind as Attacker], d.terrain, d.walls, d.defense)) {
+      if (world.roll(events.length) < attackWins(ATTACK[u.kind as Attacker], d.terrain, d.walls && wallsStop(u.kind), d.defense)) {
         if (d.live) world.defeat?.(target);
         else this.losses.set(target, { lost: d.full - left + 1, day });
         events.push('won');

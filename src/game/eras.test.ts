@@ -25,11 +25,11 @@ describe('the seven eras and their keys (STORY-120)', () => {
     expect(eraOf(new Set(['k1', 'k3', 'x', 'k2']), keys)).toBe('renaissance');
   });
 
-  it('four eras have a key in the game now (STORY-124, STORY-122), an advance of its own and in its era', () => {
-    expect(ERA_KEYS).toEqual({ iron: 'iron', medieval: 'gunpowder', renaissance: 'metallurgy', industrial: 'steel' });
+  it('every era but the first has a key (STORY-124, STORY-122, STORY-123), an advance of its own and in its era', () => {
+    expect(ERA_KEYS).toEqual({ iron: 'iron', medieval: 'gunpowder', renaissance: 'metallurgy', industrial: 'steel', modern: 'automobile', atomic: 'fission' });
     for (const era of ERAS) if (ERA_KEYS[era]) expect(ADVANCE_ERA[ERA_KEYS[era]!]).toBe(era);
-    // An era whose key is not in the game never comes, whatever is known
-    expect(eraOf(new Set(ADVANCE_LIST))).toBe('industrial');
+    expect(eraOf(new Set(ADVANCE_LIST))).toBe('atomic');
+    expect(eraOf(new Set(ADVANCE_LIST.filter(a => a !== 'fission')))).toBe('modern');
   });
 
   it('every advance belongs to an era no earlier than the advances it needs', () => {

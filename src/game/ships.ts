@@ -19,7 +19,7 @@ import { neighbors } from '../globe/hexTiles';
 import { tilesInRings } from './pathfinding';
 import type { Unit } from './units';
 
-export type Ship = 'sail' | 'frigate' | 'ironclad' | 'transport' | 'battleship';
+export type Ship = 'sail' | 'frigate' | 'ironclad' | 'transport' | 'battleship' | 'cruiser';
 export interface ShipRule { name: string; cost: number; attack: number; defense: number; move: number; carries: number; sight: number }
 export const SHIPS: Record<Ship, ShipRule> = {
   sail: { name: 'Purjelaiva', cost: 40, attack: 1, defense: 1, move: 3, carries: 3, sight: 1 },
@@ -27,12 +27,14 @@ export const SHIPS: Record<Ship, ShipRule> = {
   ironclad: { name: 'Panssarilaiva', cost: 60, attack: 4, defense: 4, move: 4, carries: 0, sight: 1 },
   transport: { name: 'Kuljetuslaiva', cost: 50, attack: 0, defense: 3, move: 4, carries: 8, sight: 2 },
   battleship: { name: 'Taistelulaiva', cost: 160, attack: 18, defense: 12, move: 4, carries: 0, sight: 2 },
+  // Freeciv civ1 Cruiser (STORY-123): 80, 6/6, 6 tiles, Combustion, in the Ironclad's place
+  cruiser: { name: 'Risteilijä', cost: 80, attack: 6, defense: 6, move: 6, carries: 0, sight: 2 },
 };
 export const SHIP_LIST = Object.keys(SHIPS) as Ship[];
 export const isShip = (kind: string): kind is Ship => Object.hasOwn(SHIPS, kind);
 /** The ships that carry, and those that only fight; the best last. */
 export const CARRIERS: readonly Ship[] = ['sail', 'frigate', 'transport'];
-export const WARSHIPS: readonly Ship[] = ['ironclad', 'battleship'];
+export const WARSHIPS: readonly Ship[] = ['ironclad', 'cruiser', 'battleship'];
 /** The smallest sea a ship is built by (own): not a lake. */
 export const SEA_MIN = 200;
 

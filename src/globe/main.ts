@@ -74,7 +74,7 @@ import { validateSave, type SaveData } from '../game/save';
 import { pending, type GameState } from '../sim/state';
 import type { SimEvents } from '../sim/events';
 import { DETAIL, RADIUS } from '../sim/world';
-import { boardable, harbour, voyageDays, strategyOutlook, advisorsAnswer, awayOf, caravanFree, revolutionTargets, dayBegun, wonderCities, daysFinishedAtOnce, firstChoices, firstScopes, suggestedStudy, dayRunning, opponentsNow, saveState, startDay, stepDay, CITY_LEVEL_RINGS, bind, startGame, game, levelState, prepareDay, raidPlan, rise, riseCheck, roadBuilt, setGame, setSwitches, simulateDay, NO_YIELD, TILE_ANGLE, type TribeNow, UNIT_BUILDS, weighTrade, areaShare, army, bordersNow, canSail, chosenAdvisor, cityDetail, cityYields, coastal, conquestNow, dispatch, eraNow, foundAt, foundKinds, ground, hasWonder, homeState, idleSettler, joinedShields, joiningOf, joinsNow, kindAt, kindMask, knownKind, knownRivalCities, moodOf, nameOf, nativeAt, nativeMs, nativeSyncMs, natives, nearCitiesOf, nearForeign, peopleStudy, provinceHasLand, provinceOfTile, provinceShare, provinceStage, rates, resourceNear, reveal, rivalCityAt, rivalStartStates, scanNatives, sendTribe, setTargetState, shieldless, soldiersIn, startRaid, stateNameOf, stateShare, stateStage, supportOf, terrainNear, terrainOf, tilesOfArea, tilesOfState, tribeAt, tribesNow, unitsOpen, unreachable, visibleNatives, visibleRivalCities, visibleTribes, warNeed, workedByCity, workerBuilders, world, yieldOf } from '../sim/game';
+import { boardable, harbour, uplands, voyageDays, strategyOutlook, advisorsAnswer, awayOf, caravanFree, revolutionTargets, dayBegun, wonderCities, daysFinishedAtOnce, firstChoices, firstScopes, suggestedStudy, dayRunning, opponentsNow, saveState, startDay, stepDay, CITY_LEVEL_RINGS, bind, startGame, game, levelState, prepareDay, raidPlan, rise, riseCheck, roadBuilt, setGame, setSwitches, simulateDay, NO_YIELD, TILE_ANGLE, type TribeNow, UNIT_BUILDS, weighTrade, areaShare, army, bordersNow, canSail, chosenAdvisor, cityDetail, cityYields, coastal, conquestNow, dispatch, eraNow, foundAt, foundKinds, ground, hasWonder, homeState, idleSettler, joinedShields, joiningOf, joinsNow, kindAt, kindMask, knownKind, knownRivalCities, moodOf, nameOf, nativeAt, nativeMs, nativeSyncMs, natives, nearCitiesOf, nearForeign, peopleStudy, provinceHasLand, provinceOfTile, provinceShare, provinceStage, rates, resourceNear, reveal, rivalCityAt, rivalStartStates, scanNatives, sendTribe, setTargetState, shieldless, soldiersIn, startRaid, stateNameOf, stateShare, stateStage, supportOf, terrainNear, terrainOf, tilesOfArea, tilesOfState, tribeAt, tribesNow, unitsOpen, unreachable, visibleNatives, visibleRivalCities, visibleTribes, warNeed, workedByCity, workerBuilders, world, yieldOf } from '../sim/game';
 import { clearSave, loadSave, storeSave } from '../game/saveStore';
 import { cargoOf, isShip, SHIP_LIST, SHIPS } from '../game/ships';
 import { createGameHud, type AdvisorButton, type GameHudState, type ShipView } from '../ui/gameHud';
@@ -989,7 +989,7 @@ function cityLines(c: City, y: CityYield): string[] {
   return [
     `Koko ${c.size} · ruokaa ${signed(y.surplus)}/pv, ${growth}`,
     build,
-    `Tuotantoa +${Math.max(0, y.shield)} · kauppaa +${y.trade} · tiedettä +${cityScience(c, y, rates().tax, rates().lux, hasWonder('newton'))}`,
+    `Tuotantoa +${Math.max(0, y.shield)} · kauppaa +${y.trade} · tiedettä +${cityScience(c, y, rates().tax, rates().lux, hasWonder('newton'), hasWonder('seti'))}`,
     `${y.disorder ? 'Levottomuutta' : `${mood.happy + mood.content} tyytyväistä, ${mood.unhappy} tyytymätöntä`} · ${soldiers ? `puolustajia ${soldiers}` : 'ei puolustajia'}`,
     ...(c.buildings.length ? [`Rakennukset: ${c.buildings.map(b => BUILDS[b].name).join(', ')}`] : []),
   ];
@@ -1037,7 +1037,7 @@ function areaStats(cities: City[]): AreaStat[] {
     people += c.size;
     shield += Math.max(0, y.shield);
     trade += y.trade;
-    science += cityScience(c, y, rates().tax, rates().lux, hasWonder('newton'));
+    science += cityScience(c, y, rates().tax, rates().lux, hasWonder('newton'), hasWonder('seti'));
   }
   return [
     { label: 'Asukkaita', value: String(people) },
@@ -1346,6 +1346,43 @@ const cityLevel = (() => {
       for (const x of [-0.1, -0.035, 0.035, 0.1]) add(box(0.022, 0.11, 0.022), 0xffffff, x * s, 0, 0.095 * s);
       if (kind === 'suffrage') add(roof(0.17, 0.07), 0x7a5a9e, 0, 0.11 * s, 0.01 * s);
       else for (const [x, c] of [[-0.12, 0x3d5a9e], [-0.04, 0xb0532c], [0.04, 0x4f8f3a], [0.12, 0xc9a227]] as const) { add(box(0.007, 0.13, 0.007), 0x5d4a3a, x * s, 0.11 * s, 0); add(box(0.045, 0.028, 0.005), c, (x + 0.024) * s, 0.21 * s, 0); }
+    } else if (kind === 'hydro' || kind === 'hoover') {
+      // A dam with its water behind and falling through it (STORY-123); Hoover's is higher and curved
+      const h = kind === 'hoover' ? 0.2 : 0.13;
+      add(box(0.32, h, 0.05), kind === 'hoover' ? 0xe0d8c6 : 0xb9b4a8);
+      add(box(0.3, h * 0.8, 0.1), 0x4a7fa6, 0, 0, -0.075 * s);
+      for (const x of kind === 'hoover' ? [-0.1, 0, 0.1] : [-0.06, 0.06]) add(box(0.03, h * 0.7, 0.012), 0xd8ecf5, x * s, 0, 0.031 * s);
+      if (kind === 'hoover') for (const x of [-0.12, 0.12]) add(new THREE.CylinderGeometry(0.018 * s, 0.022 * s, 0.26 * s, 8).translate(0, 0.13 * s, 0), 0xd0c6ae, x * s, 0, -0.06 * s);
+    } else if (kind === 'nuclearplant') {
+      // Two waisted cooling towers and the reactor's dome
+      for (const x of [-0.09, 0.05]) { add(new THREE.CylinderGeometry(0.035 * s, 0.06 * s, 0.12 * s, 12).translate(0, 0.06 * s, 0), 0xd8d5cc, x * s, 0, -0.04 * s); add(new THREE.CylinderGeometry(0.045 * s, 0.035 * s, 0.07 * s, 12).translate(0, 0.155 * s, 0), 0xe6e3da, x * s, 0, -0.04 * s); }
+      add(new THREE.CylinderGeometry(0.05 * s, 0.05 * s, 0.07 * s, 12).translate(0, 0.035 * s, 0), 0xb9b4a8, 0.02 * s, 0, 0.08 * s);
+      add(new THREE.SphereGeometry(0.05 * s, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.07 * s, 0), 0xc9853a, 0.02 * s, 0, 0.08 * s);
+    } else if (kind === 'mfgplant') {
+      // A long white hall with a band of windows and robots' arms beside it
+      add(box(0.32, 0.09, 0.17), 0xe4e6ea);
+      add(box(0.3, 0.03, 0.175), 0x3d5a9e, 0, 0.035 * s, 0);
+      add(box(0.32, 0.012, 0.17), 0x5a6478, 0, 0.09 * s, 0);
+      for (const x of [-0.1, 0.08]) { add(box(0.018, 0.08, 0.018), 0xe0873a, x * s, 0, 0.13 * s); add(box(0.07, 0.016, 0.016), 0xe0873a, (x + 0.03) * s, 0.075 * s, 0.13 * s); }
+    } else if (kind === 'seti') {
+      // A listening dish on its mast
+      add(box(0.16, 0.05, 0.1), 0xd8d5cc);
+      add(new THREE.CylinderGeometry(0.014 * s, 0.022 * s, 0.14 * s, 8).translate(0, 0.07 * s, 0), 0x8d8f96, 0, 0.05 * s, 0);
+      add(new THREE.CylinderGeometry(0.13 * s, 0.03 * s, 0.05 * s, 16).rotateX(0.7), 0xf2efe6, 0, 0.21 * s, 0.01 * s);
+      add(box(0.008, 0.1, 0.008), 0x5a6478, 0, 0.21 * s, 0.05 * s);
+    } else if (kind === 'cure') {
+      // A white hospital with its cross
+      add(box(0.24, 0.13, 0.14), 0xf2efe6);
+      add(box(0.1, 0.19, 0.12), 0xffffff);
+      add(box(0.06, 0.018, 0.01), 0x3f8f72, 0, 0.15 * s, 0.062 * s);
+      add(box(0.018, 0.06, 0.01), 0x3f8f72, 0, 0.129 * s, 0.062 * s);
+    } else if (kind === 'apollo') {
+      // A rocket on its pad beside the tower
+      add(box(0.24, 0.025, 0.2), 0x8d8f96);
+      add(new THREE.CylinderGeometry(0.03 * s, 0.036 * s, 0.26 * s, 12).translate(0, 0.13 * s, 0), 0xf2efe6, 0, 0.025 * s, 0);
+      add(new THREE.ConeGeometry(0.03 * s, 0.08 * s, 12).translate(0, 0.04 * s, 0), 0xb0532c, 0, 0.285 * s, 0);
+      add(box(0.03, 0.3, 0.03), 0xb0532c, -0.08 * s, 0.025 * s, 0);
+      add(box(0.06, 0.012, 0.012), 0xb0532c, -0.045 * s, 0.2 * s, 0);
     } else if (kind === 'fishery') {
       // A hut by the shore and a boat with a sail (STORY-070)
       add(box(0.1, 0.07, 0.09), 0x8a6a48);
@@ -1739,7 +1776,7 @@ function cityView(c: City, y: CityYield): CityView {
     // A terrain building only where its terrain is (STORY-070)
     chain: chainView(c),
     // The worker is the province level's, and not shown below it (STORY-093)
-    builds: (Object.keys(BUILDS) as Build[]).filter(kind => !(kind === 'worker' && !provinceStage()) && !['built', 'replaced'].includes(lockOf(kind) ?? '') && !(isShip(kind) && !harbour(c.tile)) && !(isTerrainBuilding(kind) && !terrainNear(c, kind)) && !(isResourceBuilding(kind) && !resourceNear(c, kind)) && !shieldless(c, kind)).map(kind => {
+    builds: (Object.keys(BUILDS) as Build[]).filter(kind => !(kind === 'worker' && !provinceStage()) && !['built', 'replaced'].includes(lockOf(kind) ?? '') && !(isShip(kind) && !harbour(c.tile)) && !(kind === 'hydro' && !uplands(c.tile)) && !(isTerrainBuilding(kind) && !terrainNear(c, kind)) && !(isResourceBuilding(kind) && !resourceNear(c, kind)) && !shieldless(c, kind)).map(kind => {
       const b = BUILDS[kind];
       const ready = daysToBuild({ ...c, build: kind }, y);
       const need = NEEDS[kind];
@@ -1870,7 +1907,7 @@ function updateAdvisorCard() {
 }
 
 // ─── The list of cities and units (STORY-042) ─────
-const KIND_NAMES: Record<string, string> = { scout: 'tiedustelija', settler: 'uudisasukas', warrior: 'soturi', phalanx: 'falangi', musketeer: 'muskettisoturi', knight: 'ritari', horseman: 'ratsumies', swordsman: 'miekkamies', chariot: 'sotavaunut', catapult: 'katapultti', rifleman: 'kiväärimies', cannon: 'tykki', ...Object.fromEntries(SHIP_LIST.map(s => [s, SHIPS[s].name.toLowerCase()])) };
+const KIND_NAMES: Record<string, string> = { scout: 'tiedustelija', settler: 'uudisasukas', warrior: 'soturi', phalanx: 'falangi', musketeer: 'muskettisoturi', knight: 'ritari', horseman: 'ratsumies', swordsman: 'miekkamies', chariot: 'sotavaunut', catapult: 'katapultti', rifleman: 'kiväärimies', cannon: 'tykki', mechinf: 'mekanisoitu jalkaväki', armor: 'panssarivaunu', artillery: 'tykistö', fighter: 'hävittäjä', bomber: 'pommikone', ...Object.fromEntries(SHIP_LIST.map(s => [s, SHIPS[s].name.toLowerCase()])) };
 
 const listCard = createListCard(hud_root, {
   close: () => { if (play) play.listOpen = false; },
@@ -1932,7 +1969,7 @@ function economyRows(yields: CityYield[]): ListView['economy'] {
     return {
       food: y.food, surplus: y.surplus, shield: Math.max(0, y.shield) + unitUpkeep, unitUpkeep, trade: y.trade,
       gold: cityGold(c, y, rates().tax, rates().lux), coinage: c.build === 'coinage' && !y.disorder ? Math.max(0, y.shield) : 0,
-      science: cityScience(c, y, rates().tax, rates().lux, hasWonder('newton')), luxury: cityLuxury(c, y, rates().tax, rates().lux),
+      science: cityScience(c, y, rates().tax, rates().lux, hasWonder('newton'), hasWonder('seti')), luxury: cityLuxury(c, y, rates().tax, rates().lux),
       buildingUpkeep: c.buildings.reduce((sum, b) => sum + UPKEEP[b], 0),
       resources: worked[i].filter(t => tileTypes.codes[t] & 16 && knownKind(TERRAIN_RULES[terrainOf(t)].resource)).map(t => RESOURCES[TERRAIN_RULES[terrainOf(t)].resource].name),
     };
@@ -1982,7 +2019,7 @@ function scienceRates() {
   const yields = cityYields();
   return {
     hired,
-    science: hired + play.cities.reduce((sum, c, i) => sum + cityScience(c, yields[i], rates().tax, rates().lux, hasWonder('newton')), 0),
+    science: hired + play.cities.reduce((sum, c, i) => sum + cityScience(c, yields[i], rates().tax, rates().lux, hasWonder('newton'), hasWonder('seti')), 0),
     luxury: play.cities.reduce((sum, c, i) => sum + cityLuxury(c, yields[i], rates().tax, rates().lux), 0),
     gold: -hired * SCHOLAR_GOLD + play.cities.reduce((sum, c, i) => sum + cityGold(c, yields[i], rates().tax, rates().lux) - c.buildings.reduce((u, b) => u + UPKEEP[b], 0), 0),
   };

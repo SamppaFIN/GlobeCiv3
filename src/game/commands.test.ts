@@ -72,6 +72,7 @@ function world(): TestWorld {
     help: (unit, city) => act('help', unit, city),
     voyage: (ship, units, to) => act('voyage', ship, units.join(','), to),
     harbour: () => false,
+    uplands: () => false,
     pickSite: tile => act('pick', tile),
     skipSite: () => act('skip'),
     sendTo: tile => act('flag', tile),

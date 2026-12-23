@@ -22,9 +22,10 @@ import { tileCenter } from '../globe/hexTiles';
 import { BUILDS, isSoldier, type Defender } from './cities';
 import { ATTACKER_NAMES, isAttacker, type Attacker } from './war';
 import { ashore, cargoOf, isShip, SHIP_LIST, SHIPS, type Ship, type Voyage } from './ships';
+import { isPlane, PLANE_LIST, PLANES, type Plane } from './planes';
 import { givenName } from './personNames';
 
-export type UnitKind = 'scout' | 'settler' | 'worker' | Defender | 'caravan' | Attacker | Ship;
+export type UnitKind = 'scout' | 'settler' | 'worker' | Defender | 'caravan' | Attacker | Ship | Plane;
 export type Mode = 'explore' | 'gather' | 'defend';
 export const MODE_NAMES: Record<Mode, string> = { explore: 'Tutki', gather: 'Kerää', defend: 'Puolusta' };
 /** Rings a scout maps around itself (the state line Tutkimus adds one). */
@@ -91,7 +92,8 @@ export interface World {
 }
 
 /** Each kind's word before a character's given name (STORY-102). */
-const KIND_LABEL: Record<UnitKind, string> = { scout: 'Tiedustelija', settler: 'Uudisasukas', worker: 'Työläinen', caravan: 'Karavaani', warrior: 'Soturi', phalanx: 'Falangi', musketeer: 'Muskettisoturi', rifleman: 'Kiväärimies', ...ATTACKER_NAMES,
+const KIND_LABEL: Record<UnitKind, string> = { scout: 'Tiedustelija', settler: 'Uudisasukas', worker: 'Työläinen', caravan: 'Karavaani', warrior: 'Soturi', phalanx: 'Falangi', musketeer: 'Muskettisoturi', rifleman: 'Kiväärimies', mechinf: 'Mekanisoitu jalkaväki', ...ATTACKER_NAMES,
+  ...(Object.fromEntries(PLANE_LIST.map(s => [s, PLANES[s].name])) as Record<Plane, string>),
   ...(Object.fromEntries(SHIP_LIST.map(s => [s, SHIPS[s].name])) as Record<Ship, string>) };
 
 export class Units {
@@ -229,12 +231,12 @@ export class Units {
   /** A new unit on a tile: a find's scout, or a city's soldier or settler (STORY-028). */
   spawn(kind: UnitKind, tile: number, world: World, home: number | null = null): Unit {
     const n = this.units.filter(u => u.kind === kind).length + 1;
-    const name = kind === 'scout' ? `Tiedustelija ${n}` : kind === 'worker' ? `Työläinen ${n}` : isSoldier(kind) ? `${BUILDS[kind].name} ${n}` : kind === 'caravan' ? `Karavaani ${n}` : isAttacker(kind) ? `${ATTACKER_NAMES[kind]} ${n}` : isShip(kind) ? `${SHIPS[kind].name} ${n}` : n === 1 ? 'Uudisasukas' : `Uudisasukas ${n}`;
+    const name = kind === 'scout' ? `Tiedustelija ${n}` : kind === 'worker' ? `Työläinen ${n}` : isSoldier(kind) ? `${BUILDS[kind].name} ${n}` : kind === 'caravan' ? `Karavaani ${n}` : isAttacker(kind) ? `${ATTACKER_NAMES[kind]} ${n}` : isShip(kind) ? `${SHIPS[kind].name} ${n}` : isPlane(kind) ? `${PLANES[kind].name} ${n}` : n === 1 ? 'Uudisasukas' : `Uudisasukas ${n}`;
     this.add(kind, this.nameFor(kind, name), tile);
     const u = this.units[this.units.length - 1];
     u.home = home;
     if (kind === 'scout') world.reveal(tilesInRings(tile, this.sight));
-    if (isSoldier(kind) || isAttacker(kind) || isShip(kind)) u.mode = 'defend';
+    if (isSoldier(kind) || isAttacker(kind) || isShip(kind) || isPlane(kind)) u.mode = 'defend';
     if (kind === 'settler' && this.settler === u) this.findSites(world);
     // A worker builds roads and improves land (STORY-093)
     if (kind === 'worker') u.task = 'improve';
@@ -460,6 +462,9 @@ export function unitStatus(units: Units, u: Unit, world: World, terrainName: (id
   if (isShip(u.kind)) return shipStatus(units, u);
   if (u.aboard !== undefined) return `Laivassa · ${units.units.find(s => s.id === u.aboard)?.name ?? ''}`;
   if (isSoldier(u.kind)) return 'Puolustaa kaupunkia';
+  // The planes are in their cities (STORY-123)
+  if (u.kind === 'fighter') return 'Vartioi kaupungin ilmatilaa';
+  if (u.kind === 'bomber') return u.wait > 0 ? 'Palaa iskulta kotikaupunkiin' : 'Valmiina iskuun Kenraalin käskystä';
   // A caravan takes its shields to a wonder (STORY-121)
   if (u.kind === 'caravan') return u.to === undefined ? 'Odottaa · vie tuotanto ihmeeseen' : u.path.length ? 'Kuljettaa tuotantoa ihmeeseen' : 'Odottaa ihmettä kaupungissa';
   // Attackers go where the Kenraali sends them (STORY-064)

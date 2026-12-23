@@ -127,6 +127,8 @@ export interface CommandWorld {
   ground: Ground;
   /** A ship may be built in the city on this tile (STORY-122). */
   harbour(tile: number): boolean;
+  /** Hills or mountains in a city's two rings: a hydro plant's place (STORY-123, own). */
+  uplands(tile: number): boolean;
   found(tile: number): boolean;
   settle(tile: number): boolean;
   /** Set a level's advisor; false when it is not one of that level's. */
@@ -227,7 +229,7 @@ export function execute(cmd: Command, w: CommandWorld): boolean {
       return w.trade(cmd.rival, cmd.give, cmd.get);
     case 'build': {
       const c = w.cities.find(x => x.tile === cmd.city);
-      if (!c || buildLock(c, cmd.build, w.research.known, w.cities) || (isShip(cmd.build) && !w.harbour(c.tile))) return false;
+      if (!c || buildLock(c, cmd.build, w.research.known, w.cities) || (isShip(cmd.build) && !w.harbour(c.tile)) || (cmd.build === 'hydro' && !w.uplands(c.tile))) return false;
       // A chain building is built of planks and stone on a site that has a tile (STORY-088)
       if (c.chain && isChainBuilding(cmd.build)) return chainOpen(c.chain, c.buildings, cmd.build) && spots(c, cmd.build, w.ground).length > 0 && startSite(c.chain, cmd.build);
       if (!c.chain && (CHAIN_ONLY as readonly string[]).includes(cmd.build)) return false;

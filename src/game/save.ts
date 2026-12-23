@@ -11,6 +11,7 @@
 import { SPEEDS, type Speed } from './clock';
 import { ATTACKERS, type Losses, type WarSave } from './war';
 import { isShip, SHIP_LIST, SHIPS } from './ships';
+import { isPlane, PLANE_LIST } from './planes';
 import { RIVALS, type RivalSave, type RivalUnit } from './rivals';
 import { DEFENDERS, RESOURCE_BUILDING_LIST, type City, type Build, type Building, type Focus } from './cities';
 import { CHAIN_BUILDINGS, GOODS, type ChainState } from './chains';
@@ -128,15 +129,15 @@ export interface SaveData {
 /** Ranges the save is checked against. */
 export interface SaveLimits { tiles: number; cityAreas: number }
 
-export const UNIT_KINDS: readonly UnitKind[] = ['scout', 'settler', 'worker', ...DEFENDERS, 'caravan', ...ATTACKERS, ...SHIP_LIST];
+export const UNIT_KINDS: readonly UnitKind[] = ['scout', 'settler', 'worker', ...DEFENDERS, 'caravan', ...ATTACKERS, ...SHIP_LIST, ...PLANE_LIST];
 const MODES: readonly Mode[] = ['explore', 'gather', 'defend'];
 const TASKS: readonly SettlerTask[] = ['found', 'improve'];
 const PLANS: readonly AreaPlan[] = ['explore', 'settle', 'skip'];
 const LINES: readonly StateLine[] = ['expand', 'research', 'defend'];
-export const BUILDINGS: readonly Building[] = ['granary', 'walls', 'market', 'library', 'temple', 'aqueduct', 'colosseum', 'colossus', 'gardens', 'greatwall', 'fishery', 'sawmill', 'quarry', 'field', 'lumberjack', 'mill', 'bakery', ...RESOURCE_BUILDING_LIST, 'oracle', 'greatlibrary', 'observatory', 'cathedral', 'university', 'bank', 'chapel', 'bach', 'theatre', 'factory', 'powerplant', 'magellan', 'newton', 'darwin', 'suffrage', 'nations'];
-export const BUILDS: readonly Build[] = [...DEFENDERS, 'settler', 'scout', 'worker', 'caravan', ...ATTACKERS, ...SHIP_LIST, ...BUILDINGS, 'coinage'];
+export const BUILDINGS: readonly Building[] = ['granary', 'walls', 'market', 'library', 'temple', 'aqueduct', 'colosseum', 'colossus', 'gardens', 'greatwall', 'fishery', 'sawmill', 'quarry', 'field', 'lumberjack', 'mill', 'bakery', ...RESOURCE_BUILDING_LIST, 'oracle', 'greatlibrary', 'observatory', 'cathedral', 'university', 'bank', 'chapel', 'bach', 'theatre', 'factory', 'powerplant', 'magellan', 'newton', 'darwin', 'suffrage', 'nations', 'hydro', 'nuclearplant', 'mfgplant', 'hoover', 'seti', 'cure', 'apollo'];
+export const BUILDS: readonly Build[] = [...DEFENDERS, 'settler', 'scout', 'worker', 'caravan', ...ATTACKERS, ...SHIP_LIST, ...PLANE_LIST, ...BUILDINGS, 'coinage'];
 const FOCUSES: readonly Focus[] = ['food', 'balanced', 'production'];
-const RIVAL_UNITS: readonly RivalUnit['kind'][] = ['settler', 'warrior', ...ATTACKERS];
+const RIVAL_UNITS: readonly RivalUnit['kind'][] = ['settler', 'warrior', 'bomber', ...ATTACKERS];
 /** Freeciv GAME_DEFAULT_GOLD (common/game.h). */
 const START_GOLD = 50;
 const IMPROVEMENTS: readonly ImprovementKind[] = ['irrigation', 'mine', 'road', 'rail'];
@@ -353,12 +354,12 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
     const ships = new Map(units.units.filter(x => isShip(x.kind)).map(x => [x.id, x]));
     const booked = new Set<number>();
     for (const x of units.units) {
-      if (x.aboard !== undefined && (isShip(x.kind) || ships.get(x.aboard)?.tile !== x.tile)) fail('aboard');
+      if (x.aboard !== undefined && (isShip(x.kind) || isPlane(x.kind) || ships.get(x.aboard)?.tile !== x.tile)) fail('aboard');
       if (!x.voyage) continue;
       if (!isShip(x.kind) || x.voyage.units.length > SHIPS[x.kind].carries) return fail('voyage');
       for (const id of x.voyage.units) {
         const y = units.units.find(o => o.id === id);
-        if (booked.has(id) || (y && (isShip(y.kind) || (y.aboard !== undefined && y.aboard !== x.id)))) fail('voyage unit');
+        if (booked.has(id) || (y && (isShip(y.kind) || isPlane(y.kind) || (y.aboard !== undefined && y.aboard !== x.id)))) fail('voyage unit');
         booked.add(id);
       }
     }

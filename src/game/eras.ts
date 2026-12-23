@@ -5,15 +5,14 @@
  * joined to the two eras the game already had, and each key needs the one before it.
  *
  * A key is listed only once its advance is in the game: the iron age, gunpowder (STORY-124),
- * metallurgy and steel (STORY-122) now, and the automobile and nuclear fission keys with their
- * eras' advances in STORY-123 (Sami 2026-11-24). An era whose key is not listed never comes.
+ * metallurgy and steel (STORY-122), and the automobile and nuclear fission (STORY-123).
  */
 import type { Era } from './persons';
 import { ERAS } from './persons';
 import type { Advance } from './science';
 
 /** The advance that opens each era; the early age is there from the start. */
-export const ERA_KEYS: Partial<Record<Era, Advance>> = { iron: 'iron', medieval: 'gunpowder', renaissance: 'metallurgy', industrial: 'steel' };
+export const ERA_KEYS: Partial<Record<Era, Advance>> = { iron: 'iron', medieval: 'gunpowder', renaissance: 'metallurgy', industrial: 'steel', modern: 'automobile', atomic: 'fission' };
 
 /**
  * The era each advance in the game belongs to, for the science tree's order and the era's page
@@ -27,6 +26,8 @@ export const ADVANCE_ERA: Record<Advance, Era> = {
   engineering: 'medieval', feudalism: 'medieval', religion: 'medieval', academia: 'medieval', banking: 'medieval', medicine: 'medieval', chivalry: 'medieval', invention: 'medieval', gunpowder: 'medieval',
   democracy: 'renaissance', navigation: 'renaissance', physics: 'renaissance', magnetism: 'renaissance', gravity: 'renaissance', chemistry: 'renaissance', metallurgy: 'renaissance',
   steam: 'industrial', railroad: 'industrial', industry: 'industrial', electricity: 'industrial', corporation: 'industrial', explosives: 'industrial', conscription: 'industrial', refining: 'industrial', communism: 'industrial', steel: 'industrial',
+  combustion: 'modern', automobile: 'modern', flight: 'modern', advflight: 'modern', electronics: 'modern', atomic: 'modern', massproduction: 'modern', laborunion: 'modern', computers: 'modern', rocketry: 'modern',
+  fission: 'atomic', nuclearpower: 'atomic', spaceflight: 'atomic', plastics: 'atomic', robotics: 'atomic', superconductors: 'atomic', recycling: 'atomic', genetics: 'atomic', fusion: 'atomic',
 };
 
 /** The era an advance opens: the one whose key it is, if any. */

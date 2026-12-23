@@ -35,7 +35,7 @@ import { conquest, heldIn, type Conquest } from '../game/conquest';
 import { nativeCities, nativeStrength, NATIVE_CLEARANCE, NATIVE_SPACING, type NativeCity } from '../game/cityStates';
 import { Rival, rivalStarts, type RivalUnit, type RivalWorld } from '../game/rivals';
 import { RANSOM_GOLD, tribeBand, tribeCamp, tribeOf, tribeRaids, TRIBE_REACH, type Tribe } from '../game/nomads';
-import { armyNeeded, attackWins, ATTACK, ATTACKERS, MAX_ARMY, isAttacker, warRoll, type WarEvent, type WarWorld } from '../game/war';
+import { armyNeeded, attackWins, wallsStop, ATTACK, ATTACKERS, MAX_ARMY, isAttacker, warRoll, type WarEvent, type WarWorld } from '../game/war';
 import { ADVISOR_LEVELS, chainAdvice, PLANET_ADVISOR_LIST, planetTarget, townAdvice, TOWN_ADVISOR_LIST, type AdvisorLevel, type PlanetAdvisor, type TownAdvisor } from '../game/advisors';
 import { personOf, type Era } from '../game/persons';
 import { eraOf } from '../game/eras';
@@ -56,7 +56,7 @@ import { pending } from './state';
 import { areaName, directionFrom, distinctNames, landscapeOf, MIDDLE, provinceName, stateName, type RegionName } from '../game/names';
 import { CONSOLATION_GOLD, RUIN_GOLD, isRuin, ruinAt, type Yield } from '../game/discoveries';
 import { buildDay, chainOpen, CHAIN_ONLY, eat, isChainBuilding, newChain, readySettlements, settlementDone, settlementStart, settlementSteps, startSite, workDay } from '../game/chains';
-import { buildLock, DEFENDERS, type Defender, UPKEEP, cityLuxury, cityMood, type Faith, isWonder, sizeLimit, SIZE_LIMIT, withMood, BUILDS, isSoldier, buy, buyCost, daysToBuild, cityDay, cityGold, cityRings, cityScience, cityYield, foundCity, granary, isBuilding, payUpkeep, shortfall, workedTiles, workedYield, CITY_RINGS, isTerrainBuilding, TERRAIN_BUILDINGS, type TerrainBuilding, isResourceBuilding, KNOWN_REWARD_GOLD, RESOURCE_BUILDINGS, type ResourceBuilding, type Build, type Building, BUILDINGS, type City, type CityYield, type Support } from '../game/cities';
+import { buildLock, HEAVY, DEFENDERS, type Defender, UPKEEP, cityLuxury, cityMood, type Faith, isWonder, sizeLimit, SIZE_LIMIT, withMood, BUILDS, isSoldier, buy, buyCost, daysToBuild, cityDay, cityGold, cityRings, cityScience, cityYield, foundCity, granary, isBuilding, payUpkeep, shortfall, workedTiles, workedYield, CITY_RINGS, isTerrainBuilding, TERRAIN_BUILDINGS, type TerrainBuilding, isResourceBuilding, KNOWN_REWARD_GOLD, RESOURCE_BUILDINGS, type ResourceBuilding, type Build, type Building, BUILDINGS, type City, type CityYield, type Support } from '../game/cities';
 
 import type { MomentKind, SimEvents } from './events';
 import { TILE_COUNT } from '../globe/hexTiles';
@@ -66,6 +66,7 @@ import { startProgress } from '../game/progress';
 import { Improvements } from '../game/improvements';
 import { Raids } from '../game/raids';
 import { War } from '../game/war';
+import { airRaid, BOMBER_RANGE, BOMBER_REST, isPlane, MAX_BOMBERS, PLANE_LIST, PLANES } from '../game/planes';
 import { cargoOf, CARRIERS, dockOf, isShip, SEA_MIN, SHIP_LIST, SHIPS, shipsDay, WARSHIPS, type SeaEvent, type SeaWorld, type Ship } from '../game/ships';
 import { RIVALS } from '../game/rivals';
 import { Research } from '../game/science';
@@ -236,7 +237,8 @@ export function yieldOf(id: number, centre: boolean) {
 /** Units a city built and still supports; a caravan costs nothing (Freeciv civ1 units.ruleset Caravan uk_shield 0, STORY-121). */
 export function supportOf(c: City): Support {
   const units = play ? play.units.units.filter(u => u.home === c.id && u.kind !== 'caravan') : [];
-  return { units: units.length, settlers: units.filter(u => u.kind === 'settler').length };
+  const knows = (a: Advance) => play?.research.known.has(a) ?? false;
+  return { units: units.length, settlers: units.filter(u => u.kind === 'settler').length, hoover: hasWonder('hoover'), fusion: knows('fusion'), recycling: knows('recycling') };
 }
 
 /** Yields of the cities in founding order; a tile is worked by the first city that takes it. */
@@ -270,7 +272,7 @@ export const rates = () => (!play ? { tax: 50, lux: 0 } : play.gov === 'anarchy'
 /** A wonder is in one of the cities (STORY-045). */
 export const hasWonder = (w: Build) => play?.cities.some(c => c.buildings.includes(w as never)) ?? false;
 /** What every city's mood feels from the player's wonders and advances (STORY-121). */
-const faith = (): Faith => ({ gardens: hasWonder('gardens'), oracle: hasWonder('oracle'), chapel: hasWonder('chapel'), bach: hasWonder('bach'), suffrage: hasWonder('suffrage'), mysticism: play?.research.known.has('mysticism') ?? false });
+const faith = (): Faith => ({ gardens: hasWonder('gardens'), oracle: hasWonder('oracle'), chapel: hasWonder('chapel'), bach: hasWonder('bach'), suffrage: hasWonder('suffrage'), cure: hasWonder('cure'), mysticism: play?.research.known.has('mysticism') ?? false });
 /** A city's walls, or the Great Wall's in every city. */
 export const hasWalls = (c: City) => c.buildings.includes('walls') || hasWonder('greatwall');
 /** Cities told that they need an aqueduct to grow. */
@@ -488,7 +490,7 @@ export function cityDays() {
       record(c, { kind: 'built', day: today(), building: done });
     }
     // A unit is named, a building a building (STORY-102, STORY-103)
-    const made = !isBuilding(done) && (isSoldier(done) || isAttacker(done) || isShip(done) || done === 'settler' || done === 'scout' || done === 'worker' || done === 'caravan') ? play!.units.spawn(done, c.tile, world, c.id) : null;
+    const made = !isBuilding(done) && (isSoldier(done) || isAttacker(done) || isShip(done) || isPlane(done) || done === 'settler' || done === 'scout' || done === 'worker' || done === 'caravan') ? play!.units.spawn(done, c.tile, world, c.id) : null;
     view.notice([cityRef(c.tile, c.name), ` rakensi${isWonder(done) ? ' ihmeen' : ''}: `, made ? unitRef(made.id, made.name) : buildRef(done)]);
     if (isResourceBuilding(done)) rewardOf(c, done);
     if (done === 'darwin') darwinsVoyage();
@@ -503,7 +505,7 @@ export function cityDays() {
   // The cities' science; an advance learned opens what needs it (STORY-040)
   // The state's advisor adds gold to the treasury (STORY-107)
   if (play.cities.length) play.gold += goldBonus(activeBonuses());
-  const learned = play.research.add(peopleStudy() + scienceBonus(activeBonuses()) + play.cities.reduce((sum, c, i) => sum + cityScience(c, yields[i], rates().tax, rates().lux, hasWonder('newton')), 0));
+  const learned = play.research.add(peopleStudy() + scienceBonus(activeBonuses()) + play.cities.reduce((sum, c, i) => sum + cityScience(c, yields[i], rates().tax, rates().lux, hasWonder('newton'), hasWonder('seti')), 0));
   if (learned && isKind(learned)) {
     const opens = opensFrom(learned).map(a => ADVANCES[a].name);
     view.notice(`Tutkittu: ${studyName(learned).toLowerCase()} on ${RESOURCES[learned].name} · näkyy kartalla ja tuottaa${opens.length ? ` · ${opens.join(' ja ')} avautui tutkittavaksi` : ''}`);
@@ -724,7 +726,7 @@ function targetAt(province: number): boolean {
 /** What the commands act on (STORY-086). */
 const commandWorld = (): CommandWorld => ({
   cities: play!.cities, research: play!.research, kindsFound: foundKinds, ground, settle: settleAt, found: foundSite, advise: setAdvisor, buy: buyAt, target: targetAt, answerSite, answerRaid, answerTreaty, answerLearned,
-  setMode: modeOf, setTask: taskOf, setStrategy, help: helpAt, voyage: voyageAt, harbour, pickSite, skipSite, sendTo: tile => play!.units.sendTo(tile, world), setTax, setLux, revolution: startRevolution, setPlan, setLine, aim: aimAt, pact: pactWith, trade: tradeWith,
+  setMode: modeOf, setTask: taskOf, setStrategy, help: helpAt, voyage: voyageAt, harbour, uplands, pickSite, skipSite, sendTo: tile => play!.units.sendTo(tile, world), setTax, setLux, revolution: startRevolution, setPlan, setLine, aim: aimAt, pact: pactWith, trade: tradeWith,
 });
 export function dispatch(cmd: Command, by: Actor): boolean {
   if (!play) return false;
@@ -854,6 +856,9 @@ function caravansDay() {
 /** Seas by a tile big enough for a ship, worked out once (the terrain follows from the seed). */
 const seaBy = new Map<string, boolean>();
 /** Whether a sea of SEA_MIN tiles or more lies next to a tile of land: a ship may be built in a city there. */
+/** Hills or mountains in a city's two rings: the game has no rivers, so a hydro plant stands there (STORY-123, own). */
+export const uplands = (tile: number) => tilesInRings(tile, 2).some(t => terrainOf(t) === 'hills' || terrainOf(t) === 'mountains');
+
 export function harbour(tile: number): boolean {
   const key = `${game?.seed}:${tile}`;
   let big = seaBy.get(key);
@@ -917,7 +922,7 @@ function voyageAt(id: number, unitIds: readonly number[], to: number): boolean {
   const party = ids.map(unitById);
   if (ids.length > SHIPS[ship.kind].carries) return false;
   const others = new Set(p.units.units.flatMap(u => (u !== ship && u.voyage ? u.voyage.units : [])));
-  if (party.some(u => !u || isShip(u.kind) || others.has(u.id) || (u.aboard !== undefined && u.aboard !== ship.id))) return false;
+  if (party.some(u => !u || isShip(u.kind) || isPlane(u.kind) || others.has(u.id) || (u.aboard !== undefined && u.aboard !== ship.id))) return false;
   const target = terrainOf(to) === 'ocean' ? to : shoreOf(to);
   if (target === null) return false;
   const ashoreNow = party.filter(u => u!.aboard === undefined) as Unit[];
@@ -956,7 +961,7 @@ export function boardable(ship: Unit): Unit[] {
   const p = play!;
   const booked = p.units.booked();
   const at = tileCenter(ship.tile);
-  return p.units.units.filter(u => !isShip(u.kind) && u.aboard === undefined && !booked.has(u.id))
+  return p.units.units.filter(u => !isShip(u.kind) && !isPlane(u.kind) && u.aboard === undefined && !booked.has(u.id))
     .sort((a, b) => at.angleTo(tileCenter(a.tile)) - at.angleTo(tileCenter(b.tile)) || a.id - b.id);
 }
 
@@ -1656,9 +1661,9 @@ export const shieldless = (c: City, kind: Build) => (c.chain ? isChainBuilding(k
 /** Builds a city may start: known, not built, and no wonder another city has. */
 const startable = (c: City) => (Object.keys(BUILDS) as Build[]).filter(kind =>
   !shieldless(c, kind) && !buildLock(c, kind, play!.research.known, play!.cities)
-  && (!isTerrainBuilding(kind) || terrainNear(c, kind)) && (!isResourceBuilding(kind) || resourceNear(c, kind)) && (!isShip(kind) || harbour(c.tile)) && (!UNIT_BUILDS.has(kind) || unitsOpen()) && !(kind === 'settler' && cityStage()) && !(kind === 'worker' && !provinceStage()));
+  && (!isTerrainBuilding(kind) || terrainNear(c, kind)) && (!isResourceBuilding(kind) || resourceNear(c, kind)) && (!isShip(kind) || harbour(c.tile)) && (kind !== 'hydro' || uplands(c.tile)) && (!UNIT_BUILDS.has(kind) || unitsOpen()) && !(kind === 'settler' && cityStage()) && !(kind === 'worker' && !provinceStage()));
 /** Units the cities build: once the city area is open; a new game's city level has none (STORY-089, Sami 2026-11-22). */
-export const UNIT_BUILDS = new Set<Build>([...DEFENDERS, 'settler', 'scout', 'caravan', ...ATTACKERS, ...SHIP_LIST]);
+export const UNIT_BUILDS = new Set<Build>([...DEFENDERS, 'settler', 'scout', 'caravan', ...ATTACKERS, ...SHIP_LIST, ...PLANE_LIST]);
 export const unitsOpen = () => !play || play.progress.openLevel < 4;
 /** A new game's first level, the city alone: the city area's systems wait for the scout (STORY-017, Sami 2026-11-20). */
 const cityStage = () => !!play && !classic && play.progress.openLevel === 4;
@@ -1905,6 +1910,7 @@ function* advisorDay(): Generator<void, void, void> {
   // A factory or a power plant only when the treasury keeps its 4 a day (STORY-122)
   const affordsFactory = affords && affordsUpkeep(yields, UPKEEP.factory);
   const shipCity = shipBuilder();
+  const planeCity = planeBuilder();
   /** Cities whose builds are done today (STORY-128). */
   const idle: City[] = [];
   // As forEach went: the cities there at the start, by index
@@ -1914,7 +1920,7 @@ function* advisorDay(): Generator<void, void, void> {
     const c = p.cities[i];
     const soldiers = soldiersIn(c.tile).length;
     const all = startable(c);
-    const available = affordsFactory ? all : all.filter(b => b !== 'factory' && b !== 'powerplant');
+    const available = affordsFactory ? all : all.filter(b => !HEAVY.includes(b));
     const luxury = cityLuxury(c, yields[i], rates().tax, rates().lux);
     const bigger = cityMood({ ...c, size: c.size + 1 }, soldiers, p.cities.length, faith(), luxury, p.gov, awayOf(c));
     // At the city stage the city level's advisor sets the way to the ready settlement (STORY-105, STORY-089)
@@ -1944,11 +1950,12 @@ function* advisorDay(): Generator<void, void, void> {
     // The state's university or bank in a city with nothing better than gold (STORY-124)
     const state = c.build === 'coinage' && !town ? stateBuild(p.stateAdvisor, available, affords) : null;
     const ship = shipCity?.city === c && available.includes(shipCity.ship) ? shipCity.ship : null;
-    const build = war ?? first ?? ordered ?? ship ?? caravan ?? advice?.build ?? state;
+    const plane = planeCity?.city === c && available.includes(planeCity.plane) ? planeCity.plane : null;
+    const build = plane ?? war ?? first ?? ordered ?? ship ?? caravan ?? advice?.build ?? state;
     // The settler for a waiting city site is not changed in the city that builds it (STORY-113:
     // only there, or every city that ever built one kept building them, Utu's review)
     if (build && build !== c.build && !(c.build === 'settler' && p.pendingSite !== null && c === settlerBuilder(p.pendingSite))) {
-      const by = war || (caravan !== null && build === caravan) || (state !== null && build === state) || (ship !== null && build === ship && shipCity!.war) ? 'state' : ordered ? 'province' : town ? 'town' : 'city';
+      const by = war || (plane !== null && build === plane) || (caravan !== null && build === caravan) || (state !== null && build === state) || (ship !== null && build === ship && shipCity!.war) ? 'state' : ordered ? 'province' : town ? 'town' : 'city';
       if (dispatch({ kind: 'build', city: c.tile, build }, by)) advise([cityRef(c.tile, c.name), ' rakentaa: ', buildRef(build)], by);
     }
     if (!build && c.build === 'coinage' && !yields[i].disorder && !town) idle.push(c);
@@ -2334,7 +2341,7 @@ function noteDiscoveries(fresh: number[]) {
 /** Soldiers in the city on a tile. */
 export const soldiersIn = (tile: number) => (play ? play.units.units.filter(u => isSoldier(u.kind) && u.tile === tile) : []);
 /** The best soldier a city can build now (STORY-043). */
-export const bestSoldier = (): Defender => (play?.research.known.has('conscription') ? 'rifleman' : play?.research.known.has('gunpowder') ? 'musketeer' : play?.research.known.has('bronze') ? 'phalanx' : 'warrior');
+export const bestSoldier = (): Defender => (play?.research.known.has('laborunion') ? 'mechinf' : play?.research.known.has('conscription') ? 'rifleman' : play?.research.known.has('gunpowder') ? 'musketeer' : play?.research.known.has('bronze') ? 'phalanx' : 'warrior');
 
 const raidWorld: RaidWorld = {
   cost: id => world.cost(id),
@@ -2454,7 +2461,67 @@ function warshipsDay(target: number): WarEvent[] {
     const way = dockOf(target, ship.tile, seaWorld);
     if (way) sendShip(ship, [], way.dock, 'state');
   }
-  return p.war.bombard(ships, warWorld, clock.day);
+  return p.war.bombard([...ships, ...p.units.units.filter(u => u.kind === 'bomber')], warWorld, clock.day);
+}
+
+// ─── The air (STORY-123, own) ─────────────────────
+/** Whether a bomber in a city reaches a tile. */
+const inBomberReach = (city: number, tile: number) => tilesInRings(tile, BOMBER_RANGE).includes(city);
+
+/** An idle bomber out of reach of the campaign's target flies to a city of the player's that is within it. */
+function bombersMove(target: number) {
+  const p = play!;
+  const idle = p.units.units.filter(u => u.kind === 'bomber' && u.wait === 0 && !inBomberReach(u.tile, target));
+  if (!idle.length) return;
+  const base = p.cities.find(c => inBomberReach(c.tile, target));
+  if (base) for (const u of idle) { u.tile = base.tile; u.wait = 1; }
+}
+
+/** The rivals at war that know Advanced Flight may bomb a city this near one of theirs. */
+const bombThreat = (city: number) => play!.rivals.some((r, k) => play!.ties[k]?.state === 'war' && r.research.known.has('advflight') && r.cities.some(c => inBomberReach(c.tile, city)));
+
+/** The city that builds a plane for the state's advisor, one at a time: a fighter where a rival's bombers reach, or the Kenraali's bomber near its target. */
+function planeBuilder(): { city: City; plane: 'fighter' | 'bomber' } | null {
+  const p = play!;
+  if (p.stateAdvisor === 'none' || !p.research.known.has('flight')) return null;
+  const open = p.cities.find(c => bombThreat(c.tile) && !p.units.units.some(u => u.kind === 'fighter' && u.tile === c.tile));
+  if (open) return { city: open, plane: 'fighter' };
+  const target = p.stateAdvisor === 'war' && p.research.known.has('advflight') ? p.war.target : null;
+  if (target === null || p.units.units.filter(u => u.kind === 'bomber').length >= MAX_BOMBERS) return null;
+  // Half the army first, then the bombers, whose strikes make the need smaller
+  if (army().length * 2 < warNeed(target)) return null;
+  const base = p.cities.find(c => inBomberReach(c.tile, target));
+  return base ? { city: base, plane: 'bomber' } : null;
+}
+
+/** A rival's bombers strike the player's city they reach, its army's target first. */
+function rivalAirDay(r: Rival) {
+  const p = play!;
+  const near = p.cities.filter(c => r.cities.some(x => inBomberReach(x.tile, c.tile)));
+  const aim = near.find(c => c.tile === r.war.target) ?? near[0];
+  if (!aim) return;
+  if (r.enemy && r.research.known.has('advflight')) r.enemy.air = r.cities.find(x => inBomberReach(x.tile, aim.tile))!.tile;
+  for (const u of r.units.filter(x => x.kind === 'bomber' && x.wait === 0 && inBomberReach(x.tile, aim.tile))) {
+    const ww = rivalWarWorld(r);
+    const d = ww.defence(aim.tile);
+    const fighters = p.units.units.filter(x => x.kind === 'fighter' && x.tile === aim.tile);
+    if (!d.full && !fighters.length) return;
+    u.wait = BOMBER_REST;
+    const raid = airRaid(fighters.length, d.full, attackWins(PLANES.bomber.attack, d.terrain, false, d.defense), k => ww.roll(2000 + 50 * u.id + k));
+    for (const f of fighters.slice(0, raid.fell)) p.units.disband(f, world);
+    if (raid.result === 'won') ww.defeat!(aim.tile);
+    if (raid.result === 'shot' || raid.result === 'lost') ww.lose(u);
+    const told = raid.result === 'shot' ? 'hävittäjäsi ampui pommikoneen alas' : raid.result === 'won' ? 'pommikone kaatoi puolustajan' : raid.result === 'lost' ? 'puolustajat ampuivat pommikoneen alas' : 'pommikone lensi kaupungin yli';
+    view.notice(`${r.name}: ${told} · ${aim.name}`);
+    moment(raid.result === 'won' ? 'raid' : 'victory', aim.tile);
+  }
+}
+
+/** The Apollo Program shows every city on the map, also those founded later (Freeciv civ1 effect_apollo_program Reveal_Cities, STORY-123). */
+function apolloDay() {
+  if (!hasWonder('apollo')) return;
+  const hidden = [...natives.filter(n => !nativeGone(n)).map(n => n.tile), ...play!.rivals.flatMap(r => r.cities.map(c => c.tile))].filter(t => !mapState.isMapped(t));
+  if (hidden.length) reveal(hidden.flatMap(t => tilesInRings(t, 1)));
 }
 
 const warWorld: WarWorld = {
@@ -2594,6 +2661,7 @@ function warDay() {
     }
   }
   // Over the sea only those there march (STORY-122); the warships fight first
+  bombersMove(target);
   const events = warshipsDay(target);
   events.push(...p.war.day(sea ? troops.filter(u => u.aboard === undefined && sea.beach.has(u.tile)) : troops, warWorld, clock.day, need));
   if (!events.length) return;
@@ -2619,7 +2687,7 @@ function landTroops(target: number): Unit[] {
 export function warNeed(target: number): number {
   const d = warWorld.defence(target);
   const best = [...ATTACKERS].reverse().find(k => play!.research.known.has(NEEDS[k]!)) ?? 'horseman';
-  return armyNeeded(d.live ? d.full : play!.war.left(target, d.full, clock.day), attackWins(ATTACK[best], d.terrain, d.walls, d.defense));
+  return armyNeeded(d.live ? d.full : play!.war.left(target, d.full, clock.day), attackWins(ATTACK[best], d.terrain, d.walls && wallsStop(best), d.defense));
 }
 
 /** What the Kenraali has the cities nearest to the target build: the strongest attacker they can, until the army is big enough. */
@@ -2890,13 +2958,14 @@ export function rivalWarDay() {
     const ww = rivalWarWorld(r);
     const d = ww.defence(target);
     const best = r.bestAttacker();
-    const need = best ? armyNeeded(d.full, attackWins(ATTACK[best], d.terrain, d.walls, d.defense)) : MAX_ARMY;
+    const need = best ? armyNeeded(d.full, attackWins(ATTACK[best], d.terrain, d.walls && wallsStop(best), d.defense)) : MAX_ARMY;
     r.enemy = { tile: target, need };
     // Before the march the army gathers in its city nearest to the target
     const camp = r.armyCities(target)[0];
     const troops = r.army();
     if (!r.war.marching && troops.length < need) for (const u of troops) if (u.tile !== camp.tile && !u.path.length) u.path = landPath(u.tile, camp.tile) ?? [];
     const name = p.cities.find(c => c.tile === target)!.name;
+    rivalAirDay(r);
     const events = r.war.day(troops, ww, clock.day, need);
     if (!events.length) return;
     view.notice(`${r.name}: ${rivalWarNotice(events)} · ${name}`);
@@ -2923,7 +2992,7 @@ function loseCity(c: City, to: Rival | null) {
   p.cities.splice(i, 1);
   if (p.proposal === c.tile) p.proposal = null;
   // ... and a ship in its port, with those aboard (STORY-122)
-  const inPort = p.units.units.filter(x => isShip(x.kind) && x.tile === c.tile);
+  const inPort = p.units.units.filter(x => (isShip(x.kind) || isPlane(x.kind)) && x.tile === c.tile);
   for (const u of [...p.units.units.filter(x => x.aboard !== undefined && inPort.some(s => s.id === x.aboard)), ...inPort]) p.units.disband(u, world);
   for (const u of p.units.units.filter(x => x.home === c.id)) p.units.disband(u, world);
   for (const u of p.units.units) if (u.home !== null && u.home > c.id) u.home--;
@@ -3076,6 +3145,7 @@ function* dayPhases(day: number): Generator<void, void, void> {
   chronicleEraDay();
   rivalsDay();
   greatLibraryDay(day);
+  apolloDay();
   yield;
   diplomacyDay();
   rivalWarDay();

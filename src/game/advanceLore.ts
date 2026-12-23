@@ -79,6 +79,27 @@
  *  - Marco Polo I.3 (Yule 1903): the oil on the confines of Georgia, good to burn
  *  - Marx and Engels, Manifesto of the Communist Party (1848), end of chapter II
  *  - Pliny the Elder, Natural History 34.145 (Bostock & Riley 1857, ch. 41): the iron of the Seres
+ * STORY-123 (each checked in a source 2026-12-23; the newest are short quotations from this
+ * century's and the last one's letters, speeches and papers):
+ *  - Heraclitus, fragment B30 (Burnet 1920, fr. 20): it was, is and shall be everliving Fire
+ *  - Henry Ford, My Life and Work (1922), chapter IV: I will build a motor car for the great multitude
+ *  - Wilbur Wright to Octave Chanute, 13 May 1900 (Library of Congress), the first sentence
+ *  - Saint-Exupéry, Terre des hommes (1939), chapter III, L'Avion, from the French
+ *  - Samuel Morse, the first telegraph message, 24 May 1844 (Library of Congress), Numbers 23:23
+ *  - Democritus, fragment B9 in Sextus Empiricus, Against the Mathematicians 7.135 (Taylor)
+ *  - Adam Smith, The Wealth of Nations (1776), book I, chapter 1, the first sentence, shortened
+ *  - Lincoln, annual message to Congress, 3 December 1861: labor is prior to capital
+ *  - Ada Lovelace, Notes on Menabrea's Sketch of the Analytical Engine, Note G (1843)
+ *  - Robert Goddard, the graduation oration of 1904 (Clark University; NASA)
+ *  - Einstein to Roosevelt, 2 August 1939 (written with Leo Szilard)
+ *  - Eisenhower, Atoms for Peace, 8 December 1953 (Eisenhower Library)
+ *  - Tsiolkovsky, 1911–1912, from the Russian: a planet is the cradle of reason (often told of the Earth)
+ *  - The Bakelite Corporation's slogan: the material of a thousand uses
+ *  - Aristotle, Politics 1253b (Jowett 1885), shortened: he says it of servants and slaves
+ *  - Kamerlingh Onnes, inaugural lecture, Leiden, 11 November 1882: door meten tot weten
+ *  - Ecclesiastes 1:7
+ *  - Watson and Crick, Nature 171, 737 (25 April 1953)
+ *  - Eddington, The Internal Constitution of the Stars, Cardiff, 24 August 1920 (Nature 106)
  */
 import type { Advance } from './science';
 
@@ -281,5 +302,81 @@ export const ADVANCE_LORE: Record<Advance, Lore> = {
   steel: {
     what: 'Raudan hiili säädetään tarkasti, ja tuloksena on terästä: kovaa, sitkeää ja halpaa. Siitä tehdään kiskot, sillat ja laivat.',
     quote: { text: 'Kaikista raudan lajeista palmun saa seerien rauta, jota he lähettävät meille kankaidensa ja nahkojensa mukana.', who: 'Plinius vanhempi', where: 'Naturalis historia 34.145' },
+  },
+  combustion: {
+    what: 'Polttoaine palaa suoraan moottorin sylinterissä ja työntää mäntää. Kone on kevyt ja lähtee heti käyntiin, joten se mahtuu laivaan, vaunuun ja pellolle.',
+    quote: { text: 'Tämä maailma oli, on ja tulee olemaan ikuisesti elävä tuli, joka syttyy määrin ja sammuu määrin.', who: 'Herakleitos', where: 'Fragmentti B30 (Diels–Kranz)' },
+  },
+  automobile: {
+    what: 'Moottori, vaihteet ja kumipyörät yhdistetään vaunuksi, jota kuka tahansa voi ajaa. Etäisyydet kutistuvat, ja tiet täyttyvät.',
+    quote: { text: 'Rakennan auton suurta yleisöä varten.', who: 'Henry Ford', where: 'Elämäni ja työni (1922), luku IV' },
+  },
+  flight: {
+    what: 'Siipi kantaa, kun ilma virtaa sen yli riittävän nopeasti. Kevyt moottori antaa vauhdin, ja lentäjä oppii pitämään koneen tasapainossa.',
+    quote: { text: 'Jo muutaman vuoden minua on vaivannut usko, että lentäminen on ihmiselle mahdollista.', who: 'Wilbur Wright', where: 'kirje Octave Chanutelle 13.5.1900' },
+  },
+  advflight: {
+    what: 'Runko tehdään metallista ja muotoillaan sileäksi. Koneet lentävät korkealla, kauas ja raskaassa lastissa, myös yöllä.',
+    quote: { text: 'Täydellisyys näyttää syntyvän ei silloin, kun mitään ei ole enää lisättävää, vaan silloin, kun mitään ei ole enää poistettavaa.', who: 'Antoine de Saint-Exupéry', where: 'Terre des hommes (1939), luku III, lentokoneesta' },
+  },
+  electronics: {
+    what: 'Heikko virta ohjaa vahvempaa, ja viesti kulkee johtoa pitkin tai ilman sitä. Radio, puhelin ja voimaverkko yhdistävät kaukaiset kaupungit.',
+    quote: { text: 'Mitä Jumala onkaan tehnyt!', who: 'Samuel Morse', where: 'ensimmäinen lennätinviesti 24.5.1844 (4. Moos. 23:23)' },
+  },
+  atomic: {
+    what: 'Aine koostuu atomeista, ja atomissa on raskas ydin ja kevyitä elektroneja. Kemia, valo ja säteily saavat yhteisen selityksen.',
+    quote: { text: 'Sovinnaisesti on makeaa, sovinnaisesti karvasta, sovinnaisesti kuumaa, kylmää ja väriä; todellisuudessa on atomeja ja tyhjää.', who: 'Demokritos', where: 'Fragmentti B9 (Diels–Kranz)' },
+  },
+  massproduction: {
+    what: 'Työ jaetaan pieniin vaiheisiin ja tuote kulkee liukuhihnaa pitkin tekijältä toiselle. Samanlaisia osia syntyy tuhansittain, ja hinta laskee.',
+    quote: { text: 'Suurin parannus työn tuottavuudessa näyttää syntyneen työnjaon vaikutuksesta.', who: 'Adam Smith', where: 'Kansojen varallisuus (1776), kirja I, luku 1' },
+  },
+  laborunion: {
+    what: 'Työntekijät neuvottelevat yhdessä palkasta, työajasta ja turvallisuudesta. Kun yhden sana ei riitä, monen sana kuullaan.',
+    quote: { text: 'Työ on pääomaa edeltävä ja siitä riippumaton.', who: 'Abraham Lincoln', where: 'puhe kongressille 3.12.1861' },
+  },
+  computers: {
+    what: 'Kone seuraa käskyjä yksi kerrallaan, miljoonia sekunnissa. Laskut, joihin ennen meni vuosia, valmistuvat yhdessä yössä.',
+    quote: { text: 'Analyyttinen kone ei väitä luovansa mitään uutta. Se voi tehdä kaiken, minkä osaamme käskeä sen tehdä.', who: 'Ada Lovelace', where: 'huomautus G analyyttisesta koneesta, 1843' },
+  },
+  rocketry: {
+    what: 'Raketti kantaa mukanaan sekä polttoaineen että hapen, joten se toimii myös ilman ilmaa. Suuttimesta purkautuva kaasu työntää sitä eteenpäin.',
+    quote: { text: 'On vaikea sanoa, mikä on mahdotonta, sillä eilisen unelma on tämän päivän toivo ja huomisen todellisuus.', who: 'Robert Goddard', where: 'koulun päättöpuhe 1904' },
+  },
+  fission: {
+    what: 'Raskas ydin halkeaa, kun neutroni osuu siihen, ja vapauttaa uusia neutroneja. Ketjureaktiosta syntyy valtavasti energiaa, hyvään tai pahaan.',
+    quote: { text: 'Alkuaine uraani voidaan lähitulevaisuudessa muuttaa uudeksi ja tärkeäksi energian lähteeksi.', who: 'Albert Einstein', where: 'kirje presidentti Rooseveltille 2.8.1939' },
+  },
+  nuclearpower: {
+    what: 'Ketjureaktio pidetään kurissa säätösauvoilla, ja sen lämpö keittää höyryä turbiinille. Pieni määrä polttoainetta riittää kaupungille vuosiksi.',
+    quote: { text: 'Ihmisen ihmeellistä kekseliäisyyttä ei tule omistaa hänen kuolemalleen vaan pyhittää hänen elämälleen.', who: 'Dwight D. Eisenhower', where: 'puhe YK:n yleiskokoukselle 8.12.1953' },
+  },
+  spaceflight: {
+    what: 'Monivaiheinen raketti saavuttaa nopeuden, jolla se putoaa maapallon ohi eikä enää sen pintaan. Ihminen näkee kotinsa ulkopuolelta.',
+    quote: { text: 'Planeetta on järjen kehto, mutta kehdossa ei voi elää ikuisesti.', who: 'Konstantin Tsiolkovski', where: 'Maailmanavaruuden tutkimus reaktiolaitteilla, 1911–1912' },
+  },
+  plastics: {
+    what: 'Pienet molekyylit liitetään pitkiksi ketjuiksi. Aine muovataan lämpimänä mihin muotoon tahansa, ja se on kevyttä, kestävää ja halpaa.',
+    quote: { text: 'Tuhannen käytön materiaali.', who: 'Bakelite Corporation', where: 'ensimmäisen synteettisen muovin mainoslause' },
+  },
+  robotics: {
+    what: 'Kone aistii, laskee ja liikkuu. Robotti toistaa saman työn tarkasti päivästä toiseen, ja ihminen suunnittelee ja valvoo.',
+    quote: { text: 'Jos jokainen työkalu voisi tehdä oman työnsä käskystä tai sen ennalta arvaten, mestarit eivät tarvitsisi apulaisia.', who: 'Aristoteles', where: 'Politiikka 1253b, lyhentäen' },
+  },
+  superconductors: {
+    what: 'Hyvin kylmässä jotkin aineet johtavat sähköä ilman mitään vastusta. Virta kiertää häviöttä ja synnyttää mahtavat magneetit.',
+    quote: { text: 'Mittaamalla tietoon.', who: 'Heike Kamerlingh Onnes', where: 'virkaanastujaisluento Leidenissä 11.11.1882' },
+  },
+  recycling: {
+    what: 'Käytetty metalli, lasi ja paperi sulatetaan ja jauhetaan uudeksi raaka-aineeksi. Se, mikä oli jätettä, palaa tehtaaseen.',
+    quote: { text: 'Kaikki joet laskevat mereen, eikä meri siitä täyty; sinne, mistä joet tulevat, ne jälleen palaavat.', who: 'Saarnaaja', where: 'luku 1, jae 7' },
+  },
+  genetics: {
+    what: 'Perimän kirjaimet osataan lukea ja kirjoittaa. Sairauden syy löytyy joskus yhdestä kirjaimesta, ja lääke suunnitellaan sen mukaan.',
+    quote: { text: 'Meiltä ei ole jäänyt huomaamatta, että olettamamme pariutuminen viittaa heti mahdolliseen perintöaineksen kopiointitapaan.', who: 'James Watson ja Francis Crick', where: 'Nature 25.4.1953' },
+  },
+  fusion: {
+    what: 'Kevyet ytimet sulautuvat yhteen kuten Auringossa. Polttoaine tulee merivedestä, ja energiaa riittää.',
+    quote: { text: 'Unelmamme hallita tätä piilevää voimaa ihmiskunnan hyväksi, tai sen itsemurhaksi, näyttää tulevan hieman lähemmäs täyttymystään.', who: 'Arthur Eddington', where: 'puhe Cardiffissa 24.8.1920, tähtien energiasta' },
   },
 };

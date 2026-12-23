@@ -237,11 +237,13 @@ export const STATE_ADVISORS: Record<StateAdvisor, { name: string; does: string }
  * Oppinut a university, and each of them a bank, when the treasury keeps its upkeep (`affords`),
  * so that it is not built and sold in turn. Both need the building before them in the city.
  */
+/** The plant with the smallest upkeep first (STORY-123, own). */
+const PLANT_ORDER: Build[] = ['nuclearplant', 'powerplant', 'hydro'];
 export function stateBuild(advisor: StateAdvisor, available: readonly Build[], affords: boolean): Build | null {
   if (advisor === 'none' || !affords) return null;
   if (advisor === 'science' && available.includes('university')) return 'university';
   // The factory and the power plant (STORY-122, own): the Kenraali's first, for its armies
-  const order: Build[] = advisor === 'war' ? ['factory', 'powerplant', 'bank'] : ['bank', 'factory', 'powerplant'];
+  const order: Build[] = advisor === 'war' ? ['factory', ...PLANT_ORDER, 'mfgplant', 'bank'] : ['bank', 'factory', ...PLANT_ORDER, 'mfgplant'];
   return order.find(b => available.includes(b)) ?? null;
 }
 
@@ -269,17 +271,21 @@ export const STATE_PLANS: Record<Exclude<StateAdvisor, 'none'>, { line: StateLin
     'religion', 'medicine', 'banking', 'engineering', 'invention', 'gunpowder', 'academia', 'feudalism', 'chivalry',
     // STORY-122 (own orders): the ships to new land first, then the railroad and the factory; science
     // Newton's school and Darwin's voyage; war the cannon, the riflemen and the warships
-    'navigation', 'physics', 'steam', 'railroad', 'industry', 'metallurgy', 'steel', 'magnetism', 'corporation', 'chemistry', 'refining', 'gravity', 'democracy', 'electricity', 'explosives', 'conscription', 'communism'] },
+    'navigation', 'physics', 'steam', 'railroad', 'industry', 'metallurgy', 'steel', 'magnetism', 'corporation', 'chemistry', 'refining', 'gravity', 'democracy', 'electricity', 'explosives', 'conscription', 'communism',
+    // STORY-123 (own orders): the plants and the wonders of science; war the armor and the bombers
+    'electronics', 'combustion', 'automobile', 'massproduction', 'recycling', 'computers', 'genetics', 'flight', 'advflight', 'atomic', 'fission', 'nuclearpower', 'rocketry', 'spaceflight', 'plastics', 'robotics', 'superconductors', 'fusion', 'laborunion'] },
   science: { line: 'research', tax: 30, order: ['alphabet', 'writing', 'bronze', 'currency', 'ceremonial', 'law', 'literacy', 'republic', 'pottery', 'masonry', 'construction', 'mapmaking', 'horseback', 'iron', 'wheel', 'mathematics',
     // STORY-121 (own order): the Great Library, Philosophy's gift and the Observatory first
     'mysticism', 'philosophy', 'astronomy', 'trade', 'bridges', 'monarchy',
     'academia', 'banking', 'engineering', 'invention', 'religion', 'medicine', 'gunpowder', 'feudalism', 'chivalry',
-    'gravity', 'navigation', 'physics', 'steam', 'railroad', 'industry', 'metallurgy', 'steel', 'chemistry', 'magnetism', 'electricity', 'corporation', 'refining', 'democracy', 'explosives', 'conscription', 'communism'] },
+    'gravity', 'navigation', 'physics', 'steam', 'railroad', 'industry', 'metallurgy', 'steel', 'chemistry', 'magnetism', 'electricity', 'corporation', 'refining', 'democracy', 'explosives', 'conscription', 'communism',
+    'electronics', 'computers', 'genetics', 'atomic', 'combustion', 'automobile', 'massproduction', 'fission', 'nuclearpower', 'flight', 'advflight', 'rocketry', 'spaceflight', 'plastics', 'robotics', 'superconductors', 'fusion', 'recycling', 'laborunion'] },
   war: { line: 'defend', tax: 70, order: ['bronze', 'horseback', 'iron', 'masonry', 'wheel', 'alphabet', 'mathematics', 'ceremonial', 'law', 'monarchy', 'pottery', 'currency', 'construction', 'writing', 'mapmaking',
     // STORY-121 and 125 (own order): the roads for the campaigns first, the Republic last
     'bridges', 'mysticism', 'trade', 'literacy', 'astronomy', 'philosophy', 'republic',
     'feudalism', 'chivalry', 'engineering', 'invention', 'gunpowder', 'banking', 'religion', 'medicine', 'academia',
-    'metallurgy', 'navigation', 'chemistry', 'explosives', 'conscription', 'physics', 'magnetism', 'steam', 'railroad', 'industry', 'steel', 'corporation', 'refining', 'gravity', 'electricity', 'communism', 'democracy'] },
+    'metallurgy', 'navigation', 'chemistry', 'explosives', 'conscription', 'physics', 'magnetism', 'steam', 'railroad', 'industry', 'steel', 'corporation', 'refining', 'gravity', 'electricity', 'communism', 'democracy',
+    'combustion', 'automobile', 'flight', 'advflight', 'massproduction', 'laborunion', 'electronics', 'atomic', 'fission', 'nuclearpower', 'computers', 'rocketry', 'spaceflight', 'plastics', 'robotics', 'superconductors', 'fusion', 'genetics', 'recycling'] },
 };
 
 /** The next advance: the first of the order that can be researched, else any that can. */

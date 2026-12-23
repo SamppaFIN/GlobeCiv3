@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ADVISOR_LEVELS } from './advisors';
 import { GOODS } from './chains';
 import { BUILDINGS } from './cities';
-import { advanceRef, buildRef, codexKeys, codexPage, eraRef, goodRef, personRef, resourceRef, UNIT_KINDS, type Page } from './codex';
+import { advanceEffects, advanceRef, buildRef, codexKeys, codexPage, eraRef, goodRef, personRef, resourceRef, UNIT_KINDS, type Page } from './codex';
 import { ALL_PERSONS, ERAS, ROLES } from './persons';
 import { ADVANCE_LIST, RESOURCE_KINDS } from './science';
 import { RESOURCES } from './terrainTypes';
@@ -23,7 +23,7 @@ describe('Tietokirja (STORY-104)', () => {
     ];
     expect(codexKeys()).toEqual(['index', ...keys]);
     // Seven eras since STORY-120; three wonders, the caravan and six advances more since STORY-121; six buildings, two units and nine advances more since STORY-124
-    expect(keys.length).toBe(44 + 19 + 48 + 11 + 7 + 15 + 7);
+    expect(keys.length).toBe(51 + 25 + 67 + 11 + 7 + 15 + 7);
     for (const key of codexKeys()) {
       const p = codexPage(key)!;
       expect(p.key, key).toBe(key);
@@ -124,10 +124,10 @@ describe('the eras in the Tietokirja (STORY-120)', () => {
     expect(words(codexPage('era/renaissance')!.text)).toMatch(/^Alkaa, kun kansa keksii Metallurgia\./);
     expect(words(codexPage('era/industrial')!.text)).toMatch(/^Alkaa, kun kansa keksii Teräs\./);
     expect(facts('era/renaissance').Keksinnöt).toBe('Demokratia, Merenkulku, Fysiikka, Magnetismi, Painovoimateoria, Kemia ja Metallurgia');
-    for (const e of ['modern', 'atomic']) {
-      expect(words(codexPage(`era/${e}`)!.text), e).toMatch(/^Aikakauden keksinnöt tulevat peliin myöhemmin\./);
-      expect(facts(`era/${e}`).Keksinnöt, e).toBeUndefined();
-    }
+    // STORY-123: no era waits for its advances any more
+    expect(words(codexPage('era/modern')!.text)).toMatch(/^Alkaa, kun kansa keksii Auto\./);
+    expect(words(codexPage('era/atomic')!.text)).toMatch(/^Alkaa, kun kansa keksii Ydinfissio\./);
+    expect(facts('era/atomic').Keksinnöt).toBe('Ydinfissio, Ydinvoima, Avaruuslento, Muovit, Robotiikka, Suprajohteet, Kierrätys, Geenitekniikka ja Fuusiovoima');
     // The index lists all seven
     expect(refs(codexPage('index')!.facts.find(f => f.label === 'Aikakaudet')!.value)).toHaveLength(7);
   });
@@ -139,10 +139,24 @@ describe('the eras in the Tietokirja (STORY-120)', () => {
     expect(facts('advance/gunpowder')).toMatchObject({ Korvaa: 'Soturi, Falangi, Miekkamies ja Ratsumies: niitä ei voi enää rakentaa, ja jo rakennetut pysyvät', Aikakausi: 'Keskiaika alkaa, ja neuvonantajiksi tulevat uudet henkilöt omine bonuksineen' });
     // The three that open only the next advances say where they lead (Sami 2026-12-21)
     expect(facts('advance/invention').Johtaa).toBe('Ruuti ja Höyryvoima');
-    expect(facts('advance/engineering').Johtaa).toBe('Keksiminen');
+    expect(facts('advance/engineering').Johtaa).toBe('Keksiminen ja Elektroniikka');
     expect(facts('advance/feudalism').Johtaa).toBe('Ritarilaitos');
     // A wonder does not grow obsolete: nothing tells a loss
     expect(Object.keys(facts('advance/religion'))).not.toContain('Menetät');
+  });
+
+  it('tells the modern and the atomic age with their numbers (STORY-123)', () => {
+    expect(facts('unit/bomber')).toMatchObject({ Hinta: '120 tuotantoa', Vaatii: 'Kehittynyt lentäminen', Hyökkäys: '12', Puolustus: '1' });
+    expect(facts('unit/mechinf')).toMatchObject({ Hinta: '50 tuotantoa', Puolustus: '6' });
+    expect(facts('unit/armor')).toMatchObject({ Hinta: '80 tuotantoa', Hyökkäys: '10', Korvaa: 'Ritari' });
+    expect(facts('building/nuclearplant')).toMatchObject({ Hinta: '240 tuotantoa', Ylläpito: '2 kultaa päivässä', Vaatii: 'Ydinvoima ja Tehdas' });
+    // Those that lead nowhere further have an effect of their own
+    expect(facts('advance/recycling').Tehtaat).toMatch(/2 tuotantoa/);
+    expect(facts('advance/fusion').Voimalat).toMatch(/100 %/);
+  });
+
+  it('every advance opens something, changes something or leads on (STORY-123)', () => {
+    for (const a of ADVANCE_LIST) expect(advanceEffects(a).length, a).toBeGreaterThan(0);
   });
 
   it('tells the era an advance opens from the era keys, on its page and among its effects', () => {

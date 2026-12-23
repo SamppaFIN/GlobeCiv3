@@ -22,6 +22,7 @@ import type { Unit } from '../game/units';
 import type { ImprovementKind } from '../game/improvements';
 import type { Bandit } from '../game/raids';
 import { isShip, SHIP_LIST, type Ship } from '../game/ships';
+import { PLANE_LIST, type Plane } from '../game/planes';
 import { FEET, PieceLayer } from './pieces';
 
 const INK = new THREE.Color().setRGB(...oklchToSrgb(0.82, 0.04, 80), THREE.SRGBColorSpace);
@@ -38,7 +39,7 @@ const TURN = 0.5;
 /** Height above the surface, in radii: keeps the layer over the terrain without visible float. */
 const LIFT = 1e-6;
 
-type Figure = 'scout' | 'settler' | 'worker' | 'caravan' | 'warrior' | 'phalanx' | 'musketeer' | 'horseman' | 'swordsman' | 'chariot' | 'knight' | 'catapult' | 'rifleman' | 'cannon' | Ship | 'rail' | 'city' | 'native' | 'rival0' | 'rival1' | 'rival2' | 'camp' | 'ring' | 'flag' | 'irrigation' | 'mine' | 'bandit';
+type Figure = 'scout' | 'settler' | 'worker' | 'caravan' | 'warrior' | 'phalanx' | 'musketeer' | 'horseman' | 'swordsman' | 'chariot' | 'knight' | 'catapult' | 'rifleman' | 'cannon' | 'mechinf' | 'armor' | 'artillery' | Plane | Ship | 'rail' | 'city' | 'native' | 'rival0' | 'rival1' | 'rival2' | 'camp' | 'ring' | 'flag' | 'irrigation' | 'mine' | 'bandit';
 
 /**
  * Simple figures drawn once: a pawn with a staff (scout), a pack (settler) or a spear and
@@ -111,6 +112,8 @@ function figureTexture(kind: Figure): THREE.CanvasTexture {
     for (const y of [48, 84]) { g.beginPath(); g.moveTo(10, y); g.lineTo(118, y); g.stroke(); }
   } else if (isShip(kind)) {
     drawShip(g, kind);
+  } else if (kind === 'mechinf' || kind === 'armor' || kind === 'artillery' || kind === 'fighter' || kind === 'bomber') {
+    drawMachine(g, kind);
   } else if (kind === 'cannon') {
     // A long barrel on its carriage and one great wheel (STORY-122)
     g.fillStyle = 'rgba(0,0,0,0.35)';
@@ -261,6 +264,67 @@ function figureTexture(kind: Figure): THREE.CanvasTexture {
   return tex;
 }
 
+/** The modern and the atomic age's machines from their side (STORY-123): tracks and turrets, a long gun, and planes on their wheels. */
+function drawMachine(g: CanvasRenderingContext2D, kind: 'mechinf' | 'armor' | 'artillery' | Plane): void {
+  g.fillStyle = 'rgba(0,0,0,0.35)';
+  g.beginPath(); g.ellipse(64, 116, 54, 8, 0, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = INK_DARK;
+  g.lineJoin = g.lineCap = 'round';
+  const shape = (pts: [number, number][], fill: string) => {
+    g.lineWidth = 5;
+    g.fillStyle = fill;
+    g.beginPath();
+    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath(); g.fill(); g.stroke();
+  };
+  const line = (x0: number, y0: number, x1: number, y1: number, width: number, style = INK_DARK) => {
+    g.strokeStyle = style;
+    g.lineWidth = width;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    g.strokeStyle = INK_DARK;
+  };
+  const wheel = (x: number, y: number, r: number) => { g.lineWidth = 5; g.fillStyle = INK_CSS; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.stroke(); };
+  if (kind === 'armor' || kind === 'mechinf') {
+    // The track with its wheels, the hull, and a turret or a troop cabin
+    shape([[10, 98], [20, 86], [108, 86], [118, 98], [108, 114], [20, 114]], INK_DARK);
+    for (const x of [28, 46, 64, 82, 100]) { g.fillStyle = INK_CSS; g.beginPath(); g.arc(x, 100, 7, 0, Math.PI * 2); g.fill(); }
+    shape([[8, 72], [22, 62], [110, 62], [120, 76], [108, 86], [18, 86]], INK_CSS);
+    if (kind === 'armor') {
+      line(76, 48, 124, 42, 15);
+      line(78, 48, 122, 42.6, 7, INK_CSS);
+      shape([[36, 62], [42, 38], [78, 38], [86, 62]], INK_CSS);
+      shape([[50, 38], [50, 30], [66, 30], [66, 38]], INK_DARK);
+    } else {
+      shape([[14, 62], [20, 34], [80, 34], [100, 62]], INK_CSS);
+      g.fillStyle = INK_DARK;
+      for (const x of [28, 44, 60]) g.fillRect(x, 44, 9, 9);
+      line(58, 28, 88, 18, 6);
+      g.fillRect(46, 22, 20, 12);
+    }
+  } else if (kind === 'artillery') {
+    // A long howitzer raised high over its shield, two wheels and the trail
+    line(52, 88, 10, 112, 11);
+    line(48, 82, 112, 18, 22);
+    line(49, 81, 111, 19, 12, INK_CSS);
+    line(104, 14, 118, 28, 9);
+    shape([[56, 46], [72, 58], [64, 94], [46, 88]], INK_CSS);
+    wheel(62, 98, 17);
+    line(62, 84, 62, 112, 4); line(48, 98, 76, 98, 4);
+  } else {
+    const big = kind === 'bomber';
+    // The wheels first, then the body from the tail to the nose, the wing, the fin and the propellers
+    line(46, 78, 46, 104, 6); line(big ? 88 : 80, 78, big ? 88 : 80, 104, 6);
+    wheel(46, 106, 8); wheel(big ? 88 : 80, 106, 8);
+    shape(big ? [[4, 56], [30, 46], [104, 44], [122, 58], [116, 76], [36, 78]] : [[8, 54], [40, 48], [92, 46], [110, 60], [96, 76], [44, 76]], INK_CSS);
+    shape(big ? [[4, 58], [6, 18], [22, 18], [34, 50]] : [[8, 56], [10, 24], [24, 24], [36, 52]], RUST);
+    // The canopy
+    shape(big ? [[88, 45], [94, 32], [108, 34], [114, 50]] : [[58, 48], [64, 32], [80, 32], [88, 47]], INK_DARK);
+    shape(big ? [[30, 66], [84, 60], [92, 70], [40, 86]] : [[36, 66], [80, 60], [86, 70], [42, 82]], INK_DARK);
+    if (big) { for (const x of [58, 78]) { shape([[x - 9, 62], [x + 9, 60], [x + 9, 72], [x - 9, 74]], INK_CSS); line(x + 11, 48, x + 11, 86, 5); } }
+    else line(114, 36, 114, 84, 6);
+  }
+}
+
 /** A ship from its side (STORY-122): sails on masts, or a hull with funnels and guns. */
 function drawShip(g: CanvasRenderingContext2D, kind: Ship): void {
   g.fillStyle = 'rgba(0,0,0,0.3)';
@@ -373,6 +437,8 @@ export class UnitLayer {
     this.textures = {
       scout: figureTexture('scout'), settler: figureTexture('settler'), worker: figureTexture('worker'), caravan: figureTexture('caravan'), warrior: figureTexture('warrior'), phalanx: figureTexture('phalanx'), musketeer: figureTexture('musketeer'), knight: figureTexture('knight'), rifleman: figureTexture('rifleman'), cannon: figureTexture('cannon'), rail: figureTexture('rail'),
       ...(Object.fromEntries(SHIP_LIST.map(s => [s, figureTexture(s)])) as Record<Ship, THREE.CanvasTexture>),
+      ...(Object.fromEntries(PLANE_LIST.map(s => [s, figureTexture(s)])) as Record<Plane, THREE.CanvasTexture>),
+      mechinf: figureTexture('mechinf'), armor: figureTexture('armor'), artillery: figureTexture('artillery'),
       horseman: figureTexture('horseman'), swordsman: figureTexture('swordsman'), chariot: figureTexture('chariot'), catapult: figureTexture('catapult'),
       city: figureTexture('city'), native: figureTexture('native'), camp: figureTexture('camp'), rival0: figureTexture('rival0'), rival1: figureTexture('rival1'), rival2: figureTexture('rival2'), ring: figureTexture('ring'), flag: figureTexture('flag'),
       irrigation: figureTexture('irrigation'), mine: figureTexture('mine'), bandit: figureTexture('bandit'),

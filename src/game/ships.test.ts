@@ -27,7 +27,7 @@ const unit = (id: number, kind: Unit['kind'], tile: number): Unit =>
 describe('ships (STORY-122)', () => {
   it('have the cost, attack, defense, move and load of Freeciv civ1', () => {
     expect(Object.fromEntries(Object.entries(SHIPS).map(([k, s]) => [k, [s.cost, s.attack, s.defense, s.move, s.carries]]))).toEqual({
-      sail: [40, 1, 1, 3, 3], frigate: [40, 2, 2, 3, 4], ironclad: [60, 4, 4, 4, 0], transport: [50, 0, 3, 4, 8], battleship: [160, 18, 12, 4, 0],
+      sail: [40, 1, 1, 3, 3], frigate: [40, 2, 2, 3, 4], ironclad: [60, 4, 4, 4, 0], transport: [50, 0, 3, 4, 8], battleship: [160, 18, 12, 4, 0], cruiser: [80, 6, 6, 6, 0],
     });
     expect(CARRIERS.every(s => SHIPS[s].carries > 0) && WARSHIPS.every(s => SHIPS[s].carries === 0)).toBe(true);
     expect([isShip('sail'), isShip('settler'), isShip('toString')]).toEqual([true, false, false]);

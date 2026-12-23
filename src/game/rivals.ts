@@ -26,7 +26,9 @@ export const RIVAL_ORDER: readonly Advance[] = ['bronze', 'horseback', 'alphabet
   // STORY-124 (own): the knight first
   'feudalism', 'chivalry', 'engineering', 'invention', 'gunpowder', 'religion', 'academia', 'medicine', 'banking',
   // STORY-122 (own): the cannon first. The rivals build no ships yet (Sami 2026-12-22)
-  'metallurgy', 'navigation', 'physics', 'steam', 'railroad', 'industry', 'steel', 'chemistry', 'explosives', 'conscription', 'magnetism', 'gravity', 'democracy', 'electricity', 'corporation', 'refining', 'communism'];
+  'metallurgy', 'navigation', 'physics', 'steam', 'railroad', 'industry', 'steel', 'chemistry', 'explosives', 'conscription', 'magnetism', 'gravity', 'democracy', 'electricity', 'corporation', 'refining', 'communism',
+  // STORY-123 (own): the armor, then the bomber
+  'combustion', 'automobile', 'flight', 'advflight', 'massproduction', 'laborunion', 'electronics', 'atomic', 'fission', 'computers', 'rocketry', 'spaceflight', 'plastics', 'robotics', 'nuclearpower', 'superconductors', 'genetics', 'recycling', 'fusion'];
 /** A rival's share of trade that becomes science (own: the player's start rate). */
 const RIVAL_TAX = 50;
 
@@ -60,7 +62,7 @@ export const RIVALS = [
 
 export interface RivalUnit {
   id: number;
-  kind: 'settler' | 'warrior' | Attacker;
+  kind: 'settler' | 'warrior' | 'bomber' | Attacker;
   tile: number;
   path: number[];
   wait: number;
@@ -96,7 +98,7 @@ export class Rival {
   /** Its campaign against the player's city when at war (STORY-077). */
   readonly war: War;
   /** The player's city its army is for, and how many attackers it needs; null in peace. */
-  enemy: { tile: number; need: number } | null = null;
+  enemy: { tile: number; need: number; /** Its city that builds a bomber against the player's cities near it (STORY-123). */ air?: number } | null = null;
 
   constructor(id: number, saved?: RivalSave) {
     this.id = id;
@@ -168,6 +170,7 @@ export class Rival {
     if (soldiers === 0) return 'warrior';
     // At war the cities nearest the target build its army first (STORY-077)
     const attacker = this.bestAttacker();
+    if (this.enemy?.air === c.tile && !this.units.some(u => u.kind === 'bomber')) return 'bomber';
     if (this.enemy && attacker && !this.war.marching && this.army().length < this.enemy.need && this.armyCities(this.enemy.tile).includes(c)) return attacker;
     const settlers = this.units.filter(u => u.kind === 'settler').length;
     if (this.cities.length + settlers < MAX_RIVAL_CITIES && c.size >= 2) return 'settler';
@@ -190,7 +193,7 @@ export class Rival {
       const size = c.size;
       c.build = this.nextBuild(c);
       const done = cityDay(c, y);
-      if (done === 'warrior' || done === 'settler' || (done && isAttacker(done))) this.units.push({ id: this.nextId++, kind: done, tile: c.tile, path: [], wait: 0, home: c.id, site: null });
+      if (done === 'warrior' || done === 'settler' || done === 'bomber' || (done && isAttacker(done))) this.units.push({ id: this.nextId++, kind: done, tile: c.tile, path: [], wait: 0, home: c.id, site: null });
       if (c.size > size) events.push({ kind: 'grew', city: c });
       science += cityScience(c, y, RIVAL_TAX);
     }

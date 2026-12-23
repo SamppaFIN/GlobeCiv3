@@ -14,7 +14,7 @@
 import { ADVISOR_LEVEL_NAMES, CITY_ADVISORS, PLANET_ADVISORS, PROVINCE_ADVISORS, STATE_ADVISORS, TOWN_ADVISORS, type AdvisorLevel } from './advisors';
 import { describeBonus } from './bonuses';
 import { CHAIN_BUILDINGS, CHAIN_RULES, GOOD_NAMES, GOODS, MEAL_FOOD, isChainBuilding, type ChainBuilding, type Good } from './chains';
-import { BUILDING_NEEDS, BUILDINGS, BUILDS, DEFENDERS, isBuilding, isResourceBuilding, isSoldier, isWonder, RESOURCE_BUILDING_LIST, RESOURCE_BUILDINGS, TERRAIN_BUILDINGS, UPKEEP, type Build, type Building, type ResourceBuilding, type TerrainBuilding } from './cities';
+import { RECYCLED, BUILDING_NEEDS, BUILDINGS, BUILDS, DEFENDERS, isBuilding, isResourceBuilding, isSoldier, isWonder, RESOURCE_BUILDING_LIST, RESOURCE_BUILDINGS, TERRAIN_BUILDINGS, UPKEEP, type Build, type Building, type ResourceBuilding, type TerrainBuilding } from './cities';
 import { ALL_PERSONS, ERA_NAMES, ERAS, ROLES, type Era, type Person } from './persons';
 import { ADVANCE_ERA, ERA_KEYS, eraOpenedBy } from './eras';
 import { defenseOf } from './raids';
@@ -23,6 +23,7 @@ import { RESOURCES, TERRAIN_RULES, type ResourceKind } from './terrainTypes';
 import { SIGHT } from './units';
 import { ATTACK, ATTACKERS, isAttacker } from './war';
 import { isShip, SHIP_LIST, SHIPS } from './ships';
+import { BOMBER_RANGE, isPlane, PLANE_LIST, PLANES } from './planes';
 import { RAIL_DAYS } from './improvements';
 import { term, type Ref, type Rich, type Segment } from './rich';
 
@@ -83,6 +84,20 @@ export const BUILD_PURPOSE: Record<Build, string> = {
   darwin: 'Ihme: kaksi keksintöä heti ilmaiseksi',
   suffrage: 'Ihme: jokainen poissa oleva sotilas tekee yhden tyytymättömän vähemmän',
   nations: 'Ihme: vallankumous mihin tahansa hallitukseen heti, ilman anarkiaa',
+  // The modern and the atomic age (STORY-123)
+  mechinf: 'Puolustaa kaupunkia, kuusi kertaa soturia vahvempi',
+  armor: 'Hyökkäys 10: Kenraali vie sen sotaretkelle, ritarin tilalla',
+  artillery: 'Hyökkäys 12, eivätkä muurit suojaa siltä: Kenraali vie sen sotaretkelle, tykin tilalla',
+  cruiser: 'Hyökkäys 6 mereltä: tukee Kenraalin sotaretkeä rannalla',
+  fighter: 'Ampuu kaupunkiinsa tulevan pommikoneen alas neljällä viidestä kerrasta',
+  bomber: 'Hyökkäys 12, eivätkä muurit suojaa siltä: iskee joka toinen päivä Kenraalin kohteeseen enintään 8 ruudun päähän kaupungistaan',
+  hydro: 'Tuotantoon 50 % lisää tehtaan lisäksi; kukkuloiden tai vuorten lähellä. Yksi voimala kaupungissa riittää',
+  nuclearplant: 'Tuotantoon 50 % lisää tehtaan lisäksi, voimaloista halvin ylläpitää. Yksi voimala kaupungissa riittää',
+  mfgplant: 'Tuotantoon 100 % lisää tehtaan 50 %:n sijaan',
+  hoover: 'Ihme: jokainen kaupunki saa voimalan 50 %:n lisän tuotantoon',
+  seti: 'Ihme: jokaisen kaupungin tieteeseen 50 % lisää',
+  cure: 'Ihme: yksi tyytymätön asukas rauhoittuu joka kaupungissa',
+  apollo: 'Ihme: kaikki maailman kaupungit näkyvät kartalla',
   caravan: 'Vie 50 tuotantoa kaupunkiin, joka rakentaa ihmettä',
   ...(Object.fromEntries(RESOURCE_BUILDING_LIST.map(b => [b, resourcePurpose(b)])) as Record<ResourceBuilding, string>),
   granary: 'Säilyttää puolet ruoasta, kun kaupunki kasvaa; alhaalla +1 ruoka päivässä', walls: 'Soturit kolminkertaisesti vahvempia rosvoja vastaan', market: 'Kaupasta 50 % enemmän kultaa; alhaalla +1 kauppa päivässä',
@@ -115,7 +130,7 @@ export type KnownKind = (k: ResourceKind) => boolean;
 const ALL_KNOWN: KnownKind = () => true;
 
 /** The unit kinds a city builds. */
-export const UNIT_KINDS: readonly Build[] = [...DEFENDERS, 'scout', 'settler', 'worker', 'caravan', ...ATTACKERS, ...SHIP_LIST];
+export const UNIT_KINDS: readonly Build[] = [...DEFENDERS, 'scout', 'settler', 'worker', 'caravan', ...ATTACKERS, ...SHIP_LIST, ...PLANE_LIST];
 
 const ROLE_NAMES: Record<AdvisorLevel, Record<string, { name: string; does: string }>> = { town: TOWN_ADVISORS, city: CITY_ADVISORS, province: PROVINCE_ADVISORS, state: STATE_ADVISORS, planet: PLANET_ADVISORS };
 
@@ -228,6 +243,10 @@ function unitPage(u: Build): Page {
     if (s.carries) facts.push({ label: 'Kantaa', value: [`${s.carries} yksikköä`] });
     facts.push({ label: 'Rakennetaan', value: ['Kaupungissa, joka on meren rannalla'] });
   }
+  if (isPlane(u)) {
+    facts.push({ label: 'Hyökkäys', value: [String(PLANES[u].attack)] }, { label: 'Puolustus', value: [String(PLANES[u].defense)] });
+    if (u === 'bomber') facts.push({ label: 'Lentää', value: [`${BOMBER_RANGE} ruutua kaupungistaan, ja palaa seuraavana päivänä`] });
+  }
   if (u === 'scout') facts.push({ label: 'Näkee', value: [`${SIGHT} rengasta`] });
   // STORY-124: the newer unit that takes its place, and those whose place it takes
   if (REPLACED_BY[u]) facts.push({ label: 'Korvautuu', value: [buildRef(REPLACED_BY[u]!), ', jo rakennetut pysyvät'] });
@@ -268,6 +287,9 @@ export function advanceEffects(a: Advance): Page['facts'] {
   // STORY-121: Mysticism's temples (Freeciv civ1), and the own rules of Philosophy and Bridge Building
   if (a === 'mysticism') facts.push({ label: 'Temppeli', value: [buildRef('temple'), ' rauhoittaa kaksi asukasta yhden sijaan, ja ', buildRef('oracle'), ' kanssa neljä'] });
   if (a === 'philosophy') facts.push({ label: 'Ensimmäiselle', value: ['Ilmainen keksintö, kun yksikään kilpailija ei vielä tunne Filosofiaa'] });
+  // STORY-123, own rules
+  if (a === 'recycling') facts.push({ label: 'Tehtaat', value: [`Jokainen kaupunki, jossa on tehdas, saa ${RECYCLED} tuotantoa lisää päivässä`] });
+  if (a === 'fusion') facts.push({ label: 'Voimalat', value: ['Voimala antaa tuotantoon 100 % lisää 50 %:n sijaan'] });
   if (a === 'bridges') facts.push({ label: 'Tiet', value: ['Tien rakentaminen kestää puolet päivistä'] });
   const era = eraOpenedBy(a);
   if (era) facts.push({ label: 'Aikakausi', value: [eraRef(era), ' alkaa, ja neuvonantajiksi tulevat uudet henkilöt omine bonuksineen'] });
@@ -287,6 +309,8 @@ function advancePage(a: Advance, known: KnownKind): Page {
     : a === 'railroad' ? ['Tiet voi muuttaa rautateiksi.']
     : a === 'mysticism' ? ['Temppelit rauhoittavat enemmän.']
     : a === 'philosophy' ? ['Ensimmäinen filosofien kansa saa keksinnön ilmaiseksi.']
+    : a === 'recycling' ? ['Tehdaskaupungit tuottavat enemmän.']
+    : a === 'fusion' ? ['Voimalat tuottavat kaksi kertaa enemmän.']
     : a === 'bridges' ? ['Tiet valmistuvat puolessa ajassa.']
     : eraOpenedBy(a) ? [eraRef(eraOpenedBy(a)!), ' alkaa.'] : [];
   const facts: Page['facts'] = [

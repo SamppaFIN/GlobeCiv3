@@ -27,7 +27,9 @@ export type Advance = 'alphabet' | 'bronze' | 'ceremonial' | 'pottery' | 'masonr
   | 'mysticism' | 'literacy' | 'trade' | 'philosophy' | 'astronomy' | 'bridges' | 'republic'
   | 'engineering' | 'feudalism' | 'religion' | 'academia' | 'banking' | 'medicine' | 'chivalry' | 'invention' | 'gunpowder'
   | 'democracy' | 'navigation' | 'physics' | 'magnetism' | 'gravity' | 'chemistry' | 'metallurgy'
-  | 'steam' | 'railroad' | 'industry' | 'electricity' | 'corporation' | 'explosives' | 'conscription' | 'refining' | 'communism' | 'steel';
+  | 'steam' | 'railroad' | 'industry' | 'electricity' | 'corporation' | 'explosives' | 'conscription' | 'refining' | 'communism' | 'steel'
+  | 'combustion' | 'automobile' | 'flight' | 'advflight' | 'electronics' | 'atomic' | 'massproduction' | 'laborunion' | 'computers' | 'rocketry'
+  | 'fission' | 'nuclearpower' | 'spaceflight' | 'plastics' | 'robotics' | 'superconductors' | 'recycling' | 'genetics' | 'fusion';
 
 /** An advance, or a kind of special resource to study (STORY-072). */
 export type Study = Advance | ResourceKind;
@@ -100,6 +102,30 @@ export const ADVANCES: Record<Advance, { name: string; needs: Advance[]; from?: 
   refining: { name: 'Jalostus', needs: ['chemistry', 'corporation'] },
   communism: { name: 'Kommunismi', needs: ['philosophy', 'industry'] },
   steel: { name: 'Teräs', needs: ['metallurgy', 'industry'] },
+  // The modern and the atomic age (STORY-123, techs.ruleset commit 731ae24): Combustion,
+  // Automobile, Flight, Advanced Flight, Electronics, Atomic Theory, Mass Production, Labor
+  // Union, Computers and Rocketry; Nuclear Fission, Nuclear Power, Space Flight, Plastics,
+  // Robotics, Superconductors, Recycling, Genetic Engineering and Fusion Power. With them all
+  // 67 are in the game. What Recycling and Fusion Power give is own (cities.ts)
+  combustion: { name: 'Polttomoottori', needs: ['refining', 'explosives'] },
+  automobile: { name: 'Auto', needs: ['combustion', 'steel'] },
+  flight: { name: 'Lentäminen', needs: ['combustion', 'physics'] },
+  advflight: { name: 'Kehittynyt lentäminen', needs: ['flight', 'electricity'] },
+  electronics: { name: 'Elektroniikka', needs: ['engineering', 'electricity'] },
+  atomic: { name: 'Atomiteoria', needs: ['gravity', 'physics'] },
+  massproduction: { name: 'Massatuotanto', needs: ['automobile', 'corporation'] },
+  laborunion: { name: 'Ammattiyhdistys', needs: ['massproduction', 'communism'] },
+  computers: { name: 'Tietokoneet', needs: ['mathematics', 'electronics'] },
+  rocketry: { name: 'Rakettitekniikka', needs: ['advflight', 'electronics'] },
+  fission: { name: 'Ydinfissio', needs: ['massproduction', 'atomic'] },
+  nuclearpower: { name: 'Ydinvoima', needs: ['fission', 'electronics'] },
+  spaceflight: { name: 'Avaruuslento', needs: ['computers', 'rocketry'] },
+  plastics: { name: 'Muovit', needs: ['refining', 'spaceflight'] },
+  robotics: { name: 'Robotiikka', needs: ['plastics', 'computers'] },
+  superconductors: { name: 'Suprajohteet', needs: ['plastics', 'massproduction'] },
+  recycling: { name: 'Kierrätys', needs: ['massproduction', 'democracy'] },
+  genetics: { name: 'Geenitekniikka', needs: ['medicine', 'corporation'] },
+  fusion: { name: 'Fuusiovoima', needs: ['nuclearpower', 'superconductors'] },
 };
 export const ADVANCE_LIST = Object.keys(ADVANCES) as Advance[];
 
@@ -159,7 +185,9 @@ export const NEEDS: Partial<Record<Build, Advance>> = { granary: 'pottery', wall
   cathedral: 'religion', university: 'academia', bank: 'banking', chapel: 'religion', bach: 'religion', theatre: 'medicine', musketeer: 'gunpowder', knight: 'chivalry',
   cannon: 'metallurgy', rifleman: 'conscription', factory: 'industry', powerplant: 'refining',
   sail: 'navigation', frigate: 'magnetism', ironclad: 'steam', transport: 'industry', battleship: 'steel',
-  magellan: 'navigation', newton: 'gravity', darwin: 'railroad', suffrage: 'industry', nations: 'communism' };
+  magellan: 'navigation', newton: 'gravity', darwin: 'railroad', suffrage: 'industry', nations: 'communism',
+  armor: 'automobile', artillery: 'robotics', mechinf: 'laborunion', cruiser: 'combustion', fighter: 'flight', bomber: 'advflight',
+  hydro: 'electronics', nuclearplant: 'nuclearpower', mfgplant: 'robotics', hoover: 'electronics', seti: 'computers', cure: 'genetics', apollo: 'spaceflight' };
 
 /**
  * The unit that takes another's place (STORY-124; units.ruleset obsolete_by): once it can be
@@ -168,7 +196,9 @@ export const NEEDS: Partial<Record<Build, Advance>> = { granary: 'pottery', wall
  */
 export const REPLACED_BY: Partial<Record<Build, Build>> = { warrior: 'musketeer', phalanx: 'musketeer', swordsman: 'musketeer', horseman: 'musketeer', chariot: 'knight',
   // STORY-122: Cannon and Riflemen, and the ships that carry
-  catapult: 'cannon', musketeer: 'rifleman', sail: 'frigate', frigate: 'transport' };
+  catapult: 'cannon', musketeer: 'rifleman', sail: 'frigate', frigate: 'transport',
+  // STORY-123: Armor, Artillery and the Cruiser
+  knight: 'armor', cannon: 'artillery', ironclad: 'cruiser' };
 /** Whether a unit's place is taken by one the people can build, or by the one after it. */
 export const replaced = (b: Build, known: { has(a: Advance): boolean }): boolean => {
   const by = REPLACED_BY[b];
