@@ -61,6 +61,9 @@ test('a tapped hex tells the whole yield of its city, or of a city founded there
   const card = page.getByRole('dialog', { name: /./ }).filter({ has: page.locator('.tile-rows') });
   // The city's research pill comes a frame later: hexes under it are not free
   await expect(page.locator('.hud-research')).toBeVisible();
+  // So do the city's label and buttons: a few frames until they are in their places (STORY-132)
+  const drawn: number = await page.evaluate(() => (window as any).globeDebug.frames());
+  await expect.poll(() => page.evaluate(() => (window as any).globeDebug.frames())).toBeGreaterThan(drawn + 3);
   const { ring1, tiles } = await freeTiles(page);
 
   // A hex of the city: the city's whole yield today

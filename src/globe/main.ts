@@ -264,12 +264,13 @@ function onTap(clientX: number, clientY: number) {
   }
 }
 
-// A tap is one pointer that goes down and up within 8 px and 500 ms; drags and pinches are not taps
+// A tap is one pointer that goes down and up within 8 px and 500 ms; drags and pinches are not taps.
+// The times are the events' own: a long frame between the two does not lengthen the press (STORY-132)
 const presses = new Map<number, { x: number; y: number; t: number }>();
 let pinched = false;
 let wellPointer: number | null = null;
 renderer.domElement.addEventListener('pointerdown', e => {
-  presses.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
+  presses.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp });
   if (presses.size > 1) pinched = true;
   if (presses.size > 1) {
     wellPointer = null;
@@ -292,7 +293,7 @@ const release = (e: PointerEvent, tap: boolean) => {
   const wasPinch = pinched;
   if (presses.size === 0) pinched = false;
   if (!tap || !press || wasPinch) return;
-  if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8 || performance.now() - press.t > 500) return;
+  if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8 || e.timeStamp - press.t > 500) return;
   onTap(e.clientX, e.clientY);
 };
 renderer.domElement.addEventListener('pointerup', e => release(e, true));
@@ -3152,6 +3153,8 @@ let stepMode = false;
 
 /** Days that passed and wait to be worked out a slice a frame (STORY-117, dayQueue.ts). */
 let daysDue = 0;
+/** Days the clock has counted since the page opened, worked out or not, for measuring it (STORY-132). */
+let daysPassed = 0;
 const dayWork: DayWork = {
   running: () => dayRunning(),
   start: () => startDay(++clock.day),
@@ -3194,6 +3197,7 @@ function updatePlay(dt: number) {
     if (!blocked) {
       fresh = clock.advance(dt);
       clock.day -= fresh;
+      daysPassed += fresh;
     }
     daysDue = frameDays(daysDue, fresh, clock.paused, !!blocked, dayWork);
   }
@@ -3638,6 +3642,8 @@ frameStartPlanet();
   sliceMs: () => [...sliceMs],
   /** How far into the day the clock is, 0 to 1 (STORY-101). */
   dayPart: () => clock.fraction,
+  /** Days by the clock since the page opened, with the part of the day (STORY-132). */
+  clockTime: () => daysPassed + clock.fraction,
   /** Frames drawn since the page opened (STORY-101). */
   frames: () => framesDrawn,
   /** Carriers for measuring: n walking from the city on view to tiles two rings out (STORY-101). */

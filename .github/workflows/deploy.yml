@@ -29,21 +29,38 @@ jobs:
       # Known vulnerabilities in what ships to the browser fail the run (dev tools are left out)
       - run: npm audit --omit=dev --audit-level=high
       - run: npm test
-      - run: npx playwright install --with-deps chromium
-      # Builds dist/ and runs the browser smoke tests against it
-      - run: npm run test:e2e
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: playwright-results
-          path: test-results/
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: dist
 
+  # The browser tests take 80 min on one runner, so ten share them (STORY-132)
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      # The other parts go on, so that one run tells every failure
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # Builds dist/ and runs this part of the browser tests against it
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-results-${{ matrix.shard }}
+          path: test-results/
+
   deploy:
-    needs: test
+    needs: [test, e2e]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

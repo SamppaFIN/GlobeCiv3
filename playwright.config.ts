@@ -14,6 +14,8 @@ export default defineConfig({
   workers: CI ? 1 : undefined,
   // 'github' turns failures into check-run annotations, readable without logs access
   reporter: CI ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
+  // A frame can take over 5 s on a GPU-less runner, and what a click does shows on the next one (STORY-132)
+  expect: { timeout: CI ? 15_000 : 5_000 },
   use: {
     baseURL: `http://localhost:${PORT}/GlobeCiv3/`,
     screenshot: 'only-on-failure',

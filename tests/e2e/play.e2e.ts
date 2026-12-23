@@ -29,39 +29,39 @@ const unitOnScreen = (page: Page, index: number) => page.evaluate(i => {
 }, index);
 
 /**
- * Seconds per game day, measured inside the page between two frames where the day changed,
- * at least `days` days apart (rule 5). Slow frames do not skew it: a slow frame adds several
- * days at once, so the error stays under one day over the span. Also returns the frame
- * count and the longest frame gap for the failure message.
+ * Seconds per game day by the clock over at least `seconds` of wall time, frame by frame
+ * (rule 5). The clock is read with its part of the day right after each frame advanced it, so
+ * a slow frame does not skew the result; the days worked out may lag behind it on a slow
+ * runner (STORY-132). A frame of over 2.5 s is left out: past 3 s at 4× the clock drops days.
  */
-const secondsPerDay = (page: Page, days: number) => page.evaluate(n => new Promise<{ perDay: number; frames: number; maxGap: number }>(resolve => {
-  const w = window as any;
-  let last = w.globeGame.state.day;
-  let start: { t: number; day: number } | null = null;
-  let prev = 0, frames = 0, maxGap = 0;
+const secondsPerDay = (page: Page, seconds: number) => page.evaluate(n => new Promise<{ perDay: number; frames: number; maxGap: number }>(resolve => {
+  const time = () => (window as any).globeDebug.clockTime() as number;
+  let prev = 0, at = 0, wall = 0, days = 0, frames = 0, maxGap = 0;
   const step = (t: number) => {
-    if (prev) maxGap = Math.max(maxGap, (t - prev) / 1000);
-    prev = t;
-    frames++;
-    const day = w.globeGame.state.day;
-    if (day !== last) {
-      last = day;
-      if (!start) start = { t, day };
-      else if (day - start.day >= n) return resolve({ perDay: (t - start.t) / 1000 / (day - start.day), frames, maxGap });
+    const now = time();
+    const gap = (t - prev) / 1000;
+    if (prev) {
+      maxGap = Math.max(maxGap, gap);
+      if (gap < 2.5) { wall += gap; days += now - at; }
     }
+    [prev, at] = [t, now];
+    frames++;
+    if (wall >= n) return resolve({ perDay: wall / days, frames, maxGap });
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
-}), days);
+}), seconds);
 
 test('days pass by the wall clock, pause stops them and 4× runs four times as fast', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = await startGame(page);
-  // 1.5 s per day at 1×; over 6 days the measurement is within a sixth of that
+  // 1.5 s per day at 1×, and the days are worked out
+  const day = (await state(page)).day;
   const normal = await secondsPerDay(page, 6);
   console.log('[clock] 1×', JSON.stringify(normal));
-  expect(normal.perDay, `s per day at 1× ${JSON.stringify(normal)}`).toBeGreaterThan(1.2);
-  expect(normal.perDay, `s per day at 1× ${JSON.stringify(normal)}`).toBeLessThan(1.8);
+  expect(normal.perDay, `s per day at 1× ${JSON.stringify(normal)}`).toBeGreaterThan(1.47);
+  expect(normal.perDay, `s per day at 1× ${JSON.stringify(normal)}`).toBeLessThan(1.53);
+  await expect.poll(async () => (await state(page)).day).toBeGreaterThan(day + 1);
 
   // Paused: no day passes over two days' worth of wall time
   await page.getByRole('button', { name: 'Tauko' }).click();
@@ -79,14 +79,12 @@ test('days pass by the wall clock, pause stops them and 4× runs four times as f
   expect(paused).toBe(0);
   await expect(page.locator('.hud-day-label')).toHaveText('Tauolla');
 
-  // 4× (choosing a speed also resumes): 0.375 s per day. Below 0.34 it would be faster
-  // than 4×; the upper bound leaves room for one long frame on a GPU-less runner, where a
-  // frame catches up at most 8 days (3 s at 4×), and still fails at 2× (0.75 s)
+  // 4× (choosing a speed also resumes): 0.375 s per day
   await speed(page, '4×');
-  const fast = await secondsPerDay(page, 24);
+  const fast = await secondsPerDay(page, 6);
   console.log('[clock] 4×', JSON.stringify(fast));
-  expect(fast.perDay, `s per day at 4× ${JSON.stringify(fast)}`).toBeGreaterThan(0.34);
-  expect(fast.perDay, `s per day at 4× ${JSON.stringify(fast)}`).toBeLessThan(0.5);
+  expect(fast.perDay, `s per day at 4× ${JSON.stringify(fast)}`).toBeGreaterThan(0.367);
+  expect(fast.perDay, `s per day at 4× ${JSON.stringify(fast)}`).toBeLessThan(0.383);
   expect(errors).toEqual([]);
 });
 
