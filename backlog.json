@@ -1,9 +1,9 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-23T15:17:42Z",
+    "generated_at": "2026-12-23T20:31:59Z",
     "generated_by": "init-project v1.0 (uusintahaastattelu 2026-11-19)",
-    "git_commit": "309240d",
+    "git_commit": "22a9545",
     "git_branch": "main",
     "language": "fi"
   },
@@ -3405,12 +3405,12 @@
         "Kunkin viisi suurinta kaupunkia ovat mukana, ja menetetty väki ja tuhoutunut kaupunki ovat poissa myös kartalta.",
         "Tallennus säilyttää ydinsodan tilan, ja vanha tallennus latautuu (sääntö 8)."
       ],
-      "status": "todo",
-      "progress": 0,
+      "status": "review",
+      "progress": 100,
       "linked": {
         "plan": "PLAN-115",
-        "implementation": null,
-        "testing": null
+        "implementation": "TICKET-IMPL-115",
+        "testing": "TICKET-TEST-115"
       }
     },
     {

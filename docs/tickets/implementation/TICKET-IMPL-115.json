@@ -1,0 +1,19 @@
+{
+  "id": "TICKET-IMPL-115",
+  "story": "STORY-133",
+  "plan": "PLAN-115",
+  "implemented_by_model": "Opus 5.6 (Enki)",
+  "status": "review",
+  "change_summary": "Ydinsota pelin omilla kaupungeilla: src/game/realWar.ts (paikat, väki, torjunnat, tallennus), Manhattan-projekti ja Ohjuskilpi, komento nuclear, planeettatason nappi, aloituskysymys ja kokeilun paneeli oikealle sodalle. Kierroksen tappiot siirtyvät kartan kaupunkeihin.",
+  "impact_analysis": {
+    "affected_callers": [
+      "Tallennus: uudet kentät nuclear, nuclearDay ja kilpailijan fallen; vanhat tallennukset latautuvat",
+      "Kenraalin rakennusjärjestys: Ohjuskilpi tuotantolaitoksen jälkeen",
+      "Kokeilu ?planet: sama paneeli, säännöt ennallaan"
+    ],
+    "risk": "Keskisuuri: sota poistaa kaupunkeja pysyvästi"
+  },
+  "notes": "Poikkeamat suunnitelmasta: (1) SDI Defense on nimeltään Ohjuskilpi, koska kokeilun ensimmäisen luokan torjunta on jo Ohjustorjunta. (2) Tallennus pitää sodan alun ja käskyt, ei sodan tilaa: ne pelataan uudelleen, joten tallennukseen ei tarvitse luottaa. (3) Napista avautuu ensin kysymys, koska sotaa ei voi perua. (4) Kun pelaajan mukana olleet kaupungit ovat kaatuneet mutta muita on jäljellä, sodan voi katsoa suoraan loppuun. Korjattu samalla: kilpailija, joka oli menettänyt viimeisen kaupunkinsa, perusti pääkaupungin uudelleen, kun tallennus ladattiin. Auki: sota ei muuta liittoa eikä rauhaa kilpailijan kanssa.",
+  "commit": "22a9545",
+  "progress": 100
+}

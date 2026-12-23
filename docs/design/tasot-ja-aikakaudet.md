@@ -76,7 +76,7 @@ Merkinnät: **nyt** = pelissä jo, **MVP** = tehdään MVP:ssä, **myöh.** = MV
 
 | | Varhaisaika | Rauta-aika | Teollinen aika | Atomiaika |
 |---|---|---|---|---|
-| Rakennukset | Ihmeet koko valtiolle (**nyt** osin) | Kansalliset ihmeet (myöh.) | — | Ydinohjelma, joka avaa planeettatason ydinaseet (Civ V:n Manhattan-projekti; myöh.) |
+| Rakennukset | Ihmeet koko valtiolle (**nyt** osin) | Kansalliset ihmeet (myöh.) | — | Ydinohjelma, joka avaa planeettatason ydinaseet (Civ V:n Manhattan-projekti; **nyt**, STORY-133) |
 | Yksiköt | Armeijat Kenraalin johdolla (**nyt**) | Diplomaatit (myöh.) | — | — |
 | Politiikka | Valtion linja, verot, kaupunkivaltioiden suosio, diplomatia, sota ja kauppa (**nyt** osin, STORY-094 kokoaa) | Linjaukset kuten perinne, vapaus ja kunnia (Civ V:n sosiaaliset linjaukset, Unciv; myöh.) | Ideologia (myöh.) | — |
 | Uskonto | Kantajumala → valtionuskonto → opit (Civ V, Unciv; myöh.) | | | |

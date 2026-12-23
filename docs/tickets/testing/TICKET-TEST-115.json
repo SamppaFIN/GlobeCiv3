@@ -1,0 +1,79 @@
+{
+  "id": "TICKET-TEST-115",
+  "story": "STORY-133",
+  "implementation_ticket": "TICKET-IMPL-115",
+  "status": "in_progress",
+  "ai_testing": {
+    "environment": "Paikallinen Linux (2 vCPU); Vitest Nodessa, Chromium headless",
+    "tooling": "Vitest, Playwright",
+    "cases": [
+      {
+        "steps": "Vitest koko sarja",
+        "expected": "Vihreä",
+        "result": "526 testiä läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Sota yhtä, kahta ja kolmea kilpailijaa vastaan, joka kierroksen jälkeen kartta ja sota vertaillaan",
+        "expected": "Samat koot, tuhoutunut kaupunki poissa",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Tallennus kesken sodan, muutettu ja vanha tallennus",
+        "expected": "Sama sota jatkuu, muutettu hylätään, vanha latautuu",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "300 sotaa yksinkertaisella pelaajalla, tasavahvat valtiot",
+        "expected": "Jokainen päättyy",
+        "result": "Kaikki päättyivät: yhtä kilpailijaa vastaan 17–50 kierrosta, kolmea vastaan 28–98; pelaaja voitti 15–19 %",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Selain: nappi, kysymys, kolme kierrosta, sivun lataus kesken sodan, voitto ja paluu kartalle; puhelin 390×844",
+        "expected": "Läpi ilman virheitä",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Selain: kokeilu, vastustajat, kultaiset pelit, sota kilpailijaa vastaan, Tietokirja, atomiaika, kaupunkitaso ja tallennus",
+        "expected": "Vihreä",
+        "result": "18 testiä läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "CI",
+        "expected": "Vihreä",
+        "result": "Ei ajettu",
+        "outcome": "not_run"
+      },
+      {
+        "steps": "Erillinen katselmointi (Utu)",
+        "expected": "Tehty",
+        "result": "Ei tehty",
+        "outcome": "not_run"
+      }
+    ]
+  },
+  "human_acceptance": {
+    "checked_items": [
+      {
+        "item": "Sodan voi aloittaa planeettatasolta, ja se tuntuu oikealta pelissä",
+        "checked": false
+      },
+      {
+        "item": "Tuhot näkyvät kartalla sodan jälkeen",
+        "checked": false
+      },
+      {
+        "item": "Puhelimella kaupungit ja napit mahtuvat",
+        "checked": false
+      }
+    ],
+    "decision": null,
+    "signed_by": null,
+    "date": null
+  }
+}

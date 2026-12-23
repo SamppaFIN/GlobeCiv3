@@ -41,11 +41,11 @@
       "verify": "Selain: työpöytä ja puhelin, kuvakaappaukset"
     }
   ],
-  "status": "draft",
+  "status": "approved",
   "open_questions": [
-    "1. Päättääkö sodan voitto pelin? Suositus: ei. Kaatunut kilpailija menettää sodassa mukana olleet kaupunkinsa ja peli jatkuu. Peli päättyy pelaajan tappioon vain, jos viimeinenkin kaupunki tuhoutuu.",
-    "2. Voiko sodan käydä uudelleen? Suositus: voi, aikaisintaan 50 päivän kuluttua edellisestä.",
-    "3. Jäävätkö kokeilun oudot sattumukset (lehmä, lentävä lautanen, putoava paino) oikeaan peliin? Suositus: jäävät, koska ne ovat kokeilun hauskuus."
+    "Ratkaistu (Sami 2026-12-23): voitto ei päätä peliä; peli päättyy vain, jos pelaajan viimeinenkin kaupunki tuhoutuu.",
+    "Ratkaistu (Sami 2026-12-23): uusi sota aikaisintaan 50 päivän kuluttua edellisestä.",
+    "Ratkaistu (Sami 2026-12-23): oudot sattumukset jäävät."
   ],
-  "next": "Sami vastaa kysymyksiin, sitten Enki toteuttaa."
+  "next": "Toteutettu (TICKET-IMPL-115)."
 }
