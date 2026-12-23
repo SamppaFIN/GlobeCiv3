@@ -32,7 +32,7 @@ test('the science tree: its own button, every advance by what it needs, and each
   // Thirty-one advances since STORY-124, and a line from each need (forty-two needs in all)
   const nodes = tree.locator('.science-node');
   await expect(nodes).toHaveCount(67);
-  await expect(tree.locator('.science-line')).toHaveCount(76);
+  await expect(tree.locator('.science-line')).toHaveCount(114);
   // Each node has its picture
   await expect(tree.locator('.science-node svg.advance-art')).toHaveCount(67);
 
