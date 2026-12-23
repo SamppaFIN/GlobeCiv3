@@ -1,7 +1,7 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-23T10:02:25Z",
+    "generated_at": "2026-12-23T10:19:33Z",
     "generated_by": "init-project v1.0 (uusintahaastattelu 2026-11-19)",
     "git_commit": "6821b77",
     "git_branch": "main",
@@ -3173,7 +3173,7 @@
       "status": "todo",
       "progress": 0,
       "linked": {
-        "plan": null,
+        "plan": "PLAN-113",
         "implementation": null,
         "testing": null
       }

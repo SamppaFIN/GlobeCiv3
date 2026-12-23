@@ -1,0 +1,66 @@
+{
+  "id": "PLAN-113",
+  "story": "STORY-123",
+  "author_model": "Opus 5.6 (Enki)",
+  "date": "2026-12-23",
+  "approach": "Loput 19 keksintöä Freecivin civ1-säännöin (techs, units, buildings ja effects.ruleset), jolloin kaikki 67 ovat pelissä, ja sen jälkeen ydinsota planeettatasolle. Moderni aika: Polttomoottori (Jalostus ja Räjähteet), Auto (Polttomoottori ja Teräs, aikakauden avain), Lentäminen (Polttomoottori ja Fysiikka), Kehittynyt lentäminen (Lentäminen ja Sähkö), Elektroniikka (Insinööritaito ja Sähkö), Atomiteoria (Painovoimateoria ja Fysiikka), Massatuotanto (Auto ja Osakeyhtiö), Ammattiyhdistys (Massatuotanto ja Kommunismi), Tietokoneet (Matematiikka ja Elektroniikka) ja Rakettitekniikka (Kehittynyt lentäminen ja Elektroniikka). Atomiaika: Ydinfissio (Massatuotanto ja Atomiteoria, aikakauden avain), Ydinvoima (Ydinfissio ja Elektroniikka), Avaruuslento (Tietokoneet ja Rakettitekniikka), Muovit (Jalostus ja Avaruuslento), Robotiikka (Muovit ja Tietokoneet), Suprajohteet (Muovit ja Massatuotanto), Kierrätys (Massatuotanto ja Demokratia), Geenitekniikka (Lääketiede ja Osakeyhtiö) ja Fuusiovoima (Ydinvoima ja Suprajohteet). Maayksiköt (hinta, hyökkäys/puolustus): panssari (Auto, 80, 10/5, korvaa ritarin), tykistö (Robotiikka, 60, 12/2, korvaa tykin) ja mekanisoitu jalkaväki (Ammattiyhdistys, 50, 6/6). Laivat: risteilijä (Polttomoottori, 80, 6/6, 6 ruutua, korvaa panssarilaivan) ja sukellusvene (Massatuotanto, 50, 8/2, 3 ruutua). Lentokoneet: hävittäjä (Lentäminen, 60, 4/2) ja pommikone (Kehittynyt lentäminen, 120, 12/1). Rakennukset: vesivoimala (Elektroniikka, 240, ylläpito 4, joen vieressä, vaatii tehtaan), ydinvoimala (Ydinvoima, 240, ylläpito 2, vaatii tehtaan), tuotantolaitos (Robotiikka, 320, ylläpito 6, vaatii tehtaan, tuotanto +100 % tehtaan 50 %:n sijaan) ja ohjustorjunta (Suprajohteet, 200, ylläpito 4). Voimaloista vain yksi vaikuttaa, +50 %. Ihmeet, jotka eivät vanhene, 600 kukin: Hooverin pato (Elektroniikka, voimalan +50 % mantereen kaupungeille), Manhattan-projekti (Ydinfissio, avaa ydinaseet), SETI-ohjelma (Tietokoneet, tiede +50 %), Syövän parannuskeino (Geenitekniikka, joka kaupungissa yksi tyytyväinen lisää) ja Apollo-ohjelma (Avaruuslento, paljastaa kaupungit).",
+  "own_rules": [
+    "Joukkoliikenne ja kierrätyskeskus jäävät pois, koska ne vain vähentävät saastetta, jota pelissä ei ole. Kierrätys ja Atomiteoria johtavat vain eteenpäin.",
+    "Lentotukialus ja avaruusaluksen osat jäävät pois."
+  ],
+  "alternatives_considered": [
+    {
+      "name": "Keksinnöt ja ydinsota samassa storyssa",
+      "pros": "Yksi hyväksyntä",
+      "cons": "Kaksi isoa ja erilaista muutosta yhtä aikaa; ydinsodan virhe viivästyttäisi keksintöjä",
+      "rejected_because": "Suositus: kahdessa osassa; Sami päättää"
+    },
+    {
+      "name": "Ydinsota vain pelin lopetuksena, joka ei muuta karttaa",
+      "pros": "Kokeilu kelpaa melkein sellaisenaan",
+      "cons": "Pelatun valtakunnan koko ja kaupungit eivät vaikuttaisi mihinkään",
+      "rejected_because": "Suositus: oikeat kaupungit; Sami päättää"
+    }
+  ],
+  "files_to_change": [
+    "src/game/science.ts, eras.ts, cities.ts, war.ts, ships.ts, units.ts, improvements.ts, advisors.ts, codex.ts ja advanceLore.ts",
+    "src/ui/advanceArt.ts ja src/globe/unitLayer.ts (kuvat; 3D-merkit syntyvät niistä)",
+    "src/game/nuclear.ts, src/ui/nuclearPanel.ts, commands.ts, save.ts ja main.ts (ydinsota)",
+    "testit ja kultaiset tilat"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "action": "19 keksintöä, kaksi aikakautta, yksiköt, rakennukset ja ihmeet; tekstit, kuvat ja lähteistä tarkistetut lausahdukset",
+      "verify": "Taulukkotestit civ1:tä vasten: 67 keksintöä, vaatimukset ja luvut"
+    },
+    {
+      "step": 2,
+      "action": "Lentokoneet kysymyksen 3 mukaan",
+      "verify": "Node: pommitus, paluu, torjunta ja tallennus"
+    },
+    {
+      "step": 3,
+      "action": "Neuvonantajat käyttävät uutta kalustoa ja rakennuksia",
+      "verify": "Autopilotti: pitkä peli Ydinfissioon, mikään ei jää jumiin"
+    },
+    {
+      "step": 4,
+      "action": "Ydinsota kysymyksen 2 mukaan",
+      "verify": "Node: sota kahdella, kolmella ja neljällä johtajalla, kaupungit muuttuvat, sama siemen ja käskyt antavat saman sodan; vanha tallennus latautuu"
+    },
+    {
+      "step": 5,
+      "action": "Selaintestit, kuvakaappaukset ja CI",
+      "verify": "Vihreä"
+    }
+  ],
+  "status": "draft",
+  "open_questions": [
+    "1. Yhdessä vai kahdessa osassa? Suositus: kahdessa. Ensin 19 keksintöä (STORY-123), sitten ydinsota omana storynaan.",
+    "2. Miten ydinsota vaikuttaa peliin? Suositus: johtajina ovat pelaaja ja jäljellä olevat kilpailijat (2–4, ei keksittyjä johtajia), kaupunkeina kunkin viisi suurinta oikeaa kaupunkia, ja menetetty väki ja tuhoutunut kaupunki ovat poissa myös kartalta. Pelaaja aloittaa sodan napista, kun Manhattan-projekti on valmis; kilpailijat eivät aloita itse.",
+    "3. Lentokoneet? Suositus: oikeina yksikköinä, joiden koti on kaupunki. Pommikone iskee enintään 8 ruudun päähän ja palaa, hävittäjä torjuu pommikoneita kotikaupungissaan.",
+    "4. Avaruusalus voittotapana? Suositus: ei tässä. Avaruuslento antaa Apollo-ohjelman."
+  ],
+  "next": "Sami vastaa kysymyksiin, sitten Enki toteuttaa."
+}
