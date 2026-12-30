@@ -645,7 +645,7 @@
       "status": "todo",
       "progress": 0,
       "linked": {
-        "plan": null,
+        "plan": "PLAN-117",
         "implementation": null,
         "testing": null
       }
