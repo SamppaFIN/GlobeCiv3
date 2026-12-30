@@ -293,6 +293,22 @@ export function workedByCity(extra = 0): number[][] {
 }
 
 /**
+ * The tiles each city works, as workedByCity gives them, for the idle settlers and workers that
+ * ask every day (STORY-135): the same until a city, a tile's improvements or the known kinds
+ * change, which the key tells.
+ */
+const workedMemo = new Map<number, { game: GameState; key: string; tiles: number[][] }>();
+export function workedNow(extra: number): number[][] {
+  const p = play!;
+  const key = `${p.improvements.version}|${p.research.kinds.size}|${p.cities.map(c => `${c.tile}:${c.size}:${c.entertainers ?? 0}:${c.focus ?? ''}`).join(',')}`;
+  const memo = workedMemo.get(extra);
+  if (memo && memo.game === p && memo.key === key) return memo.tiles;
+  const tiles = workedByCity(extra);
+  workedMemo.set(extra, { game: p, key, tiles });
+  return tiles;
+}
+
+/**
  * A settler's next improvement (STORY-033): for its own city, or the nearest one, the most
  * worthwhile on a tile the city works, else on the two it works next as it grows. Not on the
  * centre, and not where another settler is working.
@@ -305,7 +321,7 @@ function nextJob(u: Unit) {
   const busy = new Set(play.units.units.flatMap(o => (o !== u && o.job ? [o.job.tile] : [])));
   const jobIn = (tiles: number[]) => bestJob(tiles.filter(t => t !== city.tile && !busy.has(t)), play!.improvements, terrainOf, neighbors, id => terrainOf(id) === 'ocean', play!.research.known.has('bridges'), play!.research.known.has('railroad') ? t => yieldOf(t, false) : undefined);
   const i = play.cities.indexOf(city);
-  return jobIn(workedByCity()[i]) ?? jobIn(workedByCity(2)[i]);
+  return jobIn(workedNow(0)[i]) ?? jobIn(workedNow(2)[i]);
 }
 
 export function foundAt(tile: number, founder: string | null = null) {

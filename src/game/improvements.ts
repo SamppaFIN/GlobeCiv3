@@ -63,6 +63,8 @@ const BIT: Record<ImprovementKind, number> = { irrigation: 1, mine: 2, road: 4, 
 /** The improvements built on tiles (player data: kept in the save, not generated). */
 export class Improvements {
   private readonly bits = new Map<number, number>();
+  /** Grows with every improvement built, so that what is worked out of them knows when to work it out anew. */
+  version = 0;
 
   has(tile: number, kind: ImprovementKind): boolean {
     return ((this.bits.get(tile) ?? 0) & BIT[kind]) !== 0;
@@ -76,6 +78,7 @@ export class Improvements {
     // A railroad is laid on its road
     if (kind === 'rail') b |= BIT.road;
     this.bits.set(tile, b | BIT[kind]);
+    this.version++;
   }
 
   /** Improvements as entries() lists them (a saved game, STORY-036). */

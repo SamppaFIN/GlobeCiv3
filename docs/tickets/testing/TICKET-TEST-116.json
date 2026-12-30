@@ -1,0 +1,65 @@
+{
+  "id": "TICKET-TEST-116",
+  "story": "STORY-135",
+  "implementation_ticket": "TICKET-IMPL-116",
+  "status": "in_progress",
+  "ai_testing": {
+    "environment": "Paikallinen Linux (2 vCPU); Vitest 5 Nodessa (Node 22), Chromium headless (Playwright 1.64), siemen 42",
+    "tooling": "Vitest, Playwright",
+    "cases": [
+      {
+        "steps": "tests/sim/jobs.test.ts: muisti päivänä 300",
+        "expected": "Sama kuin workedByCity; pysyy, kun mikään ei muutu; lasketaan uudelleen parannuksesta, kasvusta, viihdyttäjästä, painotuksesta, tunnetusta lajista ja uudesta kaupungista",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Tilan tiiviste päivinä 100, 200 … 700 ennen ja jälkeen, Rakentaja- ja Kasvattaja-tapa",
+        "expected": "Sama",
+        "result": "Kaikki 14 tiivistettä samat",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Vitest koko sarja",
+        "expected": "Vihreä, kultaiset tilat ennallaan",
+        "result": "527 testiä läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "E2E golden.e2e ja smoke.e2e paikallisesti",
+        "expected": "Selain antaa kultaisen tilan",
+        "result": "5 läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Myöhäisen päivän kesto, päivät 601–700",
+        "expected": "Kasvattaja-tapa nopeutuu",
+        "result": "Mediaani 33,9 → 13,0 ms, p95 52,7 → 18,7 ms (Node 22, 2 vCPU, arvio laitteesta: ei selain)",
+        "outcome": "pass"
+      },
+      {
+        "steps": "CI",
+        "expected": "Vihreä",
+        "result": "Ei ajettu",
+        "outcome": "not_run"
+      },
+      {
+        "steps": "Erillinen katselmointi (Utu)",
+        "expected": "Tehty",
+        "result": "Ei tehty",
+        "outcome": "not_run"
+      }
+    ]
+  },
+  "human_acceptance": {
+    "checked_items": [
+      {
+        "item": "Myöhäinen peli tuntuu sujuvalta",
+        "checked": false
+      }
+    ],
+    "decision": null,
+    "signed_by": null,
+    "date": null
+  }
+}

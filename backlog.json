@@ -233,7 +233,8 @@
         "STORY-096",
         "STORY-098",
         "STORY-099",
-        "STORY-108"
+        "STORY-108",
+        "STORY-135"
       ],
       "progress": 86
     },
@@ -3433,6 +3434,28 @@
         "plan": "PLAN-114",
         "implementation": "TICKET-IMPL-114",
         "testing": "TICKET-TEST-114"
+      }
+    },
+    {
+      "id": "STORY-135",
+      "epic": "EPIC-009",
+      "title": "Toimettoman uudisasukkaan ja työläisen haku halvaksi",
+      "type": "chore",
+      "narrative": "Pelaajana haluan myöhäisen pelin pysyvän sujuvana, jotta isokin valtakunta pyörii 4×-nopeudella.",
+      "effort": "S",
+      "depends_on": [
+        "STORY-117"
+      ],
+      "acceptance_criteria": [
+        "Toimeton uudisasukas tai työläinen ei laske kaikkien kaupunkien työstettyjä ruutuja uudelleen joka päivä, vaan ne lasketaan uudelleen vasta, kun kaupunki, ruudun parannus tai tunnettu resurssilaji muuttuu.",
+        "Peli ei muutu: siemen 42 antaa saman tilan kuin ennen 700 päivän ajan kahdella neuvonantajayhdistelmällä, ja kultaiset tilat pysyvät ennallaan."
+      ],
+      "status": "review",
+      "progress": 100,
+      "linked": {
+        "plan": "PLAN-116",
+        "implementation": "TICKET-IMPL-116",
+        "testing": "TICKET-TEST-116"
       }
     }
   ]

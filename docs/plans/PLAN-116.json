@@ -1,0 +1,46 @@
+{
+  "id": "PLAN-116",
+  "story": "STORY-135",
+  "author_model": "Opus 5.5 (Enki)",
+  "date": "2026-12-30",
+  "approach": "Mittaus ennen STORY-014:n suunnitelmaa (Node 22, 2 vCPU, siemen 42, Kasvattaja-tapa, päivät 600–700): myöhäisen päivän mediaani oli 34 ms ja p95 53 ms, ja 64 % ajasta kului siihen, että jokainen toimeton uudisasukas ja työläinen laski joka päivä kaikkien kaupunkien työstetyt ruudut kahdesti (nextJob → workedByCity). Ne ovat samat, kunnes kaupunki (paikka, koko, viihdyttäjät tai painotus), ruudun parannus tai tunnettu resurssilaji muuttuu, joten ne pidetään muistissa avaimella, jossa nämä ovat, ja Improvements saa versiolaskurin. Muu käyttö (näkymä ja kaupunkien tuotot) laskee yhä joka kerta.",
+  "alternatives_considered": [
+    {
+      "name": "Lasketaan vain kaupungit kysyjän kaupunkiin asti",
+      "pros": "Ei muistia eikä avainta",
+      "cons": "Säästää keskimäärin puolet, ei toistuvaa laskentaa",
+      "rejected_because": "Liian pieni hyöty"
+    },
+    {
+      "name": "Toimeton yksikkö etsii harvemmin",
+      "pros": "Säästää myös etsinnän",
+      "cons": "Muuttaa peliä ja kultaisia tiloja",
+      "rejected_because": "Sääntömuutos kuuluu STORY-014:n suunnitelmaan ja Samin päätettäväksi"
+    }
+  ],
+  "files_to_change": [
+    "src/game/improvements.ts (versiolaskuri)",
+    "src/sim/game.ts (workedNow)",
+    "tests/sim/jobs.test.ts"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "action": "Versiolaskuri ja muisti, jonka avaimessa ovat parannusten versio, tunnettujen lajien määrä ja kaupunkien paikka, koko, viihdyttäjät ja painotus",
+      "verify": "Vitest: muisti pysyy, kun mikään ei muutu, ja lasketaan uudelleen jokaisesta avaimen muutoksesta"
+    },
+    {
+      "step": 2,
+      "action": "Peli ei muutu",
+      "verify": "Siemen 42, Rakentaja- ja Kasvattaja-tapa: tilan tiiviste päivinä 100–700 sama kuin ennen; kultaiset tilat ja koko Vitest-sarja ennallaan"
+    },
+    {
+      "step": 3,
+      "action": "Mittaus",
+      "verify": "Myöhäisen päivän mediaani ja p95 ennen ja jälkeen samalla koneella"
+    }
+  ],
+  "status": "approved",
+  "open_questions": [],
+  "next": "Enki toteuttaa (S-kokoinen chore, Enki hyväksyy itse). Utu katselmoi."
+}
