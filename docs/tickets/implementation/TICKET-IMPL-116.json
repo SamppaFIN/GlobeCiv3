@@ -14,6 +14,6 @@
     "risk": "Pieni: jos avaimesta puuttuisi jokin ruudun tuottoon vaikuttava tieto, yksikkö valitsisi työnsä vanhoista ruuduista. Avain kattaa yieldOf:n syötteet (maasto ei muutu, löytöjen bonukset tulevat vain ladattaessa), ja 700 päivän tiivisteet ovat samat kuin ennen."
   },
   "notes": "Mittaus (Node 22, 2 vCPU, siemen 42, päivät 601–700, mediaani / p95): Kasvattaja-tapa 33,9 / 52,7 → 13,0 / 18,6 ms; Rakentaja-tapa 18,3 / 22,4 → 5,3 / 6,9 ms; Kartoittaja-tapa 17,4 / 21,3 → 17,7 / 21,6 ms (ennallaan: sen päivästä noin puolet on toimettomien uudisasukkaiden ja työläisten työn etsintää bestJobissa, mikä jää). Kultaiset tilat eivät muuttuneet, ja tilan tiivisteet päivinä 100–700 ovat samat kolmella tavalla.",
-  "commit": null,
+  "commit": "828b96d, ec7e1d0",
   "progress": 100
 }
