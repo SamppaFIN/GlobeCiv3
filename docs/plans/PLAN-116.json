@@ -3,7 +3,7 @@
   "story": "STORY-135",
   "author_model": "Opus 5.5 (Enki)",
   "date": "2026-12-30",
-  "approach": "Mittaus ennen STORY-014:n suunnitelmaa (Node 22, 2 vCPU, siemen 42, Kasvattaja-tapa, päivät 600–700): myöhäisen päivän mediaani oli 34 ms ja p95 53 ms, ja 64 % ajasta kului siihen, että jokainen toimeton uudisasukas ja työläinen laski joka päivä kaikkien kaupunkien työstetyt ruudut kahdesti (nextJob → workedByCity). Ne ovat samat, kunnes kaupunki (paikka, koko, viihdyttäjät tai painotus), ruudun parannus tai tunnettu resurssilaji muuttuu, joten ne pidetään muistissa avaimella, jossa nämä ovat, ja Improvements saa versiolaskurin. Muu käyttö (näkymä ja kaupunkien tuotot) laskee yhä joka kerta.",
+  "approach": "Mittaus ennen STORY-014:n suunnitelmaa (Node 22, 2 vCPU, siemen 42, Kasvattaja-tapa, päivät 600–700): myöhäisen päivän mediaani oli 34 ms ja p95 53 ms, ja 64 % ajasta kului siihen, että jokainen toimeton uudisasukas ja työläinen laski joka päivä kaikkien kaupunkien työstetyt ruudut kahdesti (nextJob → workedByCity). Ne ovat samat, kunnes kaupunki (paikka, koko, viihdyttäjät tai painotus), ruudun parannus tai tunnettu resurssilaji muuttuu, joten ne pidetään muistissa avaimella, jossa nämä ovat, ja Improvements saa versiolaskurin. Muu käyttö (näkymä ja kaupunkien tuotot) laskee yhä joka kerta. Lisäys Utun katselmoinnista (PLAN-117): Rakentaja-tavan myöhäisestä päivästä 57 % oli tiedustelijoiden etsintää, kun ne on rajattu lääneihinsä eikä niissä ole kartoitettavaa. Haku kävi joka päivä jopa 4000 ruutua. Nyt tiedustelija katsoo ensin sallittujen läänien ruudut (World.provinceTiles), ja jos niissä ei ole kartoittamatonta, sallittua maata, etsintää ei tehdä. Etsintä ei olisi löytänyt mitään, joten tulos on sama.",
   "alternatives_considered": [
     {
       "name": "Lasketaan vain kaupungit kysyjän kaupunkiin asti",
@@ -20,7 +20,8 @@
   ],
   "files_to_change": [
     "src/game/improvements.ts (versiolaskuri)",
-    "src/sim/game.ts (workedNow)",
+    "src/game/units.ts (provinceTiles ja esitarkistus)",
+    "src/sim/game.ts (workedNow ja provinceTiles)",
     "tests/sim/jobs.test.ts"
   ],
   "steps": [
@@ -36,6 +37,11 @@
     },
     {
       "step": 3,
+      "action": "Tiedustelijan esitarkistus",
+      "verify": "Vitest: esitarkistus antaa saman polun kuin etsintä jokaiselle tiedustelijalle (Rakentaja-tapa, päivä 400), ja sitä käytetään; tiivisteet ennallaan kolmella tavalla"
+    },
+    {
+      "step": 4,
       "action": "Mittaus",
       "verify": "Myöhäisen päivän mediaani ja p95 ennen ja jälkeen samalla koneella"
     }

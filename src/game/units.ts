@@ -83,6 +83,8 @@ export interface World {
   siteScore(id: number): number;
   /** City area of a tile (its province is ⌊id / 7⌋). */
   cityOf(id: number): number;
+  /** Tiles of a province, for a quick look before a long search (STORY-135). */
+  provinceTiles?(province: number): readonly number[];
   /** A settler's next job improving land, or null (STORY-033). */
   nextJob?(u: Unit): Job | null;
   /** A settler finished an improvement. */
@@ -431,6 +433,12 @@ export class Units {
       const city = world.cityOf(id);
       return this.areaPlans.get(city) !== 'skip' && ((this.stateLine !== 'defend' && !this.keepHome) || Math.floor(city / 7) === this.homeProvince || (this.keepHome && this.keepAlso.has(Math.floor(city / 7)))) && this.isOpen(id, world);
     };
+    // Kept to their provinces and nothing left to map there, the search would find nothing: none
+    // is made (STORY-135; a whole search each day was most of a late day under Puolustus)
+    if ((this.stateLine === 'defend' || this.keepHome) && world.provinceTiles) {
+      const provinces = [this.homeProvince, ...(this.keepHome ? this.keepAlso : [])];
+      if (!provinces.some(p => world.provinceTiles!(p).some(id => !world.isMapped(id) && land(id) && allowed(id)))) return [];
+    }
     // The focus first, then anywhere (the nearest land could lie outside the home province for ever)
     const unmapped = (also: (id: number) => boolean) => nearestTile(u.tile, cost, id => !world.isMapped(id) && land(id) && allowed(id) && also(id));
     return to((this.focus && unmapped(this.focus)) ?? unmapped(() => true));

@@ -4,15 +4,16 @@
   "plan": "PLAN-116",
   "implemented_by_model": "Opus 5.5 (Enki)",
   "status": "review",
-  "change_summary": "Toimeton uudisasukas ja työläinen kysyvät kaupunkien työstetyt ruudut muistista (workedNow, src/sim/game.ts), joka lasketaan uudelleen vasta, kun parannusten versio (Improvements.version), tunnettujen resurssilajien määrä tai jonkin kaupungin paikka, koko, viihdyttäjät tai painotus muuttuu, tai peli vaihtuu.",
+  "change_summary": "Toimeton uudisasukas ja työläinen kysyvät kaupunkien työstetyt ruudut muistista (workedNow, src/sim/game.ts), joka lasketaan uudelleen vasta, kun parannusten versio (Improvements.version), tunnettujen resurssilajien määrä tai jonkin kaupungin paikka, koko, viihdyttäjät tai painotus muuttuu, tai peli vaihtuu. Tiedustelija, joka on rajattu lääneihinsä, katsoo ensin niiden ruudut (World.provinceTiles, src/game/units.ts plan), ja jos kartoitettavaa ei ole, se ei etsi. Muistin avaimessa ovat lajit eivätkä vain niiden määrä (Utun huomio setKinds-testikoukusta).",
   "impact_analysis": {
     "affected_callers": [
       "nextJob: uudisasukkaan ja työläisen seuraava parannus",
-      "Improvements.add (uusi versiolaskuri, ei tallennukseen)"
+      "Improvements.add (uusi versiolaskuri, ei tallennukseen)",
+      "Units.plan: tiedustelijan seuraava kohde Puolustuksessa ja läänin Vartijalla"
     ],
     "risk": "Pieni: jos avaimesta puuttuisi jokin ruudun tuottoon vaikuttava tieto, yksikkö valitsisi työnsä vanhoista ruuduista. Avain kattaa yieldOf:n syötteet (maasto ei muutu, löytöjen bonukset tulevat vain ladattaessa), ja 700 päivän tiivisteet ovat samat kuin ennen."
   },
-  "notes": "Mittaus (Node 22, 2 vCPU, siemen 42, päivät 601–700): Kasvattaja-tapa mediaani 33,9 → 13,0 ms ja p95 52,7 → 18,7 ms. Rakentaja-tapa 18,3 → 17,8 ms, koska sen myöhäinen päivä kuluu tiedustelijoiden turhaan etsintään (57 %), mikä on STORY-014:n suunnitelman asia. Kultaiset tilat eivät muuttuneet.",
-  "commit": "828b96d",
+  "notes": "Mittaus (Node 22, 2 vCPU, siemen 42, päivät 601–700, mediaani / p95): Kasvattaja-tapa 33,9 / 52,7 → 13,0 / 18,6 ms; Rakentaja-tapa 18,3 / 22,4 → 5,3 / 6,9 ms; Kartoittaja-tapa 17,4 / 21,3 → 17,7 / 21,6 ms (ennallaan: sen päivästä noin puolet on toimettomien uudisasukkaiden ja työläisten työn etsintää bestJobissa, mikä jää). Kultaiset tilat eivät muuttuneet, ja tilan tiivisteet päivinä 100–700 ovat samat kolmella tavalla.",
+  "commit": null,
   "progress": 100
 }

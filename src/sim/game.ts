@@ -178,6 +178,9 @@ function siteValue(t: number) {
   return 2 * (rule.food + res.food) + rule.shield + res.shield + rule.trade + res.trade;
 }
 
+/** Each province's tiles: the city areas do not move (STORY-022). */
+const provinceTileMemo = new Map<number, number[]>();
+
 export const world: World = {
   cost: id => (terrainOf(id) === 'ocean' ? Infinity : TERRAIN_RULES[terrainOf(id)].move),
   travel: id => (terrainOf(id) !== 'ocean' ? TERRAIN_RULES[terrainOf(id)].move : canSail() && coastal(id) ? 1 : Infinity),
@@ -188,6 +191,14 @@ export const world: World = {
     if (scouting) noteDiscoveries(fresh);
   },
   cityOf: id => regions.tileTable()[id],
+  provinceTiles: p => {
+    let tiles = provinceTileMemo.get(p);
+    if (!tiles) {
+      tiles = Array.from({ length: 7 }, (_, k) => cityTiles(regions, p * 7 + k)).flat();
+      provinceTileMemo.set(p, tiles);
+    }
+    return tiles;
+  },
   // A city site is as good as the food, shields and trade within two rings (food counts twice);
   // one that cannot feed its first citizen is no site (STORY-065)
   siteScore: id => (feedsCity(id, (t, centre) => terrainYield(t, centre).food) ? tilesInRings(id, 2).reduce((sum, t) => sum + siteValue(t), 0) : 0),
@@ -222,7 +233,10 @@ function knownYield(id: number, centre: boolean) {
   return workedYield({ terrain, resource: k && knownKind(k) ? k : null }, centre);
 }
 
-/** A worked tile's food, shields and trade: terrain, known resource, an irrigated centre and improvements (Freeciv civ1), plus finds. */
+/**
+ * A worked tile's food, shields and trade: terrain, known resource, an irrigated centre and improvements (Freeciv civ1), plus finds.
+ * What it reads goes into workedNow's key too (STORY-135).
+ */
 export function yieldOf(id: number, centre: boolean) {
   const terrain = terrainOf(id);
   const y = knownYield(id, centre);
@@ -295,12 +309,12 @@ export function workedByCity(extra = 0): number[][] {
 /**
  * The tiles each city works, as workedByCity gives them, for the idle settlers and workers that
  * ask every day (STORY-135): the same until a city, a tile's improvements or the known kinds
- * change, which the key tells.
+ * change, which the key tells, or another game is played.
  */
 const workedMemo = new Map<number, { game: GameState; key: string; tiles: number[][] }>();
 export function workedNow(extra: number): number[][] {
   const p = play!;
-  const key = `${p.improvements.version}|${p.research.kinds.size}|${p.cities.map(c => `${c.tile}:${c.size}:${c.entertainers ?? 0}:${c.focus ?? ''}`).join(',')}`;
+  const key = `${p.improvements.version}|${[...p.research.kinds].sort().join()}|${p.cities.map(c => `${c.tile}:${c.size}:${c.entertainers ?? 0}:${c.focus ?? ''}`).join(',')}`;
   const memo = workedMemo.get(extra);
   if (memo && memo.game === p && memo.key === key) return memo.tiles;
   const tiles = workedByCity(extra);

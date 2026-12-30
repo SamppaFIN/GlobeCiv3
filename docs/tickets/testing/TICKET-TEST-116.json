@@ -9,32 +9,38 @@
     "cases": [
       {
         "steps": "tests/sim/jobs.test.ts: muisti päivänä 300",
-        "expected": "Sama kuin workedByCity; pysyy, kun mikään ei muutu; lasketaan uudelleen parannuksesta, kasvusta, viihdyttäjästä, painotuksesta, tunnetusta lajista ja uudesta kaupungista",
+        "expected": "Sama kuin workedByCity; pysyy, kun mikään ei muutu; lasketaan uudelleen parannuksesta, kasvusta, viihdyttäjästä, painotuksesta, tunnetusta lajista ja uudesta kaupungista; lasketaan uudelleen myös toiselle pelille samalla avaimella",
         "result": "Läpi",
         "outcome": "pass"
       },
       {
-        "steps": "Tilan tiiviste päivinä 100, 200 … 700 ennen ja jälkeen, Rakentaja- ja Kasvattaja-tapa",
+        "steps": "Tilan tiiviste päivinä 100, 200 … 700 ennen ja jälkeen, Rakentaja-, Kasvattaja- ja Kartoittaja-tapa",
         "expected": "Sama",
-        "result": "Kaikki 14 tiivistettä samat",
+        "result": "Kaikki 21 tiivistettä samat (Utu tarkisti lisäksi muistin joka osumalla siemenillä 42 ja 7 päivään 900: noin 320 000 osumaa, 0 eroa)",
+        "outcome": "pass"
+      },
+      {
+        "steps": "tests/sim/jobs.test.ts: tiedustelijan esitarkistus, Rakentaja-tapa päivänä 400",
+        "expected": "Sama polku kuin etsinnällä jokaiselle tiedustelijalle, ja esitarkistusta käytetään",
+        "result": "Läpi",
         "outcome": "pass"
       },
       {
         "steps": "Vitest koko sarja",
         "expected": "Vihreä, kultaiset tilat ennallaan",
-        "result": "527 testiä läpi",
+        "result": "528 testiä läpi",
         "outcome": "pass"
       },
       {
-        "steps": "E2E golden.e2e ja smoke.e2e paikallisesti",
+        "steps": "E2E golden.e2e, smoke.e2e ja unit-markers.e2e paikallisesti",
         "expected": "Selain antaa kultaisen tilan",
-        "result": "5 läpi",
+        "result": "8 läpi",
         "outcome": "pass"
       },
       {
         "steps": "Myöhäisen päivän kesto, päivät 601–700",
-        "expected": "Kasvattaja-tapa nopeutuu",
-        "result": "Mediaani 33,9 → 13,0 ms, p95 52,7 → 18,7 ms (Node 22, 2 vCPU, arvio laitteesta: ei selain)",
+        "expected": "Kasvattaja- ja Rakentaja-tapa nopeutuvat",
+        "result": "Mediaani / p95: Kasvattaja 33,9 / 52,7 → 13,0 / 18,6 ms, Rakentaja 18,3 / 22,4 → 5,3 / 6,9 ms, Kartoittaja ennallaan 17,7 / 21,6 ms (Node 22, 2 vCPU; ei selain)",
         "outcome": "pass"
       },
       {
@@ -46,8 +52,8 @@
       {
         "steps": "Erillinen katselmointi (Utu)",
         "expected": "Tehty",
-        "result": "Ei tehty",
-        "outcome": "not_run"
+        "result": "Hyväksytty ensimmäisestä muutoksesta (828b96d): avain kattaa workedTilesin ja yieldOfin syötteet, eikä jaettua taulukkoa muuteta. Löydökset: 1) pelin vaihtumista ei testattu → testi lisätty; 2) setKinds-testikoukku voi vaihtaa lajit samalla määrällä → avaimessa ovat nyt lajit; 3) yieldOfin uusi syöte pitää lisätä avaimeen → kommentti yieldOfiin. Tiedustelijan esitarkistus on Utun ehdotus PLAN-117:n katselmoinnista, ja hän todensi sen tiivisteet samoiksi kolmella tavalla.",
+        "outcome": "pass"
       }
     ]
   },

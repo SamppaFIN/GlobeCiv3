@@ -1,0 +1,77 @@
+{
+  "id": "PLAN-117",
+  "story": "STORY-014",
+  "author_model": "Opus 5.5 (Enki)",
+  "date": "2026-12-30",
+  "approach": "MITTAUS (Node 22, 2 vCPU, siemen 42, päivät 601–700). Ennen STORY-135:tä myöhäisen päivän mediaani oli Kasvattaja-tavalla 34 ms (p95 53) ja Rakentaja-tavalla 18 ms (p95 22). Kumpikaan kustannus ei tullut alempien tasojen tarkkuudesta vaan kahdesta turhasta etsinnästä: toimettomat uudisasukkaat ja työläiset laskivat joka päivä kaikkien kaupunkien työstetyt ruudut (korjattu STORY-135:ssä, peli ei muuttunut), ja tiedustelija, jolla ei ole kartoitettavaa, etsii joka päivä jopa 4000 ruudun alueelta, kahdesti, jos alueella on painotus (Rakentaja-tavalla 57 % myöhäisestä päivästä). Kokeilussa tiedustelija, joka ei löytänyt kartoitettavaa, lepäsi 10 päivää: Rakentaja-tapa 17,8 → 7,6 ms (p95 21,4 → 10,3), ja autopilotin nousut pysyivät samoina (valtiotaso päivinä 189, 213 ja 286). Uudisasukkaiden ja työläisten lepo ei enää säästänyt mitattavasti STORY-135:n jälkeen, joten se jätetään pois. Myöhäinen päivä on näin 8–13 ms (p95 10–18) Nodessa, ja selain laskee sen enintään 3 ms:n paloina (STORY-117), eli 3–5 framessa; 4×-nopeudella päivään on noin 22 framea.\n\n1. TIIVISTYS LEPONA (kriteeri 1, oma sääntö). Tiedustelija, joka ei löydä kartoitettavaa tai kerättävää (moodi Tutki tai Kerää), lepää 10 päivää ennen uutta etsintää. Lepo on yksikön oma kenttä rest (ei wait, joka on kulkuaika), se tallentuu valinnaisena kenttänä, ja vanha tallennus latautuu ilman sitä (sääntö 8). Komennot, jotka ohjaavat tiedustelijoita, herättävät levossa olevat heti: flag, mode, plan, target, line ja advise tasoille city ja province. Muut komennot (esimerkiksi neuvonantajien päivittäiset rakennukset) eivät herätä, muuten lepo ei koskaan jatkuisi. Tila kertoo levon: 'Ei kartoitettavaa · lepää N pv'. Lepo on sama kaikilla tasoilla ja riippuu vain pelin tilasta ja komennoista, joten sama siemen ja samat komennot tuottavat saman pelin (sääntö 7). Lepo ei muuta väestöä eikä omistusta, koska levossa oleva tiedustelija vain seisoo. Varsinaista tiivistystä, jossa alemman tason yksiköt ja ketjut lasketaan summina, ei tehdä, koska mittaus ei osoita tarvetta (osio 8: tiivistys ja välimuisti vasta, kun mittaus osoittaa tarpeen).\n\n2. OHJAT KÄYNTIKERRAKSI (kriteeri 2). Kun pelaaja valitsee Ohjaan itse tasolla, joka on ylimmän avoimen tason alapuolella, ja tasolla on neuvonantaja, simulaatio muistaa sen (reins: taso → neuvonantaja). Kun näkymä nousee tason karttatason yläpuolelle, näkymä antaa komennon release, ja muistettu neuvonantaja jatkaa; ilmoitus kertoo, kuka jatkaa. Kaupunkitaso ja kaupunkialue ovat samalla karttatasolla, joten niiden ohjat palautuvat, kun näkymä nousee läänitasolle tai ylemmäs. Toisen neuvonantajan valinta käynnin aikana on pysyvä ja unohtaa muistetun. Ylimmällä avoimella tasolla Ohjaan itse on pysyvä kuten nyt, ja taso, joka on omassa ohjauksessa noustessa, jatkaa omassa ohjauksessa kuten nyt. Alemmalla tasolla Ohjaan itse -napin teksti on 'Ota ohjat tämän käynnin ajaksi'. Muistetut ohjat tallentuvat valinnaisena kenttänä, ja vanha tallennus latautuu ilman sitä. Komento release lokiin, joten uusinta tuottaa saman pelin.",
+  "alternatives_considered": [
+    {
+      "name": "Tiivistys tason mukaan: lepo vain neuvonantajan hoitamalla alemmalla tasolla",
+      "pros": "Vastaa kriteerin sanamuotoa",
+      "cons": "Lisää ehdon, joka riippuu avoimesta tasosta ja ohjista, mutta mittaus ei näytä hyötyä: kustannus on sama kaikilla tasoilla",
+      "rejected_because": "Monimutkaisempi ilman mitattua hyötyä"
+    },
+    {
+      "name": "Summina laskettu tiivistys (alemman tason yksiköt ja ketjut lasketaan kokonaisuuksina)",
+      "pros": "Kustannus ei kasva valtakunnan mukana",
+      "cons": "Iso uudelleenkirjoitus, kaksi simulaatiota samasta asiasta ja invarianttien todistaminen niiden välillä",
+      "rejected_because": "Mittaus ei osoita tarvetta"
+    },
+    {
+      "name": "Tyhjän haun muisti (tulos pidetään, kunnes kartta, rajat tai kulku muuttuvat)",
+      "pros": "Peli ei muutu",
+      "cons": "Avaimeen kuuluisivat sumu, rajat, alueiden painotukset, lippu, meri ja avoimet valtiot (STORY-117 hylkäsi saman syyn takia)",
+      "rejected_because": "Mitätöinti on liian laaja ja virhealtis"
+    },
+    {
+      "name": "Ohjat automaattisesti, kun pelaaja laskeutuu alemmalle tasolle",
+      "pros": "Ei napautusta",
+      "cons": "Pelkkä katsominen vie neuvonantajan, ja taso jää hoitamatta, jos pelaaja ei tee mitään",
+      "rejected_because": "Odottaa Samin valintaa"
+    }
+  ],
+  "files_to_change": [
+    "src/game/units.ts (rest, tila)",
+    "src/sim/game.ts (reins, release, herätys)",
+    "src/game/commands.ts (release)",
+    "src/game/save.ts (rest ja reins valinnaisina)",
+    "src/globe/main.ts (release, kun näkymä nousee)",
+    "src/ui/advisorCard.ts ja gameHud (napin teksti)",
+    "tests/sim/rest.test.ts, tests/sim/reins.test.ts, tests/e2e/reins.e2e.ts",
+    "tests/golden/seed42.json"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "action": "Lepo ja herätys",
+      "verify": "Vitest: tiedustelija ilman kartoitettavaa lepää 10 päivää; lippu, moodi, painotus, tavoite, linja ja neuvonantaja herättävät; rakennuskomento ei herätä; lepo ei muuta kaupunkeja, väestöä eikä omistusta"
+    },
+    {
+      "step": 2,
+      "action": "Tallennus",
+      "verify": "Vitest: rest ja reins tallentuvat; vanha tallennus latautuu ilman niitä; virheellinen arvo hylätään"
+    },
+    {
+      "step": 3,
+      "action": "Ohjat ja release",
+      "verify": "Vitest: Ohjaan itse alemmalla tasolla muistaa neuvonantajan, release palauttaa sen, toinen valinta unohtaa sen; ylimmällä tasolla oma ohjaus on pysyvä; Node uusii pelin komentolokista samaan tilaan"
+    },
+    {
+      "step": 4,
+      "action": "Näkymä",
+      "verify": "E2E: laskeutuminen kaupunkialueelle valtiotasolta, Ota ohjat, nousu valtiotasolle palauttaa neuvonantajan ja kertoo sen; puhelimella kohteet vähintään 44 px; konsoli puhdas"
+    },
+    {
+      "step": 5,
+      "action": "Kultaiset tilat ja mittaus",
+      "verify": "Kultaiset tilat kirjoitetaan uudelleen (sanotaan ääneen), ero vanhaan vain tiedustelijoiden liikkeessä ja sen seurauksissa; selain ja Node samat; autopilotin nousut kirjataan; myöhäisen päivän mediaani ja p95 ennen ja jälkeen"
+    }
+  ],
+  "status": "draft",
+  "open_questions": [
+    "Sami: tiivistys lepona kaikilla tasoilla (suositus), lepo vain alemmalla tasolla vai summina laskettu tiivistys?",
+    "Sami: ohjat käyntikerraksi Ohjaan itse -valinnasta (suositus) vai automaattisesti laskeutuessa?",
+    "Kriteeri 1 tarkentuu: 'Alempi taso etenee neuvonantajien varassa niin, että myöhäinen päivä pysyy halpana: toimeton tiedustelija lepää 10 päivää (oma sääntö), ja sitä ohjaavat komennot herättävät sen. Lepo ei muuta väestöä eikä omistusta, ja sama siemen ja samat komennot tuottavat saman pelin.'"
+  ],
+  "next": "Utu katselmoi (Anu ei käytettävissä), sitten Sami hyväksyy (L-koko)."
+}

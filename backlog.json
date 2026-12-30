@@ -3439,7 +3439,7 @@
     {
       "id": "STORY-135",
       "epic": "EPIC-009",
-      "title": "Toimettoman uudisasukkaan ja työläisen haku halvaksi",
+      "title": "Toimettomien yksiköiden turhat haut pois",
       "type": "chore",
       "narrative": "Pelaajana haluan myöhäisen pelin pysyvän sujuvana, jotta isokin valtakunta pyörii 4×-nopeudella.",
       "effort": "S",
@@ -3447,8 +3447,9 @@
         "STORY-117"
       ],
       "acceptance_criteria": [
-        "Toimeton uudisasukas tai työläinen ei laske kaikkien kaupunkien työstettyjä ruutuja uudelleen joka päivä, vaan ne lasketaan uudelleen vasta, kun kaupunki, ruudun parannus tai tunnettu resurssilaji muuttuu.",
-        "Peli ei muutu: siemen 42 antaa saman tilan kuin ennen 700 päivän ajan kahdella neuvonantajayhdistelmällä, ja kultaiset tilat pysyvät ennallaan."
+        "Toimeton uudisasukas tai työläinen ei laske kaikkien kaupunkien työstettyjä ruutuja uudelleen joka päivä, vaan ne lasketaan uudelleen vasta, kun kaupunki, ruudun parannus tai tunnettu resurssilaji muuttuu tai peli vaihtuu.",
+        "Tiedustelija, joka on rajattu lääneihinsä (Puolustus tai läänin Vartija) ja jonka sallituissa lääneissä ei ole kartoittamatonta maata, ei tee turhaa etsintää, vaan katsoo ensin läänien ruudut.",
+        "Peli ei muutu: siemen 42 antaa saman tilan kuin ennen 700 päivän ajan kolmella neuvonantajayhdistelmällä, ja kultaiset tilat pysyvät ennallaan."
       ],
       "status": "review",
       "progress": 100,
