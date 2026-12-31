@@ -38,7 +38,7 @@ import { order as fight, resumeWar, saveWar, sizeOf, startWar, WAR_PAUSE, warCit
 import { Rival, rivalStarts, type RivalUnit, type RivalWorld } from '../game/rivals';
 import { RANSOM_GOLD, tribeBand, tribeCamp, tribeOf, tribeRaids, TRIBE_REACH, type Tribe } from '../game/nomads';
 import { armyNeeded, attackWins, wallsStop, ATTACK, ATTACKERS, MAX_ARMY, isAttacker, warRoll, type WarEvent, type WarWorld } from '../game/war';
-import { ADVISOR_LEVELS, chainAdvice, PLANET_ADVISOR_LIST, planetTarget, townAdvice, TOWN_ADVISOR_LIST, type AdvisorLevel, type PlanetAdvisor, type TownAdvisor } from '../game/advisors';
+import { ADVISOR_LEVEL_NAMES, ADVISOR_LEVELS, CITY_ADVISORS, chainAdvice, PLANET_ADVISORS, PROVINCE_ADVISORS, STATE_ADVISORS, TOWN_ADVISORS, PLANET_ADVISOR_LIST, planetTarget, townAdvice, TOWN_ADVISOR_LIST, type AdvisorLevel, type PlanetAdvisor, type TownAdvisor } from '../game/advisors';
 import { personOf, type Era } from '../game/persons';
 import { eraOf } from '../game/eras';
 import { CITY_ADVISOR_LIST, PROVINCE_ADVISOR_LIST, STATE_ADVISOR_LIST, STATE_PLANS, cityAdvice, expeditionTarget, provinceGoalTarget, exploreTarget, luxuryStep, nextAdvance, stateBuild, scholars, SCHOLAR_GOLD, warTax, provinceBuild, settleAreas, type CityAdvisor, type ProvinceAdvisor, type StateAdvisor } from '../game/advisors';
@@ -757,7 +757,7 @@ function targetAt(province: number): boolean {
 /** Every act of the player and the advisors goes through here and into the log (STORY-086, rule 7). */
 /** What the commands act on (STORY-086). */
 const commandWorld = (): CommandWorld => ({
-  cities: play!.cities, research: play!.research, kindsFound: foundKinds, ground, settle: settleAt, found: foundSite, advise: setAdvisor, buy: buyAt, target: targetAt, answerSite, answerRaid, answerTreaty, answerLearned,
+  cities: play!.cities, research: play!.research, kindsFound: foundKinds, ground, settle: settleAt, found: foundSite, advise: setAdvisor, release: releaseReins, buy: buyAt, target: targetAt, answerSite, answerRaid, answerTreaty, answerLearned,
   setMode: modeOf, setTask: taskOf, setStrategy, help: helpAt, voyage: voyageAt, harbour, uplands, pickSite, skipSite, sendTo: tile => play!.units.sendTo(tile, world), setTax, setLux, revolution: startRevolution, setPlan, setLine, aim: aimAt, pact: pactWith, trade: tradeWith, nuclear: nuclearOrder,
 });
 export function dispatch(cmd: Command, by: Actor): boolean {
@@ -2237,12 +2237,49 @@ export function chosenAdvisor(level: AdvisorLevel): string {
   return level === 'town' ? p.townAdvisor : level === 'city' ? p.cityAdvisor : level === 'province' ? p.provinceAdvisor : level === 'state' ? p.stateAdvisor : p.planetAdvisor;
 }
 
-/** Set a level's advisor (the advise command, STORY-096); false when it is not one of that level's. */
+/** A level's place in the ladder, as progress.openLevel counts it: the city level 4 … the planet 0. */
+const LEVEL_NUMBER: Record<AdvisorLevel, number> = { town: 4, city: 3, province: 2, state: 1, planet: 0 };
+
+/** Whether a level lies below the top open one: its own hand there is the reins for a visit (STORY-014). */
+export const belowTop = (level: AdvisorLevel): boolean => !!play && LEVEL_NUMBER[level] > play.progress.openLevel;
+
+/**
+ * Set a level's advisor (the advise command, STORY-096); false when it is not one of that level's.
+ * The own hand on a level below the top one takes its reins for the visit (STORY-014): the advisor
+ * it had is kept, and goes on at the release. Another advisor chosen meanwhile stays, and the kept
+ * one is forgotten.
+ */
 function setAdvisor(level: AdvisorLevel, id: string): boolean {
+  if (!play) return false;
+  const before = chosenAdvisor(level);
+  const done = chooseAdvisor(level, id, id === 'none' && belowTop(level));
+  if (!done) return false;
+  if (id !== 'none') delete play.reins[level];
+  else if (belowTop(level) && before !== 'none' && play.reins[level] === undefined) play.reins[level] = before;
+  return true;
+}
+
+/**
+ * The release command (STORY-014): the view rose above a level whose reins the player took, and
+ * its advisor goes on, the lately done kept. False when the player holds no reins there.
+ */
+function releaseReins(level: AdvisorLevel): boolean {
+  const kept = play?.reins[level];
+  if (!play || kept === undefined) return false;
+  delete play.reins[level];
+  chooseAdvisor(level, kept, true);
+  const role = { town: TOWN_ADVISORS, city: CITY_ADVISORS, province: PROVINCE_ADVISORS, state: STATE_ADVISORS, planet: PLANET_ADVISORS }[level] as Record<string, { name: string }>;
+  const person = personOf(level, kept, eraNow());
+  view.notice(`${ADVISOR_LEVEL_NAMES[level]}: ${role[kept].name}${person ? ` ${person.name}` : ''} jatkaa, kun nousit`);
+  return true;
+}
+
+/** A level's advisor set; the lately done kept when the reins change hands (STORY-014). */
+function chooseAdvisor(level: AdvisorLevel, id: string, keepLog: boolean): boolean {
   if (!play) return false;
   if (level === 'town' && (TOWN_ADVISOR_LIST as readonly string[]).includes(id)) {
     play.townAdvisor = id as TownAdvisor;
-    play.townLog = [];
+    if (!keepLog) play.townLog = [];
     return true;
   }
 
@@ -2250,16 +2287,16 @@ function setAdvisor(level: AdvisorLevel, id: string): boolean {
     play.cityAdvisor = id as CityAdvisor;
     // In the player's own hand no suggestion waits (STORY-128)
     if (id === 'none') play.proposal = null;
-    play.advisorLog = [];
+    if (!keepLog) play.advisorLog = [];
   } else if (level === 'province' && (PROVINCE_ADVISOR_LIST as readonly string[]).includes(id)) {
     play.provinceAdvisor = id as ProvinceAdvisor;
-    play.provinceLog = [];
+    if (!keepLog) play.provinceLog = [];
   } else if (level === 'state' && (STATE_ADVISOR_LIST as readonly string[]).includes(id)) {
     play.stateAdvisor = id as StateAdvisor;
-    play.stateLog = [];
+    if (!keepLog) play.stateLog = [];
   } else if (level === 'planet' && (PLANET_ADVISOR_LIST as readonly string[]).includes(id)) {
     play.planetAdvisor = id as PlanetAdvisor;
-    play.planetLog = [];
+    if (!keepLog) play.planetLog = [];
   } else return false;
   return true;
 }
@@ -3457,7 +3494,7 @@ export function startGame<U extends object>(startCity: number, saved: SaveData |
   const state = Math.floor(startCity / 49);
   const stateTiles: number[] = [];
   for (let c = state * 49; c < state * 49 + 49; c++) stateTiles.push(...cityTiles(regions, c));
-  const base: GameState = { units, province: provinceTiles, state: stateTiles, progress: startProgress(!classic), targetProvince: -1, bonuses: new Map(), found: 0, cities: [], offers: [], offered: [], lastOfferDay: -Infinity, pendingSite: null, improvements: new Improvements(), raids: new Raids(), war: new War(), rivals: RIVALS.slice(0, rivalStartStates.length).map((_, k) => new Rival(k)), raidAlert: false, gold: START_GOLD, research: classic ? new Research() : new Research({ known: [], target: null, bulbs: 0, kinds: [] }), tax: START_TAX, lux: 0, gov: 'despotism', anarchyUntil: -1, ties: RIVALS.slice(0, rivalStartStates.length).map(() => newTies()), townAdvisor: 'none', townLog: [], cityAdvisor: 'none', advisorLog: [], provinceAdvisor: 'none', provinceLog: [], stateAdvisor: 'none', stateLog: [], calmDays: 0, planetAdvisor: 'none', planetLog: [], targetState: -1, firsts: new Set(), commands: new CommandLog(), treaty: null, learned: [], proposal: null, nuclear: null, nuclearDay: null, over: false };
+  const base: GameState = { units, province: provinceTiles, state: stateTiles, progress: startProgress(!classic), targetProvince: -1, bonuses: new Map(), found: 0, cities: [], offers: [], offered: [], lastOfferDay: -Infinity, pendingSite: null, improvements: new Improvements(), raids: new Raids(), war: new War(), rivals: RIVALS.slice(0, rivalStartStates.length).map((_, k) => new Rival(k)), raidAlert: false, gold: START_GOLD, research: classic ? new Research() : new Research({ known: [], target: null, bulbs: 0, kinds: [] }), tax: START_TAX, lux: 0, gov: 'despotism', anarchyUntil: -1, ties: RIVALS.slice(0, rivalStartStates.length).map(() => newTies()), townAdvisor: 'none', townLog: [], cityAdvisor: 'none', advisorLog: [], provinceAdvisor: 'none', provinceLog: [], stateAdvisor: 'none', stateLog: [], calmDays: 0, planetAdvisor: 'none', planetLog: [], reins: {}, targetState: -1, firsts: new Set(), commands: new CommandLog(), treaty: null, learned: [], proposal: null, nuclear: null, nuclearDay: null, over: false };
   const s: GameState & U = Object.assign(ui, base);
   s.research.taught = taughtBy(s);
   play = s;
@@ -3488,7 +3525,7 @@ export function startGame<U extends object>(startCity: number, saved: SaveData |
     ...(saved.rivals ? { rivals: saved.rivals.map(r => new Rival(r.id, r)) } : {}), gold: saved.gold,
     // The ties with them (STORY-076); a save from before meets them anew
     ...(saved.ties && saved.ties.length === (saved.rivals?.length ?? s.rivals.length) ? { ties: saved.ties } : saved.rivals ? { ties: saved.rivals.map(() => newTies()) } : {}),
-    research: new Research(saved.research), tax: saved.tax, lux: saved.lux, gov: saved.gov, anarchyUntil: saved.anarchyUntil, revolutionTo: saved.revolutionTo, townAdvisor: saved.townAdvisor, townLog: [], cityAdvisor: saved.cityAdvisor, provinceAdvisor: saved.provinceAdvisor, stateAdvisor: saved.stateAdvisor, planetAdvisor: saved.planetAdvisor, targetState: saved.targetState, firsts: new Set(saved.firsts ?? []), calmDays: saved.calmDays ?? 0,
+    research: new Research(saved.research), tax: saved.tax, lux: saved.lux, gov: saved.gov, anarchyUntil: saved.anarchyUntil, revolutionTo: saved.revolutionTo, townAdvisor: saved.townAdvisor, townLog: [], cityAdvisor: saved.cityAdvisor, provinceAdvisor: saved.provinceAdvisor, stateAdvisor: saved.stateAdvisor, planetAdvisor: saved.planetAdvisor, reins: { ...saved.reins }, targetState: saved.targetState, firsts: new Set(saved.firsts ?? []), calmDays: saved.calmDays ?? 0,
     commands: new CommandLog(saved.commands ?? []),
     // A proposal waiting when the game was saved waits again (STORY-095)
     nuclear: saved.nuclear ? resumeWar(game!.seed, saved.nuclear) : null, nuclearDay: saved.nuclearDay ?? null,
@@ -3534,7 +3571,7 @@ export function stateOf(): GameSave | null {
     found: p.found, cities: p.cities.map(c => ({ ...c, buildings: [...c.buildings] })), ties: p.ties.map(t => ({ ...t })), offers: p.offers.map(o => ({ ...o })), offered: [...p.offered],
     lastOfferDay: Number.isFinite(p.lastOfferDay) ? p.lastOfferDay : null, pendingSite: p.pendingSite,
     improvements: p.improvements.entries(), raids: p.raids.save(), war: p.war.save(), rivals: p.rivals.map(r => r.save()), raidAlert: p.raidAlert, gold: p.gold,
-    research: p.research.save(), tax: p.tax, lux: p.lux, gov: p.gov, anarchyUntil: p.anarchyUntil, ...(p.revolutionTo ? { revolutionTo: p.revolutionTo } : {}), townAdvisor: p.townAdvisor, cityAdvisor: p.cityAdvisor, provinceAdvisor: p.provinceAdvisor, stateAdvisor: p.stateAdvisor, planetAdvisor: p.planetAdvisor, targetState: p.targetState, firsts: [...p.firsts],
+    research: p.research.save(), tax: p.tax, lux: p.lux, gov: p.gov, anarchyUntil: p.anarchyUntil, ...(p.revolutionTo ? { revolutionTo: p.revolutionTo } : {}), townAdvisor: p.townAdvisor, cityAdvisor: p.cityAdvisor, provinceAdvisor: p.provinceAdvisor, stateAdvisor: p.stateAdvisor, planetAdvisor: p.planetAdvisor, ...(Object.keys(p.reins).length ? { reins: { ...p.reins } } : {}), targetState: p.targetState, firsts: [...p.firsts],
     commands: p.commands.save(),
     ...(p.treaty ? { treaty: { ...p.treaty } } : {}),
     ...(p.proposal !== null ? { proposal: p.proposal } : {}),

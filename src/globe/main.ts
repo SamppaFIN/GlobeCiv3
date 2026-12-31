@@ -77,7 +77,7 @@ import { validateSave, type SaveData } from '../game/save';
 import { pending, type GameState } from '../sim/state';
 import type { SimEvents } from '../sim/events';
 import { DETAIL, RADIUS } from '../sim/world';
-import { nuclearLock, boardable, harbour, uplands, voyageDays, strategyOutlook, advisorsAnswer, awayOf, caravanFree, revolutionTargets, dayBegun, wonderCities, daysFinishedAtOnce, firstChoices, firstScopes, suggestedStudy, dayRunning, opponentsNow, saveState, startDay, stepDay, CITY_LEVEL_RINGS, bind, startGame, game, levelState, prepareDay, raidPlan, rise, riseCheck, roadBuilt, setGame, setSwitches, simulateDay, NO_YIELD, TILE_ANGLE, type TribeNow, UNIT_BUILDS, weighTrade, areaShare, army, bordersNow, canSail, chosenAdvisor, cityDetail, cityYields, coastal, conquestNow, dispatch, eraNow, foundAt, foundKinds, ground, hasWonder, homeState, idleSettler, joinedShields, joiningOf, joinsNow, kindAt, kindMask, knownKind, knownRivalCities, moodOf, nameOf, nativeAt, nativeMs, nativeSyncMs, natives, nearCitiesOf, nearForeign, peopleStudy, provinceHasLand, provinceOfTile, provinceShare, provinceStage, rates, resourceNear, reveal, rivalCityAt, rivalStartStates, scanNatives, sendTribe, setTargetState, shieldless, soldiersIn, startRaid, stateNameOf, stateShare, stateStage, supportOf, terrainNear, terrainOf, tilesOfArea, tilesOfState, tribeAt, tribesNow, unitsOpen, unreachable, visibleNatives, visibleRivalCities, visibleTribes, warNeed, workedByCity, workerBuilders, world, yieldOf } from '../sim/game';
+import { belowTop, nuclearLock, boardable, harbour, uplands, voyageDays, strategyOutlook, advisorsAnswer, awayOf, caravanFree, revolutionTargets, dayBegun, wonderCities, daysFinishedAtOnce, firstChoices, firstScopes, suggestedStudy, dayRunning, opponentsNow, saveState, startDay, stepDay, CITY_LEVEL_RINGS, bind, startGame, game, levelState, prepareDay, raidPlan, rise, riseCheck, roadBuilt, setGame, setSwitches, simulateDay, NO_YIELD, TILE_ANGLE, type TribeNow, UNIT_BUILDS, weighTrade, areaShare, army, bordersNow, canSail, chosenAdvisor, cityDetail, cityYields, coastal, conquestNow, dispatch, eraNow, foundAt, foundKinds, ground, hasWonder, homeState, idleSettler, joinedShields, joiningOf, joinsNow, kindAt, kindMask, knownKind, knownRivalCities, moodOf, nameOf, nativeAt, nativeMs, nativeSyncMs, natives, nearCitiesOf, nearForeign, peopleStudy, provinceHasLand, provinceOfTile, provinceShare, provinceStage, rates, resourceNear, reveal, rivalCityAt, rivalStartStates, scanNatives, sendTribe, setTargetState, shieldless, soldiersIn, startRaid, stateNameOf, stateShare, stateStage, supportOf, terrainNear, terrainOf, tilesOfArea, tilesOfState, tribeAt, tribesNow, unitsOpen, unreachable, visibleNatives, visibleRivalCities, visibleTribes, warNeed, workedByCity, workerBuilders, world, yieldOf } from '../sim/game';
 import { clearSave, loadSave, storeSave } from '../game/saveStore';
 import { cargoOf, isShip, SHIP_LIST, SHIPS } from '../game/ships';
 import { createGameHud, type AdvisorButton, type GameHudState, type ShipView } from '../ui/gameHud';
@@ -1146,7 +1146,7 @@ function updateCityQuick(lift: number) {
   const actions = [
     { id: 'card', label: 'Kaupunkikortti' },
     ...(cityInView() !== c ? [{ id: 'fly', label: 'Lennä kaupunkiin' }] : []),
-    ...(ownHand() && price > 0 && price <= p.gold ? [{ id: 'buy', label: `Osta ${BUILDS[c.build].name} · ${price} kultaa` }] : []),
+    ...(ownCity(c) && price > 0 && price <= p.gold ? [{ id: 'buy', label: `Osta ${BUILDS[c.build].name} · ${price} kultaa` }] : []),
   ];
   const at = toScreen(tileCenter(c.tile));
   cityQuick.update({ id: c.id, name: c.name, lines: cityLines(c, y), actions, x: at?.[0] ?? null, y: at ? at[1] - lift : null });
@@ -1227,7 +1227,7 @@ function areaView(): AreaView {
     kicker: LEVEL_NAMES[viewLevel], name,
     stats: open ? areaStats(inside) : [],
     rows: open ? [{ label: 'Aikakausi', value: era }, ...regionView(ref).rows.map(r => ({ label: r.label, value: plain(r.value) }))] : [],
-    actions: [advisor, ...(viewLevel === 3 && ownHand() ? [{ id: 'list', label: 'Luettelo' }] : []), ...up, codex],
+    actions: [advisor, ...(viewLevel === 3 && ownHand(advisorLevel()) ? [{ id: 'list', label: 'Luettelo' }] : []), ...up, codex],
   };
 }
 
@@ -1910,7 +1910,7 @@ function cityView(c: City, y: CityYield): CityView {
       : y.surplus <= 1 ? `Kasvaa hitaasti: ${ways.join(', ')}.` : null,
     advisor: (a => a.id === 'none' ? null : [`Neuvonantaja ${a.name}`, ...(a.person ? [' (', personRef(a.person), ')'] : []), ` hoitaa ${a.level === 'town' ? 'työmaat ja rakentamisen' : 'painotuksen ja rakentamisen'}.`])(levelAdvisor(c.chain && play!.progress.openLevel === 4 ? 'town' : 'city')),
     direction: play!.cityAdvisor === 'none' || !unitsOpen() ? null : `Suunta: ${c.strategy ? STRATEGY_NAMES[c.strategy] : 'neuvonantajan oma'} · vaihda`,
-    own: ownHand(),
+    own: ownCity(c),
     gold: play?.gold ?? 0,
     income: cityGold(c, y, rates().tax, rates().lux) - c.buildings.reduce((sum, b) => sum + UPKEEP[b], 0),
     research: researchLine(),
@@ -2028,8 +2028,16 @@ function advisorButtons(level: AdvisorLevel): AdvisorButton[] {
   const list = LEVEL_ADVISORS[level].list;
   return [...list.filter(id => id !== 'none'), 'none'].map(id => {
     const a = levelAdvisor(level, id);
-    return { id, role: a.name, person: a.person, does: a.does, chosen: id === chosen };
+    return { id, role: a.name, person: a.person, does: a.does, chosen: id === chosen, ...(id === 'none' ? ownWords(level) : {}) };
   });
+}
+
+/** The own hand's words on a level below the top one (STORY-014): the reins for a visit, and who goes on after. */
+function ownWords(level: AdvisorLevel): { role: string; does: string; act?: string } | Record<string, never> {
+  if (!play || !belowTop(level)) return {};
+  const kept = play.reins[level];
+  if (kept !== undefined) return { role: `Omat ohjat · ${levelAdvisor(level, kept).name} jatkaa, kun nouset`, does: 'Ohjaat tätä tasoa itse tämän käynnin ajan.' };
+  return chosenAdvisor(level) === 'none' ? {} : { role: 'Ota ohjat tämän käynnin ajaksi', does: `${levelAdvisor(level).name} jatkaa, kun nouset tason yläpuolelle.`, act: 'Ota ohjat tämän käynnin ajaksi' };
 }
 
 const advisorCard = createAdvisorCard(hud_root, {
@@ -2051,6 +2059,7 @@ function updateAdvisorCard() {
     level: `${ADVISOR_LEVEL_NAMES[level]} · ${ERA_NAMES[eraNow()]}`,
     options: advisorButtons(level).map(b => ({ id: b.id, name: b.role, does: b.does, selected: b.chosen, person: b.person })),
     log,
+    own: (w => ('role' in w ? w.role : undefined))(ownWords(level)),
   };
   if (advisorCard.visible) advisorCard.update(view);
   else advisorCard.show(view);
@@ -2303,7 +2312,7 @@ function updateAdvanceCard() {
   // A page of the Tietokirja opened from the card covers it (STORY-120)
   advanceCard.cover(codexCard.visible);
   const options = studyOptions();
-  const chosen = ownHand() ? p.research.target : suggestedStudy();
+  const chosen = ownHand('state') ? p.research.target : suggestedStudy();
   const advisor = p.stateAdvisor === 'none' ? null : STATE_ADVISORS[p.stateAdvisor].name;
   advanceCard.show({
     advance: a,
@@ -2661,10 +2670,35 @@ const onboarding = createOnboarding(hud_root, {
 });
 
 
-/** The player's own hand: every menu shows. Under an advisor of the level played, only the goal, the time and the advisor. */
-function ownHand(): boolean {
+/**
+ * The player's own hand: every menu shows. Under an advisor of the level played, only the goal, the
+ * time and the advisor. The reins taken on a level below the top one (STORY-014) give that level's
+ * own: asked with the level, the menus that belong to it show.
+ */
+function ownHand(level?: AdvisorLevel): boolean {
   if (classic || !play) return true;
-  return chosenAdvisor(advisorOfLevel(play.progress.openLevel)) === 'none';
+  if (chosenAdvisor(advisorOfLevel(play.progress.openLevel)) === 'none') return true;
+  return level !== undefined && play.reins[level] !== undefined;
+}
+
+/** A city's own choices (its builds, focus and buying) are the city area's, and a chain city's sites the city level's (STORY-014). */
+const ownCity = (c: City) => ownHand('city') || (!!c.chain && ownHand('town'));
+
+/** Each level's view level, as viewLevel counts it; the city level is the city area's, close to a city. */
+const MAP_LEVEL: Record<AdvisorLevel, number> = { town: 3, city: 3, province: 2, state: 1, planet: 0 };
+
+/**
+ * The reins the player took on a level below the top one go back to its advisor as the view rises
+ * above the level (STORY-014): the city level's as the view leaves the city, the others' as the
+ * view's level is above theirs. Only in play and not in a flight (the flight in from the start
+ * screen, the nuclear war's), as the player's command, so that a replay comes to the same game.
+ */
+function releaseRisen() {
+  if (!play || screen !== 'playing' || rig.flying) return;
+  for (const level of Object.keys(play.reins) as AdvisorLevel[]) {
+    const above = level === 'town' ? viewLevel < 3 || rig.dist > frames[3] * CITY_LEVEL_AT : viewLevel < MAP_LEVEL[level];
+    if (above) dispatch({ kind: 'release', level }, 'player');
+  }
 }
 
 /** Each level's question in the big advisor cards. */
@@ -2683,6 +2717,7 @@ function showPick(level: number) {
 /** Chips and panels of the province and state levels, and the unlocks. */
 function updateLevels() {
   if (!play || !game) return;
+  releaseRisen();
   const won = conquestNow();
   showPickPending();
   // A rise due between the days (a loaded game, a card answered) comes as the frame's
@@ -3421,17 +3456,17 @@ function updatePlay(dt: number) {
     ...meterOf(),
     level: viewLevel,
     solid: unitLayer.solid,
-    unit: u && ownHand() ? { name: u.name, status: unitStatus(play.units, u, world, id => TERRAIN_RULES[terrainOf(id)].name), kind: u.kind === 'settler' && u !== play.units.settler ? 'waiting' : u.kind, mode: u.mode, task: u.kind === 'settler' ? u.task : null, wonder: caravanFree(u) ? wonderCities(u)[0]?.name ?? null : null, ship: shipView(u) } : null,
+    unit: u && ownHand(advisorLevel()) ? { name: u.name, status: unitStatus(play.units, u, world, id => TERRAIN_RULES[terrainOf(id)].name), kind: u.kind === 'settler' && u !== play.units.settler ? 'waiting' : u.kind, mode: u.mode, task: u.kind === 'settler' ? u.task : null, wonder: caravanFree(u) ? wonderCities(u)[0]?.name ?? null : null, ship: shipView(u) } : null,
     flagTool: play.flagTool,
     city: play.cities[0]?.name ?? null,
     goal: (g => g && { text: g.text, reward: g.reward })(levelGoal(play.progress.openLevel)),
     advisor: levelAdvisor(advisorLevel()).name,
     advisors: advisorButtons(advisorLevel()),
-    own: ownHand(),
+    own: ownHand(advisorLevel()),
     // The list also where the advisor runs the province or the state (STORY-115)
-    list: viewLevel !== 0 && (ownHand() || viewLevel === 1 || viewLevel === 2),
+    list: viewLevel !== 0 && (ownHand(advisorLevel()) || viewLevel === 1 || viewLevel === 2),
     science: play.cities.length > 0,
-    research: !play.cities.length || play.researchOpen || !ownHand() ? null
+    research: !play.cities.length || play.researchOpen || !ownHand('state') ? null
       : play.research.target ? { text: `Tiede · ${studyName(play.research.target)} ${Math.min(100, Math.floor((play.research.bulbs / play.research.cost) * 100))} %`, choose: false }
       : play.research.available(foundKinds).length ? { text: 'Valitse tutkimus', choose: true } : null,
   };
@@ -3943,7 +3978,7 @@ frameStartPlanet();
       learned: play ? [...play.learned] : [], proposal: play?.proposal ?? null,
       gold: play?.gold ?? null,
       commands: play?.commands.entries.map(e => ({ day: e.day, by: e.by, kind: e.cmd.kind })) ?? [],
-      research: play ? { ...play.research.save(), cost: play.research.cost } : null, tax: play?.tax ?? null, lux: play?.lux ?? null, gov: play?.gov ?? null, revolutionTo: play?.revolutionTo ?? null, townAdvisor: play?.townAdvisor ?? null, cityAdvisor: play?.cityAdvisor ?? null, provinceAdvisor: play?.provinceAdvisor ?? null, tileOpen: play?.tileOpen ?? null, stateAdvisor: play?.stateAdvisor ?? null, planetAdvisor: play?.planetAdvisor ?? null, targetState: play?.targetState ?? null, targetProvince: play?.targetProvince ?? null, goal: (play && levelGoal(play.progress.openLevel)?.text) ?? null,
+      research: play ? { ...play.research.save(), cost: play.research.cost } : null, tax: play?.tax ?? null, lux: play?.lux ?? null, gov: play?.gov ?? null, revolutionTo: play?.revolutionTo ?? null, townAdvisor: play?.townAdvisor ?? null, cityAdvisor: play?.cityAdvisor ?? null, provinceAdvisor: play?.provinceAdvisor ?? null, tileOpen: play?.tileOpen ?? null, stateAdvisor: play?.stateAdvisor ?? null, planetAdvisor: play?.planetAdvisor ?? null, reins: play ? { ...play.reins } : null, targetState: play?.targetState ?? null, targetProvince: play?.targetProvince ?? null, goal: (play && levelGoal(play.progress.openLevel)?.text) ?? null,
     };
   },
 };

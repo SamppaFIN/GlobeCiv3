@@ -20,7 +20,7 @@
  * - Not yet here, to move with the day's systems (PLAN-092 phase C): the day inside a frame of
  *   several days (tickDay) and the units' sight finding ruins (scouting), which become arguments.
  */
-import type { CityAdvisor, PlanetAdvisor, ProvinceAdvisor, StateAdvisor, TownAdvisor } from '../game/advisors';
+import type { AdvisorLevel, CityAdvisor, PlanetAdvisor, ProvinceAdvisor, StateAdvisor, TownAdvisor } from '../game/advisors';
 import type { City } from '../game/cities';
 import type { CommandLog } from '../game/commands';
 import type { Ties } from '../game/diplomacy';
@@ -94,6 +94,11 @@ export interface GameState {
   /** The planet-level advisor, what it did lately, and the target state, or −1 (STORY-057). */
   planetAdvisor: PlanetAdvisor;
   planetLog: Rich[];
+  /**
+   * The reins the player took on a level below the top one (STORY-014): the advisor each level had,
+   * which goes on when the view rises above it (the release command).
+   */
+  reins: Partial<Record<AdvisorLevel, string>>;
   targetState: number;
   /** What has stopped the game once already (STORY-017). */
   firsts: Set<FirstKind>;

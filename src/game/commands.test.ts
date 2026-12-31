@@ -47,6 +47,7 @@ function world(): TestWorld {
     settled,
     founded,
     advisors,
+    release: (level: AdvisorLevel) => { acts.push(`release ${level}`); return level === 'city'; },
     advise: (level: AdvisorLevel, advisor: string) => { if (!({ town: TOWN_ADVISOR_LIST, city: CITY_ADVISOR_LIST, province: PROVINCE_ADVISOR_LIST, state: STATE_ADVISOR_LIST, planet: PLANET_ADVISOR_LIST }[level] as readonly string[]).includes(advisor)) return false; advisors[level] = advisor; return true; },
     // Only the marked site can be set out for, as the HUD's button
     found: (tile: number) => { if (tile !== FOREST) return false; founded.push(tile); return true; },
@@ -97,6 +98,13 @@ describe('commands', () => {
     expect(execute({ kind: 'advise', level: 'state', advisor: 'war' }, w)).toBe(true);
     expect(execute({ kind: 'advise', level: 'city', advisor: 'none' }, w)).toBe(true);
     expect(w.advisors).toEqual({ city: 'none', province: 'none', state: 'war', planet: 'none' });
+  });
+
+  it('a release goes to the world with its level (STORY-014)', () => {
+    const w = world();
+    expect(execute({ kind: 'release', level: 'city' }, w)).toBe(true);
+    expect(execute({ kind: 'release', level: 'province' }, w)).toBe(false);
+    expect(w.acts).toEqual(['release city', 'release province']);
   });
 
   it('a card\'s answer takes effect only while the card waits, once (STORY-095)', () => {

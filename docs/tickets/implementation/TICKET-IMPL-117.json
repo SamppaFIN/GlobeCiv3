@@ -1,0 +1,20 @@
+{
+  "id": "TICKET-IMPL-117",
+  "story": "STORY-014",
+  "plan": "PLAN-117",
+  "implemented_by_model": "Opus 5.5 (Enki)",
+  "status": "review",
+  "change_summary": "Ohjat käyntikerraksi: Ohjaan itse tasolla, joka on ylimmän avoimen tason alapuolella, muistaa tason neuvonantajan (GameState.reins, setAdvisor), ja uusi komento release (src/game/commands.ts) palauttaa sen ja kertoo, kuka jatkaa. Näkymä antaa releasen pelaajan komentona, kun se nousee tason yläpuolelle (releaseRisen, src/globe/main.ts): kaupunkitason ohjat, kun näkymä loittonee kaupunkitason etäisyyden (CITY_LEVEL_AT) yli, muut, kun näkymän taso on tason yläpuolella; vain pelitilassa eikä lennon aikana. ownHand(level) antaa ohjien tason omat ohjaimet: yksikköpaneeli, luettelo ja kaupunkikortin valinnat (ownCity) kaupunkialueella ja kaupunkitasolla, tutkimus vain valtiotasolla. Alemmalla tasolla Ohjaan itse -napin teksti on 'Ota ohjat tämän käynnin ajaksi' HUDissa ja kortissa, ja ohjien ollessa pelaajalla 'Omat ohjat · Kasvattaja jatkaa, kun nouset'. Ohjien otto ja palautus eivät tyhjennä Viimeksi-listaa. Tallennus: reins valinnaisena, validoitu (taso ylimmän alapuolella ja omassa ohjauksessa, neuvonantaja tason omista, ei none), ja release lokissa hyväksytään. Kriteeri 1: ei koodimuutosta tässä storyssa (STORY-135).",
+  "impact_analysis": {
+    "affected_callers": [
+      "setAdvisor ja chooseAdvisor (src/sim/game.ts): advise-komento alemmalla tasolla",
+      "ownHand ja ownCity (src/globe/main.ts): yksikköpaneeli, pikapaneelin osto, luettelo, kaupunkikortti ja tutkimusrivi",
+      "advisorButtons, ownWords ja neuvonantajakortti (src/ui/advisorCard.ts, src/ui/gameHud.ts)",
+      "validateSave ja commandOf (src/game/save.ts)"
+    ],
+    "risk": "Pieni: ilman ohjia kaikki ownHand-kohdat antavat saman kuin ennen, ja kultaiset tilat ovat ennallaan. Release on ainoa uusi komento, jonka näkymä antaa ilman napautusta; se annetaan vain, kun ohjat ovat pelaajalla."
+  },
+  "notes": "Muistiin ja tallennukseen tulee uusi valinnainen kenttä reins (sääntö 8: vanha tallennus latautuu ilman sitä, testattu). Puhelimella HUD näyttää vain valitun neuvonantajan, joten ohjat otetaan neuvonantajakortista.",
+  "commit": null,
+  "progress": 100
+}

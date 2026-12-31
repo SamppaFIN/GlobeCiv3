@@ -39,6 +39,8 @@ export type Command =
   | { kind: 'study'; target: Study }
   /** A level's advisor (STORY-096): one of its three, or 'none' for the player's own hand. */
   | { kind: 'advise'; level: AdvisorLevel; advisor: string }
+  /** The view rose above a level whose reins the player took (STORY-014): its advisor goes on. */
+  | { kind: 'release'; level: AdvisorLevel }
   /** The city on the tile buys what it builds, out of the treasury (STORY-038, STORY-098). */
   | { kind: 'buy'; city: number }
   /** The realm aims at this province: the province level's goal (STORY-111). */
@@ -110,7 +112,7 @@ export type RaidChoice = 'build' | 'buy' | 'later';
 export const RAID_CHOICES: readonly RaidChoice[] = ['build', 'buy', 'later'];
 
 export type CommandKind = Command['kind'];
-export const COMMAND_KINDS: readonly CommandKind[] = ['found', 'settle', 'build', 'move', 'study', 'advise', 'buy', 'target', 'site', 'raid', 'treaty', 'learned',
+export const COMMAND_KINDS: readonly CommandKind[] = ['found', 'settle', 'build', 'move', 'study', 'advise', 'release', 'buy', 'target', 'site', 'raid', 'treaty', 'learned',
   'mode', 'task', 'pick', 'skip', 'flag', 'focus', 'tax', 'lux', 'revolution', 'plan', 'line', 'aim', 'pact', 'trade', 'help', 'strategy', 'voyage', 'nuclear'];
 
 /** Who gave a command: the player, the people on their own, or an advisor's level. */
@@ -138,6 +140,8 @@ export interface CommandWorld {
   settle(tile: number): boolean;
   /** Set a level's advisor; false when it is not one of that level's. */
   advise(level: AdvisorLevel, advisor: string): boolean;
+  /** Give a level whose reins the player took back to its advisor (STORY-014); false when the player holds none there. */
+  release(level: AdvisorLevel): boolean;
   /** Buy what the city on the tile builds; false when there is nothing to buy or too little gold. */
   buy(tile: number): boolean;
   /** Aim at a province; false when it is no province to aim at (STORY-111). */
@@ -182,6 +186,8 @@ export function execute(cmd: Command, w: CommandWorld): boolean {
       return w.found(cmd.tile);
     case 'advise':
       return w.advise(cmd.level, cmd.advisor);
+    case 'release':
+      return w.release(cmd.level);
     case 'buy':
       return w.buy(cmd.city);
     case 'target':

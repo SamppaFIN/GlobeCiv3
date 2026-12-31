@@ -1,0 +1,99 @@
+{
+  "id": "TICKET-TEST-117",
+  "story": "STORY-014",
+  "implementation_ticket": "TICKET-IMPL-117",
+  "status": "in_progress",
+  "ai_testing": {
+    "environment": "Paikallinen Linux (Intel Xeon 2,80 GHz, 2 vCPU); Vitest 5 Nodessa (Node 22), Chromium headless (Playwright 1.64), siemen 42",
+    "tooling": "Vitest, Playwright",
+    "cases": [
+      {
+        "steps": "tests/sim/reins.test.ts: ohjat valtiotason ollessa ylin (Kasvattaja-tapa, päivä 200)",
+        "expected": "Ohjaan itse alemmalla tasolla muistaa neuvonantajan, toistettu ei korvaa, release palauttaa ja on pelaajan komento lokissa, release ilman ohjia ei tee mitään eikä mene lokiin, toinen valinta unohtaa muistetun, ylimmän tason oma ohjaus on pysyvä, Viimeksi-lista säilyy",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "tests/sim/reins.test.ts: tallennus",
+        "expected": "reins tallentuu ja latautuu, tyhjää ei tallenneta, vanha tallennus latautuu ilman sitä, ja ylin taso, päällä oleva neuvonantaja, none, tuntematon taso tai neuvonantaja ja väärä muoto hylätään",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "tests/sim/reins.test.ts: uusinta",
+        "expected": "Peli, jossa ohjat otettiin päivänä 200 ja palautettiin päivänä 230, uusitaan tallennuksen komentolokista samaan tilaan päivänä 260",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "src/game/commands.test.ts: release",
+        "expected": "Komento kulkee maailmalle tasoineen",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "tests/e2e/reins.e2e.ts, työpöytä: uusi alku, neuvonantajat joka tasolla, valtiotaso ylin",
+        "expected": "Kaupunkialueella ei yksikköpaneelia ennen ohjia; Ota ohjat antaa yksikköpaneelin, moodin vaihto ja rakennusvalinta ovat pelaajan komentoja; nousu läänitasolle palauttaa Kasvattajan, kertoo sen ja release on lokissa; kaupunkitason ohjat palautuvat loitonnettaessa kaupunkialueelle; konsoli puhdas",
+        "result": "Läpi; kuvakaappaukset reins-taken.png ja reins-released.png",
+        "outcome": "pass"
+      },
+      {
+        "steps": "tests/e2e/reins.e2e.ts: tallennus ja Jatka",
+        "expected": "Ohjat tulevat tallennuksen mukana, laskeutuminen kaupunkialueelle ei palauta niitä, eikä lento anna releasea",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "tests/e2e/reins.e2e.ts, puhelin 390 × 844",
+        "expected": "Ohjat otetaan neuvonantajakortista vähintään 44 px:n napilla, ja yksikköpaneeli tulee näkyviin",
+        "result": "Läpi; kuvakaappaus reins-phone.png",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Vitest koko sarja",
+        "expected": "Vihreä, kultaiset tilat ennallaan",
+        "result": "532 testiä läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "E2E paikallisesti: reins, advisors, state-advisors, province-advisors, onboarding, opponents, golden, city, advance-card ja settlement",
+        "expected": "Vihreä",
+        "result": "21 läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "Kriteeri 1: myöhäisen päivän kesto Nodessa, siemen 42, päivät 601–700, mediaani / p95 / suurin",
+        "expected": "Mediaani enintään 20 ms kolmella neuvonantajatavalla",
+        "result": "Tällä koneella (Intel Xeon 2,80 GHz, 2 vCPU, kaksi ajoa): Rakentaja 11,3–11,8 / 14,9–20,5 / 18–24 ms, Kasvattaja 29,9–35,5 / 40–54 / 88–109 ms, Kartoittaja 28,9–29,0 / 38–39 / 56 ms. Ennen STORY-135:tä samalla koneella (7520ab2): 36,8 / 65 / 72, 76,4 / 109 / 118 ja 170,5 / 212 / 252 ms. Raja 20 ms asetettiin aiemman konttikoneen mittauksesta (Kasvattaja 13,0 ja Kartoittaja 17,7 ms), joka oli tähän verrattuna noin 2,3 kertaa nopeampi, eikä sen suoritinta kirjattu. Tällä koneella raja ei täyty kahdella tavalla. Selain laskee päivän enintään 3 ms:n paloina (STORY-117), joten 4×-nopeudella (noin 22 framea päivässä) mahtuu noin 66 ms:n päivä; täällä p95 on enintään 54 ms.",
+        "outcome": "fail"
+      },
+      {
+        "steps": "CI",
+        "expected": "Vihreä",
+        "result": "Ei ajettu",
+        "outcome": "not_run"
+      },
+      {
+        "steps": "Erillinen katselmointi (Utu)",
+        "expected": "Tehty",
+        "result": "Ei tehty",
+        "outcome": "not_run"
+      }
+    ]
+  },
+  "human_acceptance": {
+    "checked_items": [
+      {
+        "item": "Ota ohjat ja neuvonantajan paluu tuntuvat luontevilta",
+        "checked": false
+      },
+      {
+        "item": "Kriteerin 1 raja ratkaistu",
+        "checked": false
+      }
+    ],
+    "decision": null,
+    "signed_by": null,
+    "date": null
+  }
+}

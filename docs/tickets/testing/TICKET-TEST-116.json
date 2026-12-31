@@ -40,7 +40,7 @@
       {
         "steps": "Myöhäisen päivän kesto, päivät 601–700",
         "expected": "Kasvattaja- ja Rakentaja-tapa nopeutuvat",
-        "result": "Mediaani / p95: Kasvattaja 33,9 / 52,7 → 13,0 / 18,6 ms, Rakentaja 18,3 / 22,4 → 5,3 / 6,9 ms, Kartoittaja ennallaan 17,7 / 21,6 ms (Node 22, 2 vCPU; ei selain)",
+        "result": "Aiempi konttikone (suoritin kirjaamatta), mediaani / p95: Kasvattaja 33,9 / 52,7 → 13,0 / 18,6 ms, Rakentaja 18,3 / 22,4 → 5,3 / 6,9 ms. Korjaus 2026-12-31: Kartoittaja-tavan \"ennallaan\" vertasi vain esitarkistusta; samalla koneella (Intel Xeon 2,80 GHz, 2 vCPU) ennen STORY-135:tä 170,5 ms ja sen jälkeen 29,0 ms (mediaani). Node 22, ei selain.",
         "outcome": "pass"
       },
       {

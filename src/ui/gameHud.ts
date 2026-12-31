@@ -38,6 +38,8 @@ export interface AdvisorButton {
   person: Person | null;
   does: string;
   chosen: boolean;
+  /** The button's words while not chosen, in place of "Vaihda neuvonantajaksi …": the reins for a visit (STORY-014). */
+  act?: string;
 }
 
 export interface GameHudState {
@@ -194,7 +196,7 @@ export function createGameHud(root: HTMLElement, on: GameHudHandlers): { update(
   const advisors = q<HTMLElement>('.hud-advisors');
   let advisorsKey = '';
   const drawAdvisors = (list: AdvisorButton[]) => {
-    const key = list.map(a => `${a.id}:${a.person?.id ?? ''}:${a.chosen}`).join(',');
+    const key = list.map(a => `${a.id}:${a.person?.id ?? ''}:${a.chosen}:${a.role}`).join(',');
     if (key === advisorsKey) return;
     advisorsKey = key;
     advisors.replaceChildren();
@@ -206,7 +208,7 @@ export function createGameHud(root: HTMLElement, on: GameHudHandlers): { update(
       b.innerHTML = a.person ? portraitSvg(a.person, 40) : ownHandSvg(40);
       // The person and what they add while chosen (STORY-107)
       const who = a.person ? `, ${a.person.name} ${a.person.title}: ${describeBonus(a.person.level, a.person.bonus)}` : '';
-      b.setAttribute('aria-label', a.chosen ? `Neuvonantaja: ${a.role}${who}` : `Vaihda neuvonantajaksi ${a.role}${who}`);
+      b.setAttribute('aria-label', a.chosen ? `Neuvonantaja: ${a.role}${who}` : a.act ?? `Vaihda neuvonantajaksi ${a.role}${who}`);
       b.setAttribute('aria-pressed', String(a.chosen));
       b.title = `${a.role}${who}: ${a.does}`;
       b.addEventListener('click', () => (a.chosen ? on.openAdvisor() : on.chooseAdvisor(a.id)));

@@ -642,12 +642,12 @@
         "Kun taso on noussut, alempi taso jatkaa neuvonantajien ohjaamana koko tarkkuudella, ja myöhäisen pelin päivä pysyy rajattuna: Nodessa siemenellä 42 päivien 601–700 mediaani on kolmella neuvonantajatavalla enintään 20 ms, ja selain laskee päivän enintään 3 ms:n paloina (STORY-117 ja 135). Sama siemen ja samat komennot tuottavat saman pelin.",
         "Pelaaja voi palata alemmalle tasolle ja ottaa ohjat (komento). Kun hän nousee tason yläpuolelle, sama neuvonantaja jatkaa (komento). Ohjat tallentuvat, ja vanha tallennus latautuu."
       ],
-      "status": "in_progress",
-      "progress": 10,
+      "status": "review",
+      "progress": 90,
       "linked": {
         "plan": "PLAN-117",
-        "implementation": null,
-        "testing": null
+        "implementation": "TICKET-IMPL-117",
+        "testing": "TICKET-TEST-117"
       }
     },
     {

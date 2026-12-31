@@ -12,6 +12,9 @@ import { renderRich, type Rich, type RichLinks } from './richText';
 
 const CLOSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5 L19 19 M19 5 L5 19"/></svg>';
 
+/** The own hand at the top level: every menu shows (STORY-096). */
+const OWN_HAND = 'Ohjaan itse: kaikki valikot esiin';
+
 export interface AdvisorView {
   /** The level the advisor runs and the era: "Kaupunkialue · Varhaisaika". */
   level: string;
@@ -19,6 +22,8 @@ export interface AdvisorView {
   options: { id: string; name: string; does: string; selected: boolean; person?: Person | null }[];
   /** What the advisor did lately, the newest first: coloured, its cities and units linked (STORY-103). */
   log: Rich[];
+  /** The own hand's words on a level below the top one: the reins for a visit (STORY-014). */
+  own?: string;
 }
 
 export interface AdvisorCard {
@@ -42,7 +47,7 @@ export function createAdvisorCard(root: HTMLElement, on: { close(): void; choose
     <div class="city-builds advisor-options" role="radiogroup" aria-labelledby="advisor-options-label">
       <span id="advisor-options-label" class="city-build-label">Kuka hoitaa tason puolestasi</span>
     </div>
-    <button class="btn btn-secondary advisor-own" type="button" aria-pressed="false">Ohjaan itse: kaikki valikot esiin</button>
+    <button class="btn btn-secondary advisor-own" type="button" aria-pressed="false">${OWN_HAND}</button>
     <span class="city-build-label">Viimeksi</span>
     <ul class="city-area advisor-log"></ul>`;
   root.appendChild(el);
@@ -58,6 +63,7 @@ export function createAdvisorCard(root: HTMLElement, on: { close(): void; choose
     q('.advisor-level').textContent = v.level;
     options.querySelectorAll('.city-build').forEach(o => o.remove());
     q('.advisor-own').setAttribute('aria-pressed', String(v.options.some(o => o.id === 'none' && o.selected)));
+    q('.advisor-own').textContent = v.own ?? OWN_HAND;
     for (const o of v.options.filter(x => x.id !== 'none')) {
       const b = document.createElement('button');
       b.type = 'button';

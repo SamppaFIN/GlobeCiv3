@@ -29,7 +29,7 @@ import type { Relation, Ties } from './diplomacy';
 import { TERRAINS, type ResourceKind } from './terrainTypes';
 import { ERAS } from './persons';
 import { GOVERNMENT_LIST, REVOLUTION_TARGETS, type Government, type RevolutionTarget } from './government';
-import { ADVISOR_LEVELS, CITY_ADVISOR_LIST, PLANET_ADVISOR_LIST, PROVINCE_ADVISOR_LIST, STATE_ADVISOR_LIST, TOWN_ADVISOR_LIST, TOWN_OF_CITY, type CityAdvisor, type PlanetAdvisor, type ProvinceAdvisor, type StateAdvisor, type TownAdvisor } from './advisors';
+import { ADVISOR_LEVELS, CITY_ADVISOR_LIST, PLANET_ADVISOR_LIST, PROVINCE_ADVISOR_LIST, STATE_ADVISOR_LIST, TOWN_ADVISOR_LIST, TOWN_OF_CITY, type AdvisorLevel, type CityAdvisor, type PlanetAdvisor, type ProvinceAdvisor, type StateAdvisor, type TownAdvisor } from './advisors';
 import { ACTORS, COMMAND_KINDS, FIRST_SCOPES, PACT_ACTS, RAID_CHOICES, type Command, type Logged } from './commands';
 import { TRADE_IDS } from './trade';
 
@@ -113,6 +113,8 @@ export interface SaveData {
   stateAdvisor: StateAdvisor;
   /** The planet-level advisor and the target state, or −1 (STORY-057); saves from before have none. */
   planetAdvisor: PlanetAdvisor;
+  /** The reins the player holds on levels below the top one, and the advisors that go on after (STORY-014); saves from before have none. */
+  reins?: Partial<Record<AdvisorLevel, string>>;
   /** What has already stopped the game once (STORY-017): later ones are notices. Missing in older saves. */
   firsts?: FirstKind[];
   targetState: number;
@@ -157,6 +159,22 @@ const MAX_ORDERS = LAST_ROUND * 100;
 
 class Invalid extends Error {}
 const fail = (what: string): never => { throw new Invalid(what); };
+
+/** Each level's advisors, the own hand among them. */
+const ADVISOR_LISTS: Record<AdvisorLevel, readonly string[]> = { town: TOWN_ADVISOR_LIST, city: CITY_ADVISOR_LIST, province: PROVINCE_ADVISOR_LIST, state: STATE_ADVISOR_LIST, planet: PLANET_ADVISOR_LIST };
+const LEVEL_NUMBER: Record<AdvisorLevel, number> = { town: 4, city: 3, province: 2, state: 1, planet: 0 };
+
+/** The reins held in a save (STORY-014): each on a level below the top one, in the player's hand, with one of its advisors to go on. */
+function reinsOf(v: unknown, openLevel: number, chosen: Record<AdvisorLevel, unknown>): Partial<Record<AdvisorLevel, string>> {
+  const o = obj(v, 'reins');
+  const out: Partial<Record<AdvisorLevel, string>> = {};
+  for (const [key, advisor] of Object.entries(o)) {
+    const level = oneOf(key, ADVISOR_LEVELS, 'reins level');
+    if (LEVEL_NUMBER[level] <= openLevel || (chosen[level] ?? 'none') !== 'none') fail('reins');
+    out[level] = oneOf(advisor, ADVISOR_LISTS[level].filter(a => a !== 'none'), 'reins advisor');
+  }
+  return out;
+}
 
 const obj = (v: unknown, what: string): Record<string, unknown> =>
   (v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : fail(what));
@@ -241,9 +259,10 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
         case 'nuclear': return { kind, order: obj(c.order, 'order').kind === 'start' ? { kind: 'start' } : orderOf(c.order) };
         case 'advise': {
           const level = oneOf(c.level, ADVISOR_LEVELS, 'advisor level');
-          const list: readonly string[] = { town: TOWN_ADVISOR_LIST, city: CITY_ADVISOR_LIST, province: PROVINCE_ADVISOR_LIST, state: STATE_ADVISOR_LIST, planet: PLANET_ADVISOR_LIST }[level];
-          return { kind, level, advisor: oneOf(c.advisor, list, 'advisor') };
+          return { kind, level, advisor: oneOf(c.advisor, ADVISOR_LISTS[level], 'advisor') };
         }
+        case 'release':
+          return { kind, level: oneOf(c.level, ADVISOR_LEVELS, 'advisor level') };
       }
     };
     // A nuclear war under way (STORY-133): the living rivals in order, then the player, and orders the rules allow
@@ -518,6 +537,8 @@ export function validateSave(raw: unknown, limits: SaveLimits): SaveData | null 
       provinceAdvisor: s.provinceAdvisor === undefined ? 'none' : oneOf(s.provinceAdvisor, PROVINCE_ADVISOR_LIST, 'provinceAdvisor'),
       stateAdvisor: s.stateAdvisor === undefined ? 'none' : oneOf(s.stateAdvisor, STATE_ADVISOR_LIST, 'stateAdvisor'),
       planetAdvisor: s.planetAdvisor === undefined ? 'none' : oneOf(s.planetAdvisor, PLANET_ADVISOR_LIST, 'planetAdvisor'),
+      // The reins held (STORY-014): only on a level below the top one, in the player's hand now, with an advisor to go on
+      ...(s.reins === undefined ? {} : { reins: reinsOf(s.reins, openLevel, { town: townAdvisor, city: s.townAdvisor === undefined && openLevel === 4 ? 'none' : cityAdvisor, province: s.provinceAdvisor, state: s.stateAdvisor, planet: s.planetAdvisor }) }),
       firsts: s.firsts === undefined ? [] : list(s.firsts, 'firsts', v => oneOf(v, FIRST_KINDS, 'first'), FIRST_KINDS.length),
       targetState: s.targetState === undefined ? -1 : int(s.targetState, 'target state', -1, Math.ceil(limits.cityAreas / 49)),
       ...(s.treaty === undefined || s.treaty === null ? {} : (t => ({
