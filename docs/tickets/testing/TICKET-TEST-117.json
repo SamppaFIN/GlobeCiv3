@@ -33,13 +33,31 @@
       },
       {
         "steps": "tests/e2e/reins.e2e.ts, työpöytä: uusi alku, neuvonantajat joka tasolla, valtiotaso ylin",
-        "expected": "Kaupunkialueella ei yksikköpaneelia ennen ohjia; Ota ohjat antaa yksikköpaneelin, moodin vaihto ja rakennusvalinta ovat pelaajan komentoja; nousu läänitasolle palauttaa Kasvattajan, kertoo sen ja release on lokissa; kaupunkitason ohjat palautuvat loitonnettaessa kaupunkialueelle; konsoli puhdas",
-        "result": "Läpi; kuvakaappaukset reins-taken.png ja reins-released.png",
+        "expected": "Kaupunkialueella ei yksikköpaneelia ennen ohjia; Ota ohjat antaa yksikköpaneelin, moodin vaihto ja rakennusvalinta ovat pelaajan komentoja; nousu läänitasolle palauttaa Kasvattajan, kertoo sen ja release on lokissa; kaupunkitason ohjat palautuvat loitonnettaessa kaupunkialueelle; konsoli puhdas; kaupunkialueen ohjilla kaupunkikortin tutkimus ei näy; kaupunkitason ohjilla kortissa näkyvät työmaat mutta ei rakentamista eikä tutkimusta",
+        "result": "Läpi (myös katselmoinnin jälkeen); kuvakaappaukset reins-taken.png ja reins-released.png",
         "outcome": "pass"
       },
       {
         "steps": "tests/e2e/reins.e2e.ts: tallennus ja Jatka",
         "expected": "Ohjat tulevat tallennuksen mukana, laskeutuminen kaupunkialueelle ei palauta niitä, eikä lento anna releasea",
+        "result": "Läpi",
+        "outcome": "pass"
+      },
+      {
+        "steps": "tests/e2e/reins.e2e.ts: kaupunkitason ohjat ja Jatka",
+        "expected": "Tallennettu kaupunkitason ohja säilyy laskeutumisessa, eikä releasea tule",
+        "result": "Läpi; ilman korjausta testi epäonnistuu (ohjat palautuivat laskeutumisessa)",
+        "outcome": "pass"
+      },
+      {
+        "steps": "tests/e2e/reins.e2e.ts: valtiotason ohjat planeettatason ollessa ylin",
+        "expected": "Ohjat otetaan valtiotasolla, ne pysyvät kaupunkialueella, kaupunkikortin Tiede-nappi avaa tutkimuskortin, veron muutos on pelaajan komento, ja planeettatasolle noustessa Laajentaja jatkaa",
+        "result": "Läpi; kuvakaappaus reins-state.png",
+        "outcome": "pass"
+      },
+      {
+        "steps": "tests/e2e/reins.e2e.ts: noustessa omaan ohjaukseen jäänyt kaupunkialue",
+        "expected": "Ylimmän alapuolella sen yksikköpaneeli näkyy, eikä noustessa tule releasea",
         "result": "Läpi",
         "outcome": "pass"
       },
@@ -52,19 +70,19 @@
       {
         "steps": "Vitest koko sarja",
         "expected": "Vihreä, kultaiset tilat ennallaan",
-        "result": "532 testiä läpi",
+        "result": "532 testiä läpi (myös katselmoinnin korjausten jälkeen)",
         "outcome": "pass"
       },
       {
-        "steps": "E2E paikallisesti: reins, advisors, state-advisors, province-advisors, onboarding, opponents, golden, city, advance-card ja settlement",
+        "steps": "E2E paikallisesti katselmoinnin korjausten jälkeen: reins, advisors, state-advisors, province-advisors, city, science, golden, settlement ja chains",
         "expected": "Vihreä",
-        "result": "21 läpi",
+        "result": "18 läpi (ennen korjauksia lisäksi onboarding, opponents ja advance-card: 21 läpi)",
         "outcome": "pass"
       },
       {
         "steps": "Kriteeri 1: myöhäisen päivän kesto Nodessa, siemen 42, päivät 601–700, mediaani / p95 / suurin",
         "expected": "Mediaani enintään 20 ms kolmella neuvonantajatavalla",
-        "result": "Tällä koneella (Intel Xeon 2,80 GHz, 2 vCPU, kaksi ajoa): Rakentaja 11,3–11,8 / 14,9–20,5 / 18–24 ms, Kasvattaja 29,9–35,5 / 40–54 / 88–109 ms, Kartoittaja 28,9–29,0 / 38–39 / 56 ms. Ennen STORY-135:tä samalla koneella (7520ab2): 36,8 / 65 / 72, 76,4 / 109 / 118 ja 170,5 / 212 / 252 ms. Raja 20 ms asetettiin aiemman konttikoneen mittauksesta (Kasvattaja 13,0 ja Kartoittaja 17,7 ms), joka oli tähän verrattuna noin 2,3 kertaa nopeampi, eikä sen suoritinta kirjattu. Tällä koneella raja ei täyty kahdella tavalla. Selain laskee päivän enintään 3 ms:n paloina (STORY-117), joten 4×-nopeudella (noin 22 framea päivässä) mahtuu noin 66 ms:n päivä; täällä p95 on enintään 54 ms.",
+        "result": "Tällä koneella (Intel Xeon 2,80 GHz, 2 vCPU, Node 22) STORY-135:n kolmannen commitin (19325c3) jälkeen: Rakentaja 10,1 / 13,1 / 16,3 ms, Kasvattaja 16,3 / 25,9 / 53,3 ms, Kartoittaja 20,5 / 28,0 / 37,1 ms (mediaani / p95 / suurin). Ennen sitä samalla koneella: 11,3 / 14,9 / 18, 29,9 / 40,0 / 88 ja 29,0 / 38,4 / 56 ms, ja ennen STORY-135:tä (7520ab2) 36,8 / 65 / 72, 76,4 / 109 / 118 ja 170,5 / 212 / 252 ms. Kartoittaja-tapa ylittää rajan 20 ms niukasti (0,5 ms) tällä koneella; aiempi konttikone oli noin 2,3 kertaa nopeampi (siellä Rakentaja 5,3 ja Kasvattaja 13,0 ms jo ennen 19325c3:a). Arvio selaimesta: päivä lasketaan enintään 3 ms:n paloina, joten 60 fps:llä 4×-nopeudella (noin 22 framea päivässä) mahtuu noin 66 ms:n päivä ja 30 fps:n puhelimella (noin 11 framea) noin 33 ms:n päivä; täällä p95 on enintään 28 ms, mutta suurin päivä 53 ms ylittää puhelimen 4×-rajan, jolloin päivä vain kestää pidempään (kellon jono, STORY-117). Puhelinta ei ole mitattu.",
         "outcome": "fail"
       },
       {
@@ -76,8 +94,8 @@
       {
         "steps": "Erillinen katselmointi (Utu)",
         "expected": "Tehty",
-        "result": "Ei tehty",
-        "outcome": "not_run"
+        "result": "Hyväksytty muutoksin (0c9298c). Löydökset ja ratkaisut: 1) kaupunkikortin tutkimus aukesi kaupunkialueen ohjilla (vakava) → ownScience ja testi; 2) noustessa omaan ohjaukseen jäänyt taso ei saanut ohjaimia (vakava) → ownHand(level) on tason oma ohjaus, ohjat tai ei, ja testi; 3) kaupunkitason ohjien painotus ja rakentaminen jäivät kaupunkialueen neuvonantajalle (pieni) → kaupunkitason ohjat antavat vain työmaat; 4) tasorajan nipistely palautti ohjat (pieni) → release odottaa eleen loppua ja kaupunkitasolla 25 %:n marginaalia; 5) tutkimuskortti ei avaudu valtiotason näkymässä (pieni, vanha rajoitus) → kirjattu: kortti aukeaa kaupunkialueella kaupunkikortin Tiede-napista, ja testi todentaa valtion ohjilla verot sieltä; 6) kaupunkitason ohjat palautuivat Jatka-laskeutumisessa (pieni) → laskeutuminen kaupunkitasolle, testi toistaa vian ilman korjausta; 7) kriteerin 1 kirjaus vajaa (pieni) → suurin päivä ja 30 fps:n puhelin lisätty, arvio merkitty arvioksi; 8) release kesken päivän, ydinsota, testin valintasuodatin ja testiaukot (huomio) → release odottaa päivän loppua, ydinsota kirjattu tarkoitukselliseksi, suodatin korjattu, testit lisätty.",
+        "outcome": "pass"
       }
     ]
   },

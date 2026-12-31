@@ -44,9 +44,15 @@
         "outcome": "pass"
       },
       {
+        "steps": "Kolmas commit (19325c3): tilan tiivisteet päivinä 601–700 kolmella tavalla, koko Vitest-sarja ja E2E (golden, chains, settlement)",
+        "expected": "Sama peli",
+        "result": "Tiivisteet samat; 532 testiä läpi; E2E läpi. Myöhäinen päivä (Intel Xeon 2,80 GHz, 2 vCPU): Rakentaja 11,3 → 10,1, Kasvattaja 29,9 → 16,3 ja Kartoittaja 29,0 → 20,5 ms (mediaani)",
+        "outcome": "pass"
+      },
+      {
         "steps": "CI",
         "expected": "Vihreä",
-        "result": "Vihreä: ajot 52663372383 (a94d555) ja 52665922554 (a1e1958), ja Pages julkaistiin.",
+        "result": "Vihreä: ajot 52663372383 (a94d555) ja 52665922554 (a1e1958), ja Pages julkaistiin. Kolmas commit: ei vielä ajettu.",
         "outcome": "pass"
       },
       {

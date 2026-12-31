@@ -1,9 +1,9 @@
 {
   "_meta": {
     "schema_version": "1.1",
-    "generated_at": "2026-12-23T20:31:59Z",
+    "generated_at": "2026-12-31T19:54:59Z",
     "generated_by": "init-project v1.0 (uusintahaastattelu 2026-11-19)",
-    "git_commit": "22a9545",
+    "git_commit": "19325c3",
     "git_branch": "main",
     "language": "fi"
   },
@@ -643,7 +643,7 @@
         "Pelaaja voi palata alemmalle tasolle ja ottaa ohjat (komento). Kun hän nousee tason yläpuolelle, sama neuvonantaja jatkaa (komento). Ohjat tallentuvat, ja vanha tallennus latautuu."
       ],
       "status": "review",
-      "progress": 90,
+      "progress": 100,
       "linked": {
         "plan": "PLAN-117",
         "implementation": "TICKET-IMPL-117",
