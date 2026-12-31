@@ -88,8 +88,8 @@
       {
         "steps": "CI",
         "expected": "Vihreä",
-        "result": "Ei ajettu",
-        "outcome": "not_run"
+        "result": "Vihreä: ajot 53023506105 (316a288, toteutus) ja 53028970754 (47171c4, katselmoinnin korjaukset ja STORY-135:n kolmas commit), ja Pages julkaistiin.",
+        "outcome": "pass"
       },
       {
         "steps": "Erillinen katselmointi (Utu)",

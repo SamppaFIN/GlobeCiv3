@@ -52,7 +52,7 @@
       {
         "steps": "CI",
         "expected": "Vihreä",
-        "result": "Vihreä: ajot 52663372383 (a94d555) ja 52665922554 (a1e1958), ja Pages julkaistiin. Kolmas commit: ei vielä ajettu.",
+        "result": "Vihreä: ajot 52663372383 (a94d555) ja 52665922554 (a1e1958), ja Pages julkaistiin. Kolmas commit: vihreä ajossa 53028970754 (47171c4).",
         "outcome": "pass"
       },
       {
