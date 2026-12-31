@@ -41,8 +41,12 @@ export interface CityView {
   advisor: Rich | null;
   /** The city's direction and the way to change it (STORY-128): "Suunta: Kasva · vaihda"; null when no advisor runs it. */
   direction: string | null;
-  /** The player's own hand (STORY-096): the focus, the builds, buying and research show only then. */
+  /** The player's own hand (STORY-096): the focus, the builds and buying show only then. */
   own: boolean;
+  /** The city level's own hand: its sites (STORY-014; the reins of the city level give these only). */
+  ownSites: boolean;
+  /** The state level's own hand: the research (STORY-014). */
+  ownScience: boolean;
   /** Food left over (may be negative), shields and trade a day. */
   yields: [number, number, number];
   /** Every build: "Soturi", "10 tuotantoa", what it does, "valmis 5 pv", and the one chosen. */
@@ -176,10 +180,10 @@ export function createCityCard(root: HTMLElement, on: { close(): void; setBuild(
     buyButton.hidden = !v.buy || !v.own;
     q('.city-focus-row').hidden = !v.own;
     builds.hidden = !v.own;
-    sites.hidden = !v.own || !v.chain?.builds.length;
+    sites.hidden = !v.ownSites || !v.chain?.builds.length;
     q('.city-chain').hidden = !v.chain;
     q('.city-chain').textContent = v.chain?.line ?? '';
-    q('.city-research').hidden = !v.own;
+    q('.city-research').hidden = !v.ownScience;
     if (v.buy) {
       buyButton.textContent = v.buy.can ? `Osta ${v.buy.name.toLowerCase()} · ${v.buy.price} kultaa` : `Osta ${v.buy.name.toLowerCase()} · ${v.buy.price} kultaa (kassassa ${v.gold})`;
       buyButton.disabled = !v.buy.can;

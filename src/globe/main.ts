@@ -517,11 +517,12 @@ function continueGame() {
   continuing = savedGame;
   setGame({ seed: continuing.seed, startCity: continuing.startCity });
   screen = 'intro';
-  // Back where the game was: the capital, else the settler's camp
+  // Back where the game was: the capital, else the settler's camp; at its city level when the
+  // player holds the city level's reins, which would go back as the view rose above it (STORY-014)
   introTarget = tileCenter(continuing.cities[0]?.tile ?? continuing.units.camp).clone();
   tiles.borderStrength.value = BORDER_STRENGTH;
   reveal(continuing.mapped);
-  flyIn(introTarget);
+  flyIn(introTarget, continuing.reins?.town !== undefined ? cityViewDist() : frames[3]);
 }
 
 /** The game as it is now, for the save slot; null outside play. */
@@ -1146,7 +1147,7 @@ function updateCityQuick(lift: number) {
   const actions = [
     { id: 'card', label: 'Kaupunkikortti' },
     ...(cityInView() !== c ? [{ id: 'fly', label: 'Lennä kaupunkiin' }] : []),
-    ...(ownCity(c) && price > 0 && price <= p.gold ? [{ id: 'buy', label: `Osta ${BUILDS[c.build].name} · ${price} kultaa` }] : []),
+    ...(ownHand('city') && price > 0 && price <= p.gold ? [{ id: 'buy', label: `Osta ${BUILDS[c.build].name} · ${price} kultaa` }] : []),
   ];
   const at = toScreen(tileCenter(c.tile));
   cityQuick.update({ id: c.id, name: c.name, lines: cityLines(c, y), actions, x: at?.[0] ?? null, y: at ? at[1] - lift : null });
@@ -1910,7 +1911,9 @@ function cityView(c: City, y: CityYield): CityView {
       : y.surplus <= 1 ? `Kasvaa hitaasti: ${ways.join(', ')}.` : null,
     advisor: (a => a.id === 'none' ? null : [`Neuvonantaja ${a.name}`, ...(a.person ? [' (', personRef(a.person), ')'] : []), ` hoitaa ${a.level === 'town' ? 'työmaat ja rakentamisen' : 'painotuksen ja rakentamisen'}.`])(levelAdvisor(c.chain && play!.progress.openLevel === 4 ? 'town' : 'city')),
     direction: play!.cityAdvisor === 'none' || !unitsOpen() ? null : `Suunta: ${c.strategy ? STRATEGY_NAMES[c.strategy] : 'neuvonantajan oma'} · vaihda`,
-    own: ownCity(c),
+    own: ownHand('city'),
+    ownSites: ownHand('town'),
+    ownScience: ownHand('state'),
     gold: play?.gold ?? 0,
     income: cityGold(c, y, rates().tax, rates().lux) - c.buildings.reduce((sum, b) => sum + UPKEEP[b], 0),
     research: researchLine(),
@@ -2028,16 +2031,22 @@ function advisorButtons(level: AdvisorLevel): AdvisorButton[] {
   const list = LEVEL_ADVISORS[level].list;
   return [...list.filter(id => id !== 'none'), 'none'].map(id => {
     const a = levelAdvisor(level, id);
-    return { id, role: a.name, person: a.person, does: a.does, chosen: id === chosen, ...(id === 'none' ? ownWords(level) : {}) };
+    const own = id === 'none' ? ownWords(level) : {};
+    return { id, role: a.name, person: a.person, does: a.does, chosen: id === chosen, ...('role' in own ? { role: own.role, does: own.does, ...(own.act ? { act: own.act } : {}) } : {}) };
   });
 }
 
 /** The own hand's words on a level below the top one (STORY-014): the reins for a visit, and who goes on after. */
-function ownWords(level: AdvisorLevel): { role: string; does: string; act?: string } | Record<string, never> {
+function ownWords(level: AdvisorLevel): { role: string; does: string; act?: string; card: string } | Record<string, never> {
   if (!play || !belowTop(level)) return {};
   const kept = play.reins[level];
-  if (kept !== undefined) return { role: `Omat ohjat · ${levelAdvisor(level, kept).name} jatkaa, kun nouset`, does: 'Ohjaat tätä tasoa itse tämän käynnin ajan.' };
-  return chosenAdvisor(level) === 'none' ? {} : { role: 'Ota ohjat tämän käynnin ajaksi', does: `${levelAdvisor(level).name} jatkaa, kun nouset tason yläpuolelle.`, act: 'Ota ohjat tämän käynnin ajaksi' };
+  if (kept !== undefined) {
+    const role = `Omat ohjat · ${levelAdvisor(level, kept).name} jatkaa, kun nouset`;
+    return { role, does: 'Ohjaat tätä tasoa itse tämän käynnin ajan.', card: role };
+  }
+  // Left in the own hand as the level rose: its own menus show (Utu's review)
+  if (chosenAdvisor(level) === 'none') return { role: 'Oma ohjaus', does: 'Ohjaat tätä tasoa itse.', card: 'Ohjaan itse: tämän tason valikot' };
+  return { role: 'Ota ohjat tämän käynnin ajaksi', does: `${levelAdvisor(level).name} jatkaa, kun nouset tason yläpuolelle.`, act: 'Ota ohjat tämän käynnin ajaksi', card: 'Ota ohjat tämän käynnin ajaksi' };
 }
 
 const advisorCard = createAdvisorCard(hud_root, {
@@ -2059,7 +2068,7 @@ function updateAdvisorCard() {
     level: `${ADVISOR_LEVEL_NAMES[level]} · ${ERA_NAMES[eraNow()]}`,
     options: advisorButtons(level).map(b => ({ id: b.id, name: b.role, does: b.does, selected: b.chosen, person: b.person })),
     log,
-    own: (w => ('role' in w ? w.role : undefined))(ownWords(level)),
+    own: (w => ('card' in w ? w.card : undefined))(ownWords(level)),
   };
   if (advisorCard.visible) advisorCard.update(view);
   else advisorCard.show(view);
@@ -2678,25 +2687,25 @@ const onboarding = createOnboarding(hud_root, {
 function ownHand(level?: AdvisorLevel): boolean {
   if (classic || !play) return true;
   if (chosenAdvisor(advisorOfLevel(play.progress.openLevel)) === 'none') return true;
-  return level !== undefined && play.reins[level] !== undefined;
+  // Below the top, the level in the player's hand: its reins taken, or left in the own hand as it rose (Utu's review)
+  return level !== undefined && belowTop(level) && chosenAdvisor(level) === 'none';
 }
-
-/** A city's own choices (its builds, focus and buying) are the city area's, and a chain city's sites the city level's (STORY-014). */
-const ownCity = (c: City) => ownHand('city') || (!!c.chain && ownHand('town'));
 
 /** Each level's view level, as viewLevel counts it; the city level is the city area's, close to a city. */
 const MAP_LEVEL: Record<AdvisorLevel, number> = { town: 3, city: 3, province: 2, state: 1, planet: 0 };
 
 /**
  * The reins the player took on a level below the top one go back to its advisor as the view rises
- * above the level (STORY-014): the city level's as the view leaves the city, the others' as the
- * view's level is above theirs. Only in play and not in a flight (the flight in from the start
- * screen, the nuclear war's), as the player's command, so that a replay comes to the same game.
+ * above the level (STORY-014): the city level's as the view leaves the city by a margin, the
+ * others' as the view's level is above theirs. Only in play, not in a flight (the flight in from
+ * the start screen), not in the middle of a gesture or of a day (a release would work the day out
+ * in one frame), and as the player's command, so that a replay comes to the same game. The
+ * nuclear war is fought at the planet level: going there for it rises above the levels below.
  */
 function releaseRisen() {
-  if (!play || screen !== 'playing' || rig.flying) return;
+  if (!play || screen !== 'playing' || rig.flying || presses.size > 0 || dayRunning()) return;
   for (const level of Object.keys(play.reins) as AdvisorLevel[]) {
-    const above = level === 'town' ? viewLevel < 3 || rig.dist > frames[3] * CITY_LEVEL_AT : viewLevel < MAP_LEVEL[level];
+    const above = level === 'town' ? viewLevel < 3 || rig.dist > frames[3] * CITY_LEVEL_AT * 1.25 : viewLevel < MAP_LEVEL[level];
     if (above) dispatch({ kind: 'release', level }, 'player');
   }
 }

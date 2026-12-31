@@ -31,7 +31,7 @@ async function over(page: Page, share: number, level: number) {
   }, level, { timeout: 20_000 });
 }
 
-async function startUnderAdvisors(page: Page, errors: string[]) {
+async function startUnderAdvisors(page: Page, errors: string[], city: RegExp = /^Kasvattaja/) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(e.message));
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -47,11 +47,11 @@ async function startUnderAdvisors(page: Page, errors: string[]) {
   await page.getByRole('dialog', { name: 'Opastus' }).getByRole('button', { name: 'Ohita' }).click();
   // Paused by the game's state, not by the button's words (STORY-117)
   await page.evaluate(() => { if (!(window as any).globeGame.state.paused) (document.querySelector('.hud-pause') as HTMLButtonElement).click(); });
-  await rise(page, /kaupunkialue avautui/, /^Kasvattaja/);
+  await rise(page, /kaupunkialue avautui/, city);
   await rise(page, /lääni avautui/, /^Asuttaja/);
   await rise(page, /^Valtio avautui/, /^Laajentaja/);
   const s = await state(page);
-  expect([s.openLevel, s.townAdvisor, s.cityAdvisor, s.provinceAdvisor, s.stateAdvisor]).toEqual([1, 'feed', 'growth', 'settle', 'expand']);
+  expect([s.openLevel, s.townAdvisor, s.provinceAdvisor, s.stateAdvisor]).toEqual([1, 'feed', 'settle', 'expand']);
 }
 
 test('the reins of the city area for a visit: its own controls, and the advisor goes on as the view rises (STORY-014)', async ({ page }, testInfo) => {
@@ -85,7 +85,8 @@ test('the reins of the city area for a visit: its own controls, and the advisor 
   await expect(card).toBeVisible();
   const builds = card.getByRole('radiogroup', { name: 'Rakenna' });
   await expect(builds).toBeVisible();
-  const pick = builds.getByRole('radio').filter({ hasNot: page.locator('[aria-checked="true"]') }).first();
+  await expect(card.locator('.city-research')).toBeHidden();
+  const pick = builds.locator('[role="radio"][aria-checked="false"]').first();
   await pick.click();
   await card.getByRole('button', { name: 'Sulje' }).click();
   const acts = (await playerCommands(page)).slice(before);
@@ -105,6 +106,15 @@ test('the reins of the city area for a visit: its own controls, and the advisor 
   await expect(page.getByRole('button', { name: /^Neuvonantaja: Ruokkija/ })).toBeVisible();
   await page.getByRole('button', { name: 'Ota ohjat tämän käynnin ajaksi' }).click();
   expect((await state(page)).reins).toEqual({ town: 'feed' });
+  // The city level's own: its sites, not the city area's builds nor the state's research (Utu's review)
+  await page.getByRole('button', { name: 'Luettelo: kaupungit, yksiköt, talous ja diplomatia' }).click();
+  await list.locator('.list-row').filter({ hasText: capital.name }).first().click();
+  await expect(card).toBeVisible();
+  await expect(card.locator('.city-chain')).toBeVisible();
+  if ((await page.evaluate(() => (window as any).globeGame.state.cities[0].chain)) !== null) await expect(card.locator('.city-sites')).toBeVisible();
+  await expect(builds).toBeHidden();
+  await expect(card.locator('.city-research')).toBeHidden();
+  await card.getByRole('button', { name: 'Sulje' }).click();
   await over(page, 1, 3);
   await page.waitForFunction(() => (window as any).globeGame.state.townAdvisor === 'feed', null, { timeout: 20_000 });
   expect((await state(page)).reins).toEqual({});
@@ -132,6 +142,94 @@ test('the reins held come back with the saved game, and the flight in does not g
   expect((await state(page)).reins).toEqual({ city: 'growth' });
   expect((await playerCommands(page)).filter(k => k === 'release').length).toBe(released);
   await expect(page.getByRole('button', { name: 'Neuvonantaja: Omat ohjat · Kasvattaja jatkaa, kun nouset' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the city level\'s reins held come back with the saved game: the flight in lands at the city level (STORY-014, Utu\'s review)', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  await startUnderAdvisors(page, errors);
+  await over(page, 0.3, 3);
+  await page.getByRole('button', { name: 'Ota ohjat tämän käynnin ajaksi' }).click();
+  expect((await state(page)).reins).toEqual({ town: 'feed' });
+  expect(await page.evaluate(() => (window as any).globeDebug.saveNow())).toBe(true);
+  await page.goto('./?seed=42');
+  await page.getByRole('button', { name: /^Jatka/ }).click();
+  await page.waitForFunction(() => {
+    const w = window as any;
+    return w.globeGame.state.screen === 'playing' && !w.globeLevels.state.flying;
+  }, null, { timeout: 20_000 });
+  // A few frames at the landing: the reins stay, no release
+  await page.evaluate(() => new Promise(r => { let n = 10; const f = () => (--n ? requestAnimationFrame(f) : r(null)); requestAnimationFrame(f); }));
+  expect((await state(page)).reins).toEqual({ town: 'feed' });
+  expect(await playerCommands(page)).not.toContain('release');
+  expect(errors).toEqual([]);
+});
+
+test('the state level\'s reins under the planet: its taxes from the city area, and the Laajentaja goes on at the planet (STORY-014)', async ({ page }, testInfo) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  await startUnderAdvisors(page, errors);
+  await rise(page, /^Valtio vallattu/, /^Valloittaja/);
+  expect((await state(page)).openLevel).toBe(0);
+  // A day or two for the Laajentaja to choose a study, then paused again
+  await page.getByRole('button', { name: 'Jatka', exact: true }).click();
+  await page.waitForFunction(() => (window as any).globeGame.state.research.target !== null, null, { timeout: 60_000 });
+  await page.evaluate(() => { if (!(window as any).globeGame.state.paused) (document.querySelector('.hud-pause') as HTMLButtonElement).click(); });
+  await over(page, 1, 3);
+  for (const level of [2, 1]) {
+    await page.keyboard.press('-');
+    await page.waitForFunction(l => { const s = (window as any).globeLevels.state; return s.level === l && !s.flying; }, level, { timeout: 20_000 });
+  }
+  await expect(page.getByRole('button', { name: /^Neuvonantaja: Laajentaja/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Ota ohjat tämän käynnin ajaksi' }).click();
+  expect((await state(page)).reins).toEqual({ state: 'expand' });
+  // Down at the city area the state's reins stay (the view is not above the state level): the
+  // capital's card has the research, whose card has the taxes, the player's (the research card
+  // opens at the city area, as before; the study is chosen in the science tree at any level)
+  await over(page, 1, 3);
+  expect((await state(page)).reins).toEqual({ state: 'expand' });
+  // The city's label: a first tap its quick panel, a second its card (STORY-098)
+  const capital = (await state(page)).cities[0];
+  const label = page.getByRole('button', { name: new RegExp(`^Kaupunki ${capital.name}`) });
+  await label.click();
+  await label.click();
+  const card = page.getByRole('dialog', { name: capital.name });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('radiogroup', { name: 'Rakenna' })).toBeHidden();
+  await card.locator('.city-research').click();
+  const research = page.getByRole('dialog', { name: 'Tutkimus' });
+  await expect(research).toBeVisible();
+  const tax = (await state(page)).tax as number;
+  await research.getByRole('radiogroup', { name: 'Kaupasta kultaa, loput tieteeseen' }).getByText(`${tax === 30 ? 70 : 30} %`).click();
+  await expect.poll(async () => (await state(page)).tax).toBe(tax === 30 ? 70 : 30);
+  expect(await playerCommands(page)).toContain('tax');
+  await page.screenshot({ path: testInfo.outputPath('reins-state.png') });
+  await research.getByRole('button', { name: 'Sulje' }).click();
+  for (const level of [2, 1, 0]) {
+    await page.keyboard.press('-');
+    await page.waitForFunction(l => { const s = (window as any).globeLevels.state; return s.level === l && !s.flying; }, level, { timeout: 20_000 });
+  }
+  // Out at the planet: the Laajentaja goes on
+  await page.waitForFunction(() => (window as any).globeGame.state.stateAdvisor === 'expand', null, { timeout: 20_000 });
+  expect((await state(page)).reins).toEqual({});
+  expect(errors).toEqual([]);
+});
+
+test('a level left in the own hand as it rose keeps its own controls below the top (STORY-014, Utu\'s review)', async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors: string[] = [];
+  await startUnderAdvisors(page, errors, /^Ohjaan itse/);
+  expect((await state(page)).cityAdvisor).toBe('none');
+  await over(page, 1, 3);
+  await expect(page.getByRole('button', { name: 'Neuvonantaja: Oma ohjaus' })).toBeVisible();
+  await expect(page.locator('.hud-unit')).toBeVisible();
+  expect((await state(page)).reins).toEqual({});
+  // Rising above it gives nothing back: there is no advisor to go on
+  await page.keyboard.press('-');
+  await page.waitForFunction(() => { const s = (window as any).globeLevels.state; return s.level === 2 && !s.flying; }, null, { timeout: 20_000 });
+  expect((await state(page)).cityAdvisor).toBe('none');
+  expect(await playerCommands(page)).not.toContain('release');
   expect(errors).toEqual([]);
 });
 
