@@ -15,6 +15,6 @@
     "risk": "Pieni: ilman ohjia kaikki ownHand-kohdat antavat saman kuin ennen, ja kultaiset tilat ovat ennallaan. Release on ainoa uusi komento, jonka näkymä antaa ilman napautusta; se annetaan vain, kun ohjat ovat pelaajalla."
   },
   "notes": "Muistiin ja tallennukseen tulee uusi valinnainen kenttä reins (sääntö 8: vanha tallennus latautuu ilman sitä, testattu). Puhelimella HUD näyttää vain valitun neuvonantajan, joten ohjat otetaan neuvonantajakortista.",
-  "commit": null,
+  "commit": "0c9298c",
   "progress": 100
 }
