@@ -178,6 +178,17 @@ function siteValue(t: number) {
   return 2 * (rule.food + res.food) + rule.shield + res.shield + rule.trade + res.trade;
 }
 
+/**
+ * The centres of the tiles cities stand on, kept (STORY-135): the searches measure angles to every
+ * city again and again, and a tile's centre does not move. Read only: never change one.
+ */
+const centres = new Map<number, THREE.Vector3>();
+function centreOf(tile: number): THREE.Vector3 {
+  let c = centres.get(tile);
+  if (!c) centres.set(tile, (c = tileCenter(tile)));
+  return c;
+}
+
 /** Each province's tiles: the city areas do not move (STORY-022). */
 const provinceTileMemo = new Map<number, number[]>();
 
@@ -330,7 +341,7 @@ export function workedNow(extra: number): number[][] {
 function nextJob(u: Unit) {
   if (!play || !play.cities.length) return null;
   const at = tileCenter(u.tile);
-  const nearest = play.cities.reduce((a, b) => (tileCenter(b.tile).angleTo(at) < tileCenter(a.tile).angleTo(at) ? b : a));
+  const nearest = play.cities.reduce((a, b) => (centreOf(b.tile).angleTo(at) < centreOf(a.tile).angleTo(at) ? b : a));
   const city = play.cities.find(c => c.id === u.home) ?? nearest;
   const busy = new Set(play.units.units.flatMap(o => (o !== u && o.job ? [o.job.tile] : [])));
   const jobIn = (tiles: number[]) => bestJob(tiles.filter(t => t !== city.tile && !busy.has(t)), play!.improvements, terrainOf, neighbors, id => terrainOf(id) === 'ocean', play!.research.known.has('bridges'), play!.research.known.has('railroad') ? t => yieldOf(t, false) : undefined);
@@ -1129,7 +1140,10 @@ function shipBuilder(): { city: City; ship: Ship; war: boolean } | null {
   if (!p.research.known.has('navigation') && !p.research.known.has('steam')) return null;
   const ports = p.cities.filter(c => harbour(c.tile));
   if (!ports.length) return null;
-  const nearest = (tile: number) => ports.reduce((a, b) => (tileCenter(b.tile).angleTo(tileCenter(tile)) < tileCenter(a.tile).angleTo(tileCenter(tile)) ? b : a));
+  const nearest = (tile: number) => {
+    const at = tileCenter(tile);
+    return ports.reduce((a, b) => (centreOf(b.tile).angleTo(at) < centreOf(a.tile).angleTo(at) ? b : a));
+  };
   const best = (list: readonly Ship[], c: City) => [...list].reverse().find(s => !buildLock(c, s, p.research.known, p.cities)) ?? null;
   const target = p.stateAdvisor === 'war' ? p.war.target : null;
   const sea = target === null ? null : campaignSea(target);
@@ -1519,7 +1533,7 @@ export const nativeAt = (tile: number) => natives.find(n => n.tile === tile && !
 const nearRival = (tile: number) => {
   if (!play?.rivals.some(r => r.cities.length)) return false;
   const at = tileCenter(tile);
-  return play.rivals.some(r => r.cities.some(c => tileCenter(c.tile).angleTo(at) < (SITE_SPACING - 0.5) * TILE_ANGLE));
+  return play.rivals.some(r => r.cities.some(c => centreOf(c.tile).angleTo(at) < (SITE_SPACING - 0.5) * TILE_ANGLE));
 };
 /** No city of the player's may be founded here: next to a city-state or a rival's city. */
 export const nearForeign = (tile: number) => nearNative(tile) || nearRival(tile);
@@ -1760,6 +1774,9 @@ const landCost = (id: number) => world.cost(id);
  * (then anywhere in the border) to the nearest tile of the road network, built from the network
  * outwards; the nearest resource first, ties by tile. With none, it improves land as a settler.
  */
+/** The lines from the resources waiting to the road network, for the network they were found on (STORY-135). */
+let lineMemo: { joins: ReturnType<typeof joinsNow> | null; lines: Map<number, number[] | null> } = { joins: null, lines: new Map() };
+
 function workerJob(u: Unit): Job | null {
   const p = play!;
   const joins = joinsNow();
@@ -1775,15 +1792,22 @@ function workerJob(u: Unit): Job | null {
     .filter(r => !unreachable.has(r.tile))
     .map(r => ({ r, own: r.province === province ? 0 : 1, far: tileCenter(r.tile).angleTo(at) }))
     .sort((a, b) => a.own - b.own || a.far - b.far || a.r.tile - b.r.tile);
+  // Each resource's line to the network, worked out once for a network (STORY-135): the idle
+  // workers asked for the same lines every day
+  if (lineMemo.joins !== joins) lineMemo = { joins, lines: new Map() };
   for (const { r } of order) {
-    const joint = nearestTile(r.tile, landCost, t => joins.network.has(t));
-    const path = joint === null ? null : findPath(r.tile, joint, landCost);
-    if (!path) {
+    let line = lineMemo.lines.get(r.tile);
+    if (line === undefined) {
+      const joint = nearestTile(r.tile, landCost, t => joins.network.has(t));
+      const path = joint === null ? null : findPath(r.tile, joint, landCost);
+      // The tiles from the resource to the joint, the joint itself already on the network
+      line = path ? [r.tile, ...path.slice(0, -1)] : null;
+      lineMemo.lines.set(r.tile, line);
+    }
+    if (!line) {
       unreachable.add(r.tile);
       continue;
     }
-    // The tiles from the resource to the joint, the joint itself already on the network
-    const line = [r.tile, ...path.slice(0, -1)];
     const todo = [...line].reverse().find(t => !p.improvements.has(t, 'road') && !busy.has(t));
     if (todo === undefined) continue;
     joiningOf.set(u.id, r.kind);

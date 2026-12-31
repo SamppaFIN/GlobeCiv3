@@ -118,6 +118,8 @@ export class Improvements {
   }
 }
 
+const NO_NEIGHBOURS: readonly number[] = [];
+
 export interface Job {
   tile: number;
   kind: ImprovementKind;
@@ -142,7 +144,9 @@ export function bestJob(
     const terrain = terrainOf(tile);
     for (const kind of ['irrigation', 'mine', 'road'] as const) {
       if (kind !== 'road' && improvements.has(tile, kind === 'mine' ? 'irrigation' : 'mine')) continue;
-      if (!improvements.canBuild(tile, kind, terrain, neighboursOf(tile), isWater)) continue;
+      // The neighbours only where irrigation could be built: finding them was much of an idle worker's search (STORY-135)
+      const near = kind === 'irrigation' && !improvements.has(tile, kind) && bonus(kind, terrain) !== 0 ? neighboursOf(tile) : NO_NEIGHBOURS;
+      if (!improvements.canBuild(tile, kind, terrain, near, isWater)) continue;
       const y = improvementYield(kind, terrain);
       const days = workDays(kind, terrain, bridges);
       const value = (2 * y.food + y.shield + y.trade) / days;
