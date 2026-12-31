@@ -67,13 +67,10 @@
       "verify": "Vitest ja E2E vihreät; kultaiset tilat ennallaan, koska neuvonantajien pelissä ei oteta ohjia"
     }
   ],
-  "status": "draft",
+  "status": "approved",
   "review": "Utu katselmoi ensimmäisen version Anun sijasta 2026-12-30: hylätty. Löydökset: 1) lepoa ei tarvita, koska esitarkistus antaa saman hyödyn ilman pelin muutosta (vakava); 2) herätyslista olisi ollut väärässä kohdassa, koska neuvonantajat ohjaavat tiedustelijoita suorilla kutsuilla (vakava); 3) Ota ohjat ei anna ohjaimia, koska ownHand() katsoo vain ylintä tasoa (vakava); 4) kaupunkitason ohjat jäisivät päälle, kun kaupunkialue on ylin taso (vakava); 5) release laukeaisi lennoissa ja joka framessa (vakava); 6) release-komento alimääritelty (pieni); 7) reins-muistin säännöt, Viimeksi-lista, Kenraalin sotaretki ja HUDin teksti (pieni); 8) mittausväitteet: Kartoittaja-tapa 15–17 ms, lepo ei auta siihen (pieni); 9) tiivistyksestä luopuminen on Samin päätös (huomio); 10) E2E:n classic-tila (huomio).",
   "review_resolution": "1: esitarkistus tehtiin STORY-135:ssä (21 tiivistettä samat), ja lepo poistui. 2: poistui levon mukana. 3: tason omat ohjaimet (kohta Ohjaimet) ja E2E, joka todentaa oikean teon. 4: kaupunkitasolle oma raja CITY_LEVEL_AT. 5: release vain pelitilassa, ei lennossa, vain tasonvaihdon valmistuessa. 6: komennon kaikki kohdat listattu. 7: kaikki kirjattu kohtiin Ottaminen, Tallennus, Teksti ja Kenraali. 8: luvut korjattu, Kartoittaja-tapa mainittu. 9: kysytään Samilta. 10: E2E käyttää uutta alkua, jossa ylin taso on valtio.",
-  "open_questions": [
-    "Sami: luovutaanko tiivistyksestä (suositus), koska mittaus ei vaadi sitä, ja muuttuuko kriteeri 1 kohdan 1 mukaiseksi?",
-    "Sami: ohjat käyntikerraksi Ohjaan itse -valinnasta (suositus) vai automaattisesti laskeutuessa?",
-    "Sami: antavatko ohjat tason omat ohjaimet (suositus) vai kaikki valikot?"
-  ],
-  "next": "Sami päättää avoimet kysymykset ja hyväksyy (L-koko), sitten Enki toteuttaa, ja Utu katselmoi toteutuksen."
+  "open_questions": [],
+  "next": "Enki toteuttaa, ja Utu katselmoi toteutuksen.",
+  "decisions": "Sami 2026-12-31: tiivistyksestä luovutaan ja kriteeri 1 muuttuu kohdan 1 mukaiseksi; ohjat otetaan Ohjaan itse -valinnasta alemmalla tasolla ja ne ovat käyntikerran mittaiset; ohjat antavat tason omat ohjaimet; suunnitelma hyväksytty."
 }

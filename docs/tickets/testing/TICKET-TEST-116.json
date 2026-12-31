@@ -46,8 +46,8 @@
       {
         "steps": "CI",
         "expected": "Vihreä",
-        "result": "Ei ajettu",
-        "outcome": "not_run"
+        "result": "Vihreä: ajot 52663372383 (a94d555) ja 52665922554 (a1e1958), ja Pages julkaistiin.",
+        "outcome": "pass"
       },
       {
         "steps": "Erillinen katselmointi (Utu)",

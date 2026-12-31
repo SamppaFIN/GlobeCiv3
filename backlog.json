@@ -630,7 +630,7 @@
     {
       "id": "STORY-014",
       "epic": "EPIC-009",
-      "title": "Alempi taso tiivistettynä, ja ohjat käyntikerraksi",
+      "title": "Alempi taso neuvonantajilla, ja ohjat käyntikerraksi",
       "type": "story",
       "narrative": "Pelaajana haluan alempien tasojen elävän itsestään, jotta voin keskittyä ylempään tasoon.",
       "effort": "L",
@@ -639,11 +639,11 @@
         "STORY-117"
       ],
       "acceptance_criteria": [
-        "Kun taso on noussut, alempi taso etenee tiivistettynä neuvonantajien ohjaamana. Tiivistys riippuu pelin tilasta (avoin taso ja ohjat) eikä kamerasta, joten sama siemen ja samat komennot tuottavat saman pelin (sääntö 7). Väestö ja omistus säilyvät tiivistyksessä (invariantti).",
+        "Kun taso on noussut, alempi taso jatkaa neuvonantajien ohjaamana koko tarkkuudella, ja myöhäisen pelin päivä pysyy rajattuna: Nodessa siemenellä 42 päivien 601–700 mediaani on kolmella neuvonantajatavalla enintään 20 ms, ja selain laskee päivän enintään 3 ms:n paloina (STORY-117 ja 135). Sama siemen ja samat komennot tuottavat saman pelin.",
         "Pelaaja voi palata alemmalle tasolle ja ottaa ohjat (komento). Kun hän nousee tason yläpuolelle, sama neuvonantaja jatkaa (komento). Ohjat tallentuvat, ja vanha tallennus latautuu."
       ],
-      "status": "todo",
-      "progress": 0,
+      "status": "in_progress",
+      "progress": 10,
       "linked": {
         "plan": "PLAN-117",
         "implementation": null,
